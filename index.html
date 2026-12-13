@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mythcode</title>
+<meta name="claude:search" content="Mythcode is a browser creature-collector RPG with turn-based battles. Players explore a pixel-art overworld, battle and bind creatures that are half mythical spirit and half digital program, fill a Codex and defeat a guardian boss. It has chiptune sound, eight Myth and Tech types, evolution and on-screen touch controls, in the spirit of classic monster-taming games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#120d1d;--shell:#241b36;--shell2:#2f2446;--ink:#f3eefe;--dim:#9a90b8;--cyan:#5ef2d6;--pink:#ff5fa2;--gold:#ffd34d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.4 VT323,ui-monospace,monospace;overflow-x:clip;
+  background-image:linear-gradient(rgba(94,242,214,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(94,242,214,.05) 1px,transparent 1px);background-size:24px 24px;
+  display:flex;flex-direction:column;align-items:center;-webkit-user-select:none;user-select:none}
+header{width:100%;max-width:1000px;display:flex;align-items:baseline;gap:14px;padding:10px 16px 6px}
+h1{margin:0;font-weight:400;font-size:34px;line-height:1.05;color:var(--cyan);text-shadow:2px 2px 0 var(--pink)}
+header p{margin:0;color:var(--dim);font-size:18px}
+#shell{width:100%;max-width:1000px;padding:0 12px 12px;display:flex;flex-direction:column;align-items:center;gap:12px}
+#frame{width:100%;max-width:min(960px,calc((100svh - 120px) * 1.5));background:var(--shell);border:3px solid #3a2d57;border-radius:14px 14px 40px 14px;padding:12px;
+  box-shadow:0 0 0 3px #0b0814,0 18px 40px rgba(0,0,0,.5)}
+#game{width:100%;aspect-ratio:3/2;background:#140f22;border-radius:4px;overflow:hidden;position:relative;outline:2px solid #0b0814}
+#game canvas{image-rendering:pixelated;image-rendering:crisp-edges;display:block}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--cyan);font-size:24px}
+body.ready #loading{display:none}
+#led{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--dim);font-size:15px}
+#led i{width:8px;height:8px;border-radius:50%;background:var(--pink);box-shadow:0 0 6px var(--pink)}
+#pad{display:none;width:100%;max-width:560px;justify-content:space-between;align-items:center;gap:8px;touch-action:none;padding:8px 4px}
+#dpad{width:138px;height:138px;position:relative;flex:none;touch-action:none}
+#dpad span{position:absolute;background:var(--shell2);border:2px solid #4a3a6e;box-shadow:inset 0 -4px 0 rgba(0,0,0,.35)}
+#dpad .h{left:0;right:0;top:46px;height:46px;border-radius:8px}
+#dpad .v{top:0;bottom:0;left:46px;width:46px;border-radius:8px}
+#dpad .c{left:48px;top:48px;width:42px;height:42px;border:0;box-shadow:none;background:var(--shell2)}
+#dpad b{position:absolute;width:0;height:0;border:9px solid transparent;opacity:.6}
+#dpad .bu{left:60px;top:8px;border-bottom-color:var(--cyan)}#dpad .bd{left:60px;bottom:8px;border-top-color:var(--cyan)}
+#dpad .bl{top:60px;left:8px;border-right-color:var(--cyan)}#dpad .br{top:60px;right:8px;border-left-color:var(--cyan)}
+#dpad[data-dir=up] .bu,#dpad[data-dir=down] .bd,#dpad[data-dir=left] .bl,#dpad[data-dir=right] .br{opacity:1}
+#mid{display:flex;flex-direction:column;gap:10px;align-items:center}
+button{font:inherit;color:var(--ink);cursor:pointer;touch-action:none}
+#mid button{flex:none;background:var(--shell2);border:2px solid #4a3a6e;border-radius:20px;padding:6px 10px;font-size:16px;min-height:44px;min-width:84px}
+#ab{display:flex;gap:10px;align-items:center;transform:rotate(-15deg);padding-top:24px}
+#ab button{flex:none;width:62px;height:62px;border-radius:50%;font-size:28px;border:0;box-shadow:inset 0 -5px 0 rgba(0,0,0,.3),0 0 0 3px #0b0814}
+#ab .a{background:var(--cyan);color:#0b2a26;margin-top:-28px}
+#ab .b{background:var(--pink);color:#3a0b22}
+button.on,#mid button:active{filter:brightness(1.3);transform:translateY(2px)}
+#keys{color:var(--dim);font-size:17px;text-align:center;padding:0 12px 14px;max-width:1000px}
+#keys kbd{font:inherit;color:var(--ink);background:var(--shell2);border:1px solid #4a3a6e;border-radius:4px;padding:0 6px}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#right{display:contents}
+@media (pointer:coarse),(max-width:700px){#pad{display:flex}#keys{display:none}header p{display:none}#shell{padding:0 6px 10px}#frame{padding:6px;border-radius:10px 10px 28px 10px}}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:560px){
+  header{display:none}
+  #shell{flex-direction:row;justify-content:center;align-items:center;max-width:none;height:100svh;padding:6px}
+  #frame{order:2;max-width:calc((100svh - 40px) * 1.5);padding:6px;border-radius:10px}
+  #led{display:none}
+  #pad{display:contents}
+  #dpad{order:1}
+  #right{order:3;display:flex;flex-direction:column;align-items:center;gap:18px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Mythcode</h1><p>A creature-binding RPG where every monster is half myth, half machine.</p></header>
+<main id="shell">
+  <div id="frame">
+    <div id="game"><div id="loading">Booting the Network…</div></div>
+    <div id="led"><i></i>NETWALKER LINK</div>
+  </div>
+  <div id="pad" aria-label="Touch controls">
+    <div id="dpad" role="group" aria-label="Direction pad"><span class="h"></span><span class="v"></span><span class="c"></span><b class="bu"></b><b class="bd"></b><b class="bl"></b><b class="br"></b></div>
+    <div id="right">
+      <div id="mid"><button data-b="menu">MENU</button><button data-b="mute">SOUND</button></div>
+      <div id="ab"><button data-b="b" class="b" aria-label="B, back">B</button><button data-b="a" class="a" aria-label="A, confirm">A</button></div>
+    </div>
+  </div>
+</main>
+<p id="keys">Move <kbd>←↑↓→</kbd> or <kbd>WASD</kbd> · Confirm <kbd>Z</kbd> <kbd>Space</kbd> · Back <kbd>X</kbd> · Menu <kbd>C</kbd> · Sound <kbd>M</kbd> · Progress saves in this browser at Restore Terminals.</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/state.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/world.js"></script>
+</body>
+</html>

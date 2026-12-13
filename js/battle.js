@@ -1,0 +1,457 @@
+'use strict';
+const FOE = { x: 352, y: 148 }, ME = { x: 118, y: 234 };
+const BTHEME = {
+  grove:  { sky: [0x132a3d, 0x3f7d6a], ground: 0x2c6448, grid: 0x5ef2d6, orb: 0xfff4b0, plat: 0x3f8a5c, hills: 0x1f4a44 },
+  marsh:  { sky: [0x151a33, 0x3d4f6e], ground: 0x2a454e, grid: 0xff5fa2, orb: 0xb7a6ff, plat: 0x3b5e62, hills: 0x222a45 },
+  shrine: { sky: [0x0c0918, 0x2d2347], ground: 0x251f3a, grid: 0xb7a6ff, orb: 0xff5fa2, plat: 0x3a3158, hills: 0x171329, eclipse: true },
+};
+const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
+function lerpCol(a, b, t) { const c = (x, s) => (x >> s) & 255, m = s => Math.round(c(a, s) + (c(b, s) - c(a, s)) * t); return (m(16) << 16) | (m(8) << 8) | m(0); }
+function calcDamage(u, t, m, su, stt) {
+  const us = stats(u), ts = stats(t);
+  const atk = us.atk * stageMul(su.atk), def = ts.def * stageMul(stt.def);
+  const eff = effectiveness(m.type, sp(t.id).types);
+  const stab = m.type && sp(u.id).types.includes(m.type) ? 1.5 : 1;
+  const crit = Math.random() < 0.0625;
+  const d = ((2 * u.lvl / 5 + 2) * m.pow * atk / def / 50 + 2) * stab * eff * (crit ? 1.5 : 1) * (0.85 + Math.random() * 0.15);
+  return { dmg: Math.max(1, Math.floor(d)), eff, crit };
+}
+
+class BattleScene extends Phaser.Scene {
+  constructor() { super('Battle'); }
+  init(cfg) { this.cfg = cfg; }
+  create() {
+    const C = this.cfg;
+    this.th = BTHEME[C.theme] || BTHEME.grove;
+    this.stage = new Map(); this.disp = {}; this.runTries = 0;
+    this.drawBg();
+    this.dlg = new Dialog(this);
+    this.foe = C.foes[0];
+    this.mine = G.state.team.find(c => c.hp > 0);
+    this.foeScale = C.kind === 'boss' ? 3.6 : 3;
+    if (C.kind === 'boss') {
+      this.aura = this.add.ellipse(FOE.x, FOE.y - 54, 150, 150, 0xff5fa2, 0.18);
+      this.tweens.add({ targets: this.aura, scale: 1.15, alpha: 0.32, yoyo: true, repeat: -1, duration: 700 });
+    }
+    this.foeSpr = this.add.image(FOE.x, FOE.y, 'cr_' + this.foe.id).setOrigin(0.5, 1).setScale(this.foeScale).setDepth(10);
+    this.mySpr = this.add.image(ME.x, ME.y, 'cr_' + this.mine.id).setOrigin(0.5, 1).setScale(3).setFlipX(true).setVisible(false).setDepth(10);
+    this.foeBox = this.add.container(0, 0).setDepth(20); this.myBox = this.add.container(0, 0).setDepth(20);
+    this.run();
+  }
+  async run() {
+    let r;
+    try { r = await this.battle(); } catch (e) { console.error(e); r = 'run'; }
+    G.state.team.forEach(c => { delete c.boost; });
+    await wait(this, 150);
+    this.cfg.onEnd(r);
+  }
+
+  // ---------- background ----------
+  drawBg() {
+    const t = this.th, g = this.add.graphics(), hz = 118;
+    for (let i = 0; i < 12; i++) { g.fillStyle(lerpCol(t.sky[0], t.sky[1], i / 11), 1); g.fillRect(0, i * hz / 12, W, hz / 12 + 1); }
+    for (let i = 0; i < 50; i++) { g.fillStyle(0xffffff, 0.2 + Math.random() * 0.6); g.fillRect(Math.random() * W, Math.random() * hz * 0.8, Math.random() < 0.2 ? 2 : 1, 1); }
+    g.fillStyle(t.orb, 0.25); g.fillCircle(70, 46, 30); g.fillStyle(t.orb, 1); g.fillCircle(70, 46, 22);
+    if (t.eclipse) { g.fillStyle(t.sky[0], 1); g.fillCircle(76, 43, 20); }
+    g.fillStyle(t.hills, 1);
+    let x = 0; while (x < W) { const w = 16 + Math.floor(Math.random() * 40), h = 8 + Math.floor(Math.random() * 34); g.fillRect(x, hz - h, w, h); if (Math.random() < 0.4) { g.fillStyle(t.grid, 0.8); g.fillRect(x + 4, hz - h + 4, 2, 2); g.fillStyle(t.hills, 1); } x += w; }
+    g.fillStyle(t.ground, 1); g.fillRect(0, hz, W, H - hz);
+    g.lineStyle(1, t.grid, 0.22);
+    for (let k = 1; k < 12; k++) { const y = hz + k * k * 1.6; g.lineBetween(0, y, W, y); }
+    for (let k = -12; k <= 12; k++) g.lineBetween(240 + k * 10, hz, 240 + k * 70, H);
+    const plat = (x, y, w, h) => { g.fillStyle(0x000000, 0.25); g.fillEllipse(x, y + 3, w, h); g.fillStyle(t.plat, 1); g.fillEllipse(x, y, w, h); g.lineStyle(2, t.grid, 0.6); g.strokeEllipse(x, y, w - 14, h - 8); };
+    plat(FOE.x, FOE.y - 6, 170, 34); plat(ME.x, ME.y - 6, 190, 38);
+    for (let i = 0; i < 10; i++) {
+      const p = this.add.image(Math.random() * W, 40 + Math.random() * 150, 'px').setTint(t.grid).setAlpha(0.5);
+      this.tweens.add({ targets: p, y: '-=40', alpha: 0, duration: 2500 + Math.random() * 2500, repeat: -1, delay: Math.random() * 2000 });
+    }
+  }
+
+  // ---------- info boxes ----------
+  drawFoeBox() {
+    const c = this.foeBox, f = this.foe, s = sp(f.id); c.removeAll(true);
+    c.add(panel(this, 10, 10, 212, 66));
+    c.add(txt(this, 22, 12, s.name, { size: 20 }));
+    c.add(txt(this, 210, 12, 'Lv' + f.lvl, { size: 18, color: COL.cyan, ox: 1 }));
+    c.add(chips(this, 22, 36, s.types));
+    if (this.cfg.kind === 'wild' && G.state.caught[f.id]) c.add(this.add.image(204, 41, 'core').setScale(1));
+    c.add(txt(this, 22, 50, 'HP', { size: 14, color: COL.dim }));
+    this.foeHp = this.add.graphics(); c.add(this.foeHp);
+    this.disp[f.uid] = f.hp; this.redrawHp('foe');
+  }
+  drawMyBox() {
+    const c = this.myBox, m = this.mine, s = sp(m.id); c.removeAll(true);
+    c.add(panel(this, 262, 150, 212, 70));
+    c.add(txt(this, 274, 154, s.name, { size: 20 }));
+    c.add(txt(this, 462, 154, 'Lv' + m.lvl, { size: 18, color: COL.cyan, ox: 1 }));
+    this.myHp = this.add.graphics(); c.add(this.myHp);
+    this.myHpT = txt(this, 462, 186, '', { size: 16, ox: 1 }); c.add(this.myHpT);
+    this.myExp = this.add.graphics(); c.add(this.myExp);
+    this.disp[m.uid] = m.hp; this.redrawHp('me'); this.redrawExp(m.exp);
+  }
+  redrawHp(which) {
+    if (which === 'foe') { const f = this.foe; this.foeHp.clear(); bar(this.foeHp, 44, 57, 164, 6, this.disp[f.uid] / stats(f).hp); return; }
+    const m = this.mine, mx = stats(m).hp, v = this.disp[m.uid];
+    this.myHp.clear(); bar(this.myHp, 274, 180, 120, 6, v / mx);
+    this.myHpT.setText(`${Math.ceil(v)}/${mx}`);
+  }
+  redrawExp(v) {
+    const m = this.mine, a = expFor(m.lvl), b = expFor(m.lvl + 1);
+    this.myExp.clear(); bar(this.myExp, 274, 208, 188, 3, m.lvl >= 50 ? 1 : Phaser.Math.Clamp((v - a) / (b - a), 0, 1), 0x5ef2d6);
+  }
+  animHp(c) {
+    const which = c === this.mine ? 'me' : c === this.foe ? 'foe' : null;
+    if (!which) return Promise.resolve();
+    const from = this.disp[c.uid] ?? c.hp, to = c.hp;
+    return new Promise(r => this.tweens.addCounter({ from, to, duration: Math.min(900, Math.abs(from - to) * 22 + 200),
+      onUpdate: tw => { this.disp[c.uid] = tw.getValue(); this.redrawHp(which); },
+      onComplete: () => { this.disp[c.uid] = to; this.redrawHp(which); r(); } }));
+  }
+  animExp(from, to) {
+    return new Promise(r => this.tweens.addCounter({ from, to, duration: 500, onUpdate: tw => this.redrawExp(tw.getValue()), onComplete: () => { this.redrawExp(to); r(); } }));
+  }
+
+  // ---------- helpers ----------
+  say(s, o) { return this.dlg.say(s, o); }
+  st(c) { if (!this.stage.has(c.uid)) this.stage.set(c.uid, { atk: 0, def: 0, spd: 0 }); return this.stage.get(c.uid); }
+  speed(c) { return stats(c).spd * stageMul(this.st(c).spd); }
+  label(c, mine) { const n = sp(c.id).name; if (mine || this.cfg.kind === 'boss') return n; return (this.cfg.kind === 'wild' ? 'Wild ' : 'Foe ') + n; }
+  markSeen(c) { G.state.seen[c.id] = true; }
+  lunge(spr, mine) { return tween(this, { targets: spr, x: spr.x + (mine ? 26 : -26), y: spr.y + (mine ? -8 : 6), duration: 110, yoyo: true, ease: 'Quad.out' }); }
+  blink(spr) { return tween(this, { targets: spr, alpha: 0.15, duration: 60, yoyo: true, repeat: 2 }); }
+  burst(spr, type, n = 14) {
+    const col = hexN(TYPE_COLOR[type || 'None']), cx = spr.x, cy = spr.y - (spr.displayHeight || 40) / 2;
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, d = 20 + Math.random() * 40;
+      const p = this.add.image(cx, cy, 'px').setTint(col).setScale(1 + Math.random() * 2).setDepth(30);
+      this.tweens.add({ targets: p, x: cx + Math.cos(a) * d, y: cy + Math.sin(a) * d, alpha: 0, duration: 400 + Math.random() * 300, onComplete: () => p.destroy() });
+    }
+  }
+  statFx(spr, up) {
+    for (let i = 0; i < 10; i++) {
+      const x = spr.x - 36 + Math.random() * 72, y = spr.y - (up ? 10 : 90) + Math.random() * 20;
+      const p = this.add.image(x, y, 'px').setTint(up ? 0x7dff8a : 0x6fb7ff).setScale(1.5, 4).setDepth(30);
+      this.tweens.add({ targets: p, y: y + (up ? -70 : 70), alpha: 0, duration: 600, delay: i * 40, onComplete: () => p.destroy() });
+    }
+  }
+  async faint(spr) { Sound.sfx('faint'); await tween(this, { targets: spr, y: spr.y + 40, alpha: 0, duration: 450, ease: 'Quad.in' }); spr.setVisible(false); }
+
+  // ---------- flow ----------
+  async battle() {
+    const C = this.cfg, S = G.state;
+    Sound.music(C.kind === 'boss' ? 'boss' : 'battle');
+    this.markSeen(this.foe);
+    if (C.kind === 'trainer') {
+      const tr = TRAINERS[C.trainer];
+      const ts = this.add.image(FOE.x, FOE.y, `p_${tr.look}_down_0`).setOrigin(0.5, 1).setScale(6).setDepth(11);
+      this.foeSpr.setVisible(false);
+      await this.say(`${tr.name} wants to battle!`);
+      await tween(this, { targets: ts, x: W + 80, duration: 400, ease: 'Quad.in' }); ts.destroy();
+      this.foeSpr.setVisible(true).setScale(0);
+      Sound.sfx('throw');
+      await tween(this, { targets: this.foeSpr, scale: this.foeScale, duration: 350, ease: 'Back.out' });
+      this.drawFoeBox();
+      await this.say(`${tr.name} deployed ${sp(this.foe.id).name}!`, { auto: 700 });
+    } else {
+      this.foeSpr.x = W + 90;
+      await tween(this, { targets: this.foeSpr, x: FOE.x, duration: 550, ease: 'Cubic.out' });
+      this.drawFoeBox();
+      if (C.kind === 'boss') { this.cameras.main.shake(500, 0.012); await this.say('The Guardian Ouroboot uncoils!'); await this.say('Its endless loop crackles with corrupted power!'); }
+      else if (C.legend) await this.say('Ouroboot descends from the altar!');
+      else await this.say(`A wild ${sp(this.foe.id).name} materialized from the static!`);
+    }
+    await this.sendOut(this.mine);
+
+    for (;;) {
+      const act = await this.chooseAction();
+      if (act.type === 'run') {
+        if (C.kind !== 'wild') { await this.say("There's no disconnecting from this battle!"); continue; }
+        this.runTries++;
+        const p = 0.55 + (this.speed(this.mine) - this.speed(this.foe)) / Math.max(1, this.speed(this.foe)) * 0.5 + this.runTries * 0.12;
+        if (C.legend ? Math.random() < 0.3 : Math.random() < p) { Sound.sfx('run'); await this.say('You disconnected safely!'); return 'run'; }
+        await this.say("Couldn't disconnect!");
+      }
+      if (act.type === 'switch') await this.switchTo(act.idx, false);
+      if (act.type === 'item') { const r = await this.useItem(act); if (r === 'caught') return 'caught'; }
+      const fm = this.foeMove();
+      const turn = act.type === 'move'
+        ? ((this.speed(this.mine) > this.speed(this.foe) || (this.speed(this.mine) === this.speed(this.foe) && Math.random() < 0.5))
+          ? [[this.mine, this.foe, act.move, true], [this.foe, this.mine, fm, false]]
+          : [[this.foe, this.mine, fm, false], [this.mine, this.foe, act.move, true]])
+        : [[this.foe, this.mine, fm, false]];
+      for (const [u, t, m, mine] of turn) {
+        await this.doMove(u, t, m, mine);
+        const r = await this.checkFaints();
+        if (r === 'cont') break;
+        if (r) return r;
+      }
+    }
+  }
+
+  async chooseAction() {
+    const S = G.state;
+    for (;;) {
+      this.dlg.show(`What will ${sp(this.mine.id).name} do?`);
+      const i = await menu(this, { items: ['FIGHT', 'BAG', 'TEAM', 'RUN'], cols: 2, colW: 84, x: 288, y: 238, w: 186, h: 76, rowH: 28, cancel: false, size: 20 });
+      if (i === 0) { const mv = await this.fightMenu(); if (mv) return { type: 'move', move: mv }; }
+      if (i === 1) { const r = await this.bagMenu(); if (r) return r; }
+      if (i === 2) {
+        const t = await teamScreen(this, { title: 'Switch to which Mythcode?' });
+        if (t >= 0) {
+          const c = S.team[t];
+          if (c === this.mine) await this.say(`${sp(c.id).name} is already battling!`);
+          else if (c.hp <= 0) await this.say(`${sp(c.id).name}'s signal is lost. It can't fight.`);
+          else return { type: 'switch', idx: t };
+        }
+      }
+      if (i === 3) return { type: 'run' };
+    }
+  }
+  async fightMenu() {
+    const m = this.mine, info = this.add.container(0, 0).setDepth(1001);
+    this.dlg.t.setText('');
+    info.add(panel(this, 312, 238, 162, 76));
+    const tT = txt(this, 324, 244, '', { size: 18 }), tP = txt(this, 324, 264, '', { size: 16, color: COL.dim }), tE = txt(this, 324, 284, '', { size: 16 });
+    info.add([tT, tP, tE]);
+    const i = await menu(this, {
+      items: m.moves.map(id => ({ label: MOVES[id].name, color: TYPE_COLOR[MOVES[id].type || 'None'] })),
+      cols: 2, colW: 146, x: 6, y: 238, w: 302, h: 76, rowH: 28, size: 18,
+      onMove: k => {
+        const mv = MOVES[m.moves[k]];
+        tT.setText((mv.type || 'Neutral').toUpperCase()).setColor(TYPE_COLOR[mv.type || 'None']);
+        tP.setText(mv.pow ? `Power ${mv.pow} · ${mv.acc}%` : 'Status move');
+        const e = mv.pow ? effectiveness(mv.type, sp(this.foe.id).types) : 1;
+        tE.setText(!mv.pow ? statusText(mv) : e > 2 ? 'Devastating!' : e > 1 ? 'Super effective' : e < 0.5 ? 'Barely works' : e < 1 ? 'Not very effective' : 'Normal damage')
+          .setColor(!mv.pow ? COL.dim : e > 1 ? '#7dff8a' : e < 1 ? '#ff8f8f' : COL.dim);
+      },
+    });
+    info.destroy();
+    return i < 0 ? null : m.moves[i];
+  }
+  async bagMenu() {
+    const S = G.state, ids = Object.keys(ITEMS).filter(k => S.bag[k] > 0);
+    if (!ids.length) { await this.say('Your bag is empty!'); return null; }
+    const i = await menu(this, { title: 'BAG', items: ids.map(k => `${ITEMS[k].name.padEnd(11)}x${S.bag[k]}`), w: 200, x: W - 206 });
+    if (i < 0) return null;
+    const k = ids[i];
+    if (ITEMS[k].catch) {
+      if (this.cfg.kind === 'boss') { await this.say("The Guardian's loop repels the Core! You can't bind it while it rages."); return null; }
+      if (this.cfg.kind !== 'wild') { await this.say("You can't bind another Netwalker's Mythcode!"); return null; }
+      return { type: 'item', item: k };
+    }
+    const t = await teamScreen(this, { title: `Use ${ITEMS[k].name} on which Mythcode?` });
+    if (t < 0) return null;
+    const c = S.team[t];
+    if (c.hp <= 0) { await this.say("Its signal is lost. A Patch can't restore it."); return null; }
+    if (c.hp >= stats(c).hp) { await this.say('Its HP is already full.'); return null; }
+    return { type: 'item', item: k, target: t };
+  }
+  async useItem(a) {
+    const S = G.state; S.bag[a.item]--;
+    if (ITEMS[a.item].catch) return this.throwCore(a.item);
+    const c = S.team[a.target], h = Math.min(ITEMS[a.item].heal, stats(c).hp - c.hp);
+    c.hp += h; Sound.sfx('heal'); await this.animHp(c);
+    await this.say(`${sp(c.id).name} recovered ${h} HP!`);
+    return 'ok';
+  }
+  async throwCore(k) {
+    const S = G.state, f = this.foe, s = sp(f.id);
+    await this.say(`You threw a ${ITEMS[k].name}!`, { auto: 350 });
+    const core = this.add.image(ME.x + 20, ME.y - 70, 'core').setScale(2.4).setDepth(40);
+    Sound.sfx('throw');
+    await new Promise(r => this.tweens.addCounter({ from: 0, to: 1, duration: 600, onComplete: r, onUpdate: tw => {
+      const t = tw.getValue(); core.x = Phaser.Math.Linear(ME.x + 20, FOE.x, t); core.y = Phaser.Math.Linear(ME.y - 70, FOE.y - 60, t) - Math.sin(t * Math.PI) * 90; core.angle = t * 720;
+    } }));
+    this.cameras.main.flash(160, 94, 242, 214);
+    this.burst(this.foeSpr, 'Code', 10);
+    await tween(this, { targets: this.foeSpr, scale: 0, alpha: 0.2, duration: 280 });
+    await tween(this, { targets: core, y: FOE.y - 12, duration: 400, ease: 'Bounce.out' });
+    const hpF = f.hp / stats(f).hp;
+    const p = Phaser.Math.Clamp((1 - 0.7 * hpF) * s.catch * ITEMS[k].catch, 0.02, 0.97), q = Math.pow(p, 1 / 3);
+    let w = 0; while (w < 3 && Math.random() < q) w++;
+    for (let i = 0; i < w; i++) {
+      await wait(this, 380); Sound.sfx('shake');
+      await tween(this, { targets: core, angle: -28, duration: 90, yoyo: true });
+      await tween(this, { targets: core, angle: 28, duration: 90, yoyo: true });
+    }
+    await wait(this, 450);
+    if (w === 3) {
+      Sound.sfx('caught'); this.burst(core, 'Pulse', 18); core.setAlpha(0.8);
+      const first = !S.caught[f.id];
+      await this.say(`Bound! ${s.name} is now part of your collection!`);
+      S.caught[f.id] = true; S.seen[f.id] = true; delete f.boost;
+      if (first) await this.say(`${s.name}'s data was added to the Codex.`);
+      if (S.team.length < 6) S.team.push(f);
+      else { f.hp = stats(f).hp; S.cloud.push(f); await this.say(`Your team is full, so ${s.name} was sent to the Cloud.`); }
+      return 'caught';
+    }
+    core.destroy(); Sound.sfx('free');
+    this.foeSpr.setScale(this.foeScale).setAlpha(1);
+    this.burst(this.foeSpr, 'Virus', 10);
+    await this.say(['Argh! It broke free!', 'Almost had it!', 'So close! The Core cracked open!', 'It shook loose at the last second!'][w]);
+    return 'ok';
+  }
+  foeMove() {
+    const f = this.foe, ms = f.moves;
+    if (this.cfg.kind === 'wild' && !this.cfg.legend) return Phaser.Utils.Array.GetRandom(ms);
+    const tgt = sp(this.mine.id).types, st = this.st(f), mx = stats(f).hp;
+    const score = id => {
+      const m = MOVES[id];
+      if (m.pow) return m.pow * effectiveness(m.type, tgt) * (m.type && sp(f.id).types.includes(m.type) ? 1.5 : 1) * m.acc / 100;
+      if (m.heal) return f.hp < mx * 0.45 ? 90 : 0;
+      if (m.self) return Object.keys(m.self).some(k => st[k] < 2) ? 40 : 0;
+      if (m.foe) return 30;
+      return 10;
+    };
+    if (Math.random() < 0.2) return Phaser.Utils.Array.GetRandom(ms);
+    return ms.slice().sort((a, b) => score(b) - score(a))[0];
+  }
+  async doMove(u, t, id, mine) {
+    const m = MOVES[id], un = this.label(u, mine), us = mine ? this.mySpr : this.foeSpr, ts = mine ? this.foeSpr : this.mySpr;
+    await this.say(`${un} used ${m.name}!`, { auto: 450, quiet: true });
+    if (m.acc && Math.random() * 100 >= m.acc) { Sound.sfx('miss'); await this.say('But it missed!', { auto: 700 }); return; }
+    if (m.pow) {
+      await this.lunge(us, mine);
+      const r = calcDamage(u, t, m, this.st(u), this.st(t));
+      Sound.sfx(r.eff > 1 ? 'superhit' : r.eff < 1 ? 'weakhit' : 'hit');
+      this.burst(ts, m.type); this.blink(ts);
+      if (r.eff > 1 || r.crit) this.cameras.main.shake(220, 0.01);
+      t.hp = Math.max(0, t.hp - r.dmg);
+      await this.animHp(t);
+      if (r.crit) await this.say('A critical hit!', { auto: 700 });
+      if (r.eff > 2) await this.say("It's devastating!", { auto: 800 });
+      else if (r.eff > 1) await this.say("It's super effective!", { auto: 800 });
+      else if (r.eff < 1) await this.say("It's not very effective...", { auto: 800 });
+      if (m.drain && u.hp > 0) { const h = Math.max(1, Math.floor(r.dmg * m.drain)); u.hp = Math.min(stats(u).hp, u.hp + h); await this.animHp(u); await this.say(`${un} drained some energy!`, { auto: 700 }); }
+      if (m.foe && t.hp > 0 && Math.random() < (m.chance || 1)) await this.applyStages(t, m.foe, !mine);
+    } else {
+      this.burst(us, m.type, 8);
+      if (m.self) await this.applyStages(u, m.self, mine);
+      if (m.foe) await this.applyStages(t, m.foe, !mine);
+      if (m.heal) {
+        const mx = stats(u).hp;
+        if (u.hp >= mx) await this.say('But its HP is already full!', { auto: 700 });
+        else { u.hp = Math.min(mx, u.hp + Math.floor(mx * m.heal)); Sound.sfx('heal'); await this.animHp(u); await this.say(`${un} restored its HP!`, { auto: 700 }); }
+      }
+    }
+  }
+  async applyStages(c, ch, mine) {
+    const s = this.st(c), spr = mine ? this.mySpr : this.foeSpr, name = this.label(c, mine);
+    for (const [k, v] of Object.entries(ch)) {
+      const nv = Phaser.Math.Clamp(s[k] + v, -4, 4), sn = { atk: 'ATK', def: 'DEF', spd: 'SPD' }[k];
+      if (nv === s[k]) { await this.say(`${name}'s ${sn} won't go any ${v > 0 ? 'higher' : 'lower'}!`, { auto: 700 }); continue; }
+      s[k] = nv; Sound.sfx(v > 0 ? 'up' : 'down'); this.statFx(spr, v > 0);
+      await this.say(`${name}'s ${sn} ${v > 0 ? 'rose' : 'fell'}!`, { auto: 750 });
+    }
+  }
+  async checkFaints() {
+    const C = this.cfg, S = G.state;
+    let any = false;
+    if (this.foe.hp <= 0) {
+      any = true;
+      if (this.aura) { this.tweens.killTweensOf(this.aura); this.tweens.add({ targets: this.aura, alpha: 0, duration: 400 }); }
+      await this.faint(this.foeSpr);
+      await this.say(C.kind === 'wild' ? `The wild ${sp(this.foe.id).name} dissolved into data!` : `${this.label(this.foe, false)} was defeated!`);
+      if (this.mine.hp > 0) await this.gainExp(this.foe);
+      const next = C.foes.find(f => f.hp > 0);
+      if (!next) return this.victory();
+      this.foe = next; this.markSeen(next);
+      this.foeSpr.setTexture('cr_' + next.id).setPosition(FOE.x, FOE.y).setAlpha(1).setVisible(true).setScale(0);
+      Sound.sfx('throw');
+      await tween(this, { targets: this.foeSpr, scale: this.foeScale, duration: 350, ease: 'Back.out' });
+      this.drawFoeBox();
+      await this.say(`${TRAINERS[C.trainer].name} deployed ${sp(next.id).name}!`);
+    }
+    if (this.mine.hp <= 0) {
+      any = true;
+      await this.faint(this.mySpr);
+      await this.say(`${sp(this.mine.id).name}'s signal was lost!`);
+      if (!S.team.some(c => c.hp > 0)) { await this.say('You have no Mythcodes left that can fight...'); return 'lose'; }
+      let t;
+      do { t = await teamScreen(this, { title: 'Send out which Mythcode?', cancel: false }); if (S.team[t].hp <= 0) await this.say("That one's signal is lost!"); } while (S.team[t].hp <= 0);
+      await this.switchTo(t, true);
+    }
+    return any ? 'cont' : null;
+  }
+  async switchTo(i, forced) {
+    const c = G.state.team[i];
+    if (!forced) { await this.say(`Come back, ${sp(this.mine.id).name}!`, { auto: 450 }); await tween(this, { targets: this.mySpr, x: -60, duration: 280 }); }
+    this.stage.delete(this.mine.uid);
+    this.mine = c;
+    await this.sendOut(c);
+  }
+  async sendOut(c) {
+    this.mySpr.setTexture('cr_' + c.id).setVisible(true).setAlpha(1).setPosition(ME.x, ME.y).setScale(0);
+    this.drawMyBox();
+    Sound.sfx('throw');
+    this.burst({ x: ME.x, y: ME.y, displayHeight: 80 }, 'Code', 12);
+    await tween(this, { targets: this.mySpr, scale: 3, duration: 350, ease: 'Back.out' });
+    await this.say(`Go, ${sp(c.id).name}!`, { auto: 450 });
+  }
+  async gainExp(f) {
+    const m = this.mine; if (m.lvl >= 50) return;
+    const gain = Math.max(1, Math.floor(sp(f.id).exp * f.lvl / 5 * (this.cfg.kind === 'wild' ? 1 : 1.5)));
+    await this.say(`${sp(m.id).name} gained ${gain} EXP!`, { auto: 700 });
+    let left = gain;
+    while (left > 0 && m.lvl < 50) {
+      const need = expFor(m.lvl + 1) - m.exp, step = Math.min(left, need), from = m.exp;
+      m.exp += step; left -= step;
+      await this.animExp(from, m.exp);
+      if (m.exp >= expFor(m.lvl + 1)) await this.levelUp(m);
+    }
+  }
+  async levelUp(m) {
+    const old = stats(m); m.lvl++; const ns = stats(m); m.hp = Math.min(ns.hp, m.hp + ns.hp - old.hp);
+    Sound.sfx('levelup'); this.drawMyBox(); this.statFx(this.mySpr, true);
+    await this.say(`${sp(m.id).name} grew to Lv ${m.lvl}!`);
+    for (const [l, mv] of sp(m.id).learn) if (l === m.lvl && !m.moves.includes(mv)) await this.learn(m, mv);
+  }
+  async learn(m, mv) {
+    const n = sp(m.id).name, mn = MOVES[mv].name;
+    if (m.moves.length < 4) { m.moves.push(mv); Sound.sfx('levelup'); await this.say(`${n} learned ${mn}!`); return; }
+    await this.say(`${n} wants to learn ${mn}, but it already knows 4 moves.`);
+    this.dlg.show(`Forget a move to make room for ${mn}?`);
+    const i = await menu(this, { title: 'Forget which move?', items: [...m.moves.map(id => ({ label: MOVES[id].name, color: TYPE_COLOR[MOVES[id].type || 'None'] })), `Keep old moves`], w: 220, x: W - 226 });
+    if (i < 0 || i === 4) { await this.say(`${n} did not learn ${mn}.`); return; }
+    const old = MOVES[m.moves[i]].name; m.moves[i] = mv;
+    await this.say(`${n} forgot ${old} and learned ${mn}!`);
+  }
+  async victory() {
+    const C = this.cfg, S = G.state;
+    Sound.music('none'); Sound.sfx('victory');
+    if (C.kind === 'wild') { const cr = 6 + this.foe.lvl * 3; S.credits += cr; await this.say(`You recovered ${cr} credits from the data.`); }
+    else {
+      const tr = TRAINERS[C.trainer];
+      if (C.kind === 'trainer') { await this.say(`You defeated ${tr.name}!`); await this.say(tr.win); }
+      S.credits += tr.reward; await this.say(`You earned ${tr.reward} credits!`);
+    }
+    await this.evolutions();
+    return 'win';
+  }
+  async evolutions() {
+    for (const m of G.state.team) { const e = sp(m.id).evo; if (e && m.lvl >= e.lv && m.hp > 0) await this.evolve(m, e.to); }
+  }
+  async evolve(m, to) {
+    const from = sp(m.id).name;
+    const cover = this.add.rectangle(0, 0, W, H, 0x0c0916, 1).setOrigin(0).setDepth(800);
+    const spr = this.add.image(W / 2, 200, 'cr_' + m.id).setOrigin(0.5, 1).setScale(4).setDepth(850);
+    await this.say(`What? ${from} is evolving!`);
+    Sound.sfx('evolve');
+    let d = 260;
+    for (let i = 0; i < 16; i++) { spr.setTexture('cr_' + (i % 2 ? to : m.id)).setAlpha(i % 2 ? 0.6 : 1); await wait(this, d); d = Math.max(45, d * 0.82); }
+    spr.setTexture('cr_' + to).setAlpha(1);
+    this.cameras.main.flash(500, 255, 255, 255);
+    this.burst({ x: W / 2, y: 200, displayHeight: 120 }, 'Pulse', 30);
+    const old = stats(m).hp; m.id = to; m.hp += stats(m).hp - old;
+    G.state.seen[to] = true; G.state.caught[to] = true;
+    await this.say(`${from} evolved into ${sp(to).name}!`);
+    spr.destroy(); cover.destroy();
+  }
+}
+function statusText(m) {
+  const parts = [];
+  if (m.self) for (const k in m.self) parts.push(`+${k.toUpperCase()}`);
+  if (m.foe) for (const k in m.foe) parts.push(`foe -${k.toUpperCase()}`);
+  if (m.heal) parts.push('heal 50%');
+  return parts.join(' ');
+}

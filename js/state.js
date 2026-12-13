@@ -1,0 +1,37 @@
+'use strict';
+// Game state, creature math, saving.
+const SAVE_KEY = 'mythcode-save-v1';
+const G = { state: null };
+
+function newState() {
+  const m = MAPS.grove;
+  return { map: 'grove', x: m.start.x, y: m.start.y, dir: 'down', team: [], cloud: [],
+    bag: { core: 5, supercore: 0, patch: 3, megapatch: 0 }, credits: 300,
+    seen: {}, caught: {}, flags: {}, respawn: { map: 'grove', x: m.respawn.x, y: m.respawn.y }, uid: 1 };
+}
+const sp = id => SPECIES_BY_ID[id];
+const expFor = l => Math.floor(0.8 * l * l * l);
+function stats(c) {
+  const b = sp(c.id).base, l = c.lvl, f = v => Math.floor(v * 2 * l / 100) + 5;
+  let hp = Math.floor(b.hp * 2 * l / 100) + l + 10;
+  if (c.boost) hp = Math.floor(hp * c.boost);
+  return { hp, atk: f(b.atk), def: f(b.def), spd: f(b.spd) };
+}
+function makeCreature(id, lvl) {
+  const c = { id, lvl, exp: expFor(lvl), moves: [], uid: G.state ? G.state.uid++ : 0 };
+  for (const [l, m] of sp(id).learn) if (l <= lvl && !c.moves.includes(m)) { c.moves.push(m); if (c.moves.length > 4) c.moves.shift(); }
+  c.hp = stats(c).hp;
+  return c;
+}
+function healAll() { for (const c of G.state.team) c.hp = stats(c).hp; }
+function caughtCount() { return SPECIES.filter(s => G.state.caught[s.id]).length; }
+function seenCount() { return SPECIES.filter(s => G.state.seen[s.id]).length; }
+function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.state)); return true; } catch (e) { return false; } }
+function loadGame() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!s || !s.team || !MAPS[s.map]) return null;
+    return Object.assign(newState(), s);
+  } catch (e) { return null; }
+}
+function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
