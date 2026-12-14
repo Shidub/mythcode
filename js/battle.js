@@ -268,7 +268,7 @@ class BattleScene extends Phaser.Scene {
     await tween(this, { targets: core, y: FOE.y - 12, duration: 400, ease: 'Bounce.out' });
     const hpF = f.hp / stats(f).hp;
     const p = Phaser.Math.Clamp((1 - 0.7 * hpF) * s.catch * ITEMS[k].catch, 0.02, 0.97), q = Math.pow(p, 1 / 3);
-    let w = 0; while (w < 3 && Math.random() < q) w++;
+    let w = 0; while (w < 3 && (DEV.sureCatch || Math.random() < q)) w++;
     for (let i = 0; i < w; i++) {
       await wait(this, 380); Sound.sfx('shake');
       await tween(this, { targets: core, angle: -28, duration: 90, yoyo: true });
@@ -316,6 +316,7 @@ class BattleScene extends Phaser.Scene {
       Sound.sfx(r.eff > 1 ? 'superhit' : r.eff < 1 ? 'weakhit' : 'hit');
       this.burst(ts, m.type); this.blink(ts);
       if (r.eff > 1 || r.crit) this.cameras.main.shake(220, 0.01);
+      if (DEV.ohko && mine) r.dmg = t.hp;
       t.hp = Math.max(0, t.hp - r.dmg);
       await this.animHp(t);
       if (r.crit) await this.say('A critical hit!', { auto: 700 });

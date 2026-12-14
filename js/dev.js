@@ -1,0 +1,163 @@
+'use strict';
+// Developer menu: tools for testing. Opened with ` (backtick) or DEV in the start menu.
+const DEV = { enc: 'normal', sureCatch: false, ohko: false };
+const ENC_RATE = { off: 0, normal: 0.1, always: 1 };
+
+function devSetLevel(c, l) {
+  l = Phaser.Math.Clamp(l, 1, 50);
+  const old = stats(c).hp; c.lvl = l; c.exp = expFor(l);
+  const mx = stats(c).hp; c.hp = c.hp <= 0 ? 0 : Phaser.Math.Clamp(c.hp + mx - old, 1, mx);
+}
+function devSetSpecies(c, id) {
+  const S = G.state, f = stats(c).hp ? c.hp / stats(c).hp : 1;
+  c.id = id; c.moves = makeCreature(id, c.lvl).moves;
+  c.hp = Math.round(stats(c).hp * f); S.seen[id] = S.caught[id] = true;
+}
+const onOff = v => v ? 'ON' : 'OFF';
+
+async function devPickSpecies(ui, title) {
+  const i = await menu(ui, { title, items: SPECIES.map(s => ({ label: `${String(s.num).padStart(2, '0')} ${s.name}`, color: TYPE_COLOR[s.types[0]] })), w: 200, x: 8, y: 8, max: 9, depth: 1300 });
+  return i < 0 ? null : SPECIES[i].id;
+}
+async function devPickLevel(ui, title = 'Level') {
+  const lv = [1, 5, 10, 14, 15, 16, 18, 20, 22, 25, 30, 40, 50];
+  const i = await menu(ui, { title, items: lv.map(String), w: 110, x: 214, y: 8, max: 9, depth: 1300 });
+  return i < 0 ? null : lv[i];
+}
+
+async function devMenu(w) {
+  const S = G.state, ui = w.ui, dlg = w.dlg;
+  let start = 0;
+  for (;;) {
+    dlg.show(`DEV · ${S.credits} credits · team ${S.team.length} · cloud ${S.cloud.length} · Codex ${caughtCount()}/${SPECIES.length}`);
+    const items = ['Edit creature', 'Add creature', 'Heal whole team', 'Credits +1000', 'Items +10 each', 'Teleport', 'Start battle',
+      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Close'];
+    const i = await menu(ui, { title: 'DEV MENU', items, w: 210, x: 8, y: 8, max: 9, start, depth: 1250 });
+    if (i < 0 || i === items.length - 1) break;
+    start = i;
+    if (i === 0) await devEditCreature(w);
+    if (i === 1) {
+      const id = await devPickSpecies(ui, 'Add which?'); if (!id) continue;
+      const lv = await devPickLevel(ui); if (!lv) continue;
+      const c = makeCreature(id, lv); S.seen[id] = S.caught[id] = true;
+      if (S.team.length < 6) S.team.push(c); else S.cloud.push(c);
+      Sound.sfx('caught'); dlg.show(`Added ${sp(id).name} Lv${lv} to the ${S.team.length <= 6 && S.team.includes(c) ? 'team' : 'Cloud'}.`); await wait(ui, 800);
+    }
+    if (i === 2) { healAll(); Sound.sfx('heal'); }
+    if (i === 3) { S.credits += 1000; Sound.sfx('buy'); }
+    if (i === 4) { for (const k in ITEMS) S.bag[k] = (S.bag[k] || 0) + 10; Sound.sfx('buy'); }
+    if (i === 5) { if (await devTeleport(w)) break; }
+    if (i === 6) { if (await devBattle(w)) break; }
+    if (i === 7) { SPECIES.forEach(s => { S.seen[s.id] = S.caught[s.id] = true; }); Sound.sfx('save'); }
+    if (i === 8) { S.seen = {}; S.caught = {}; S.team.forEach(c => { S.seen[c.id] = S.caught[c.id] = true; }); Sound.sfx('back'); }
+    if (i === 9) await devFlags(w);
+    if (i === 10) DEV.enc = { off: 'normal', normal: 'always', always: 'off' }[DEV.enc];
+    if (i === 11) DEV.sureCatch = !DEV.sureCatch;
+    if (i === 12) DEV.ohko = !DEV.ohko;
+  }
+  dlg.hide();
+}
+
+async function devEditCreature(w) {
+  const S = G.state, ui = w.ui, dlg = w.dlg;
+  if (!S.team.length) { dlg.show('No creatures on the team. Use Add creature.'); await wait(ui, 900); return; }
+  const t = await teamScreen(ui, { title: 'DEV: edit which?' });
+  if (t < 0) return;
+  const c = S.team[t];
+  let start = 0;
+  for (;;) {
+    const st = stats(c), evo = sp(c.id).evo;
+    dlg.show(`${sp(c.id).name} Lv${c.lvl} · HP ${c.hp}/${st.hp} · ATK ${st.atk} DEF ${st.def} SPD ${st.spd} · ${c.moves.map(m => MOVES[m].name).join(', ')}`);
+    const items = ['Level +1', 'Level +5', 'Level -1', 'Set level...', { label: evo ? `Evolve now (${sp(evo.to).name})` : 'Evolve now', disabled: !evo },
+      'Change species...', 'Edit moves...', 'Default moves', 'Full heal', 'Set HP to 1', 'Faint (0 HP)', 'Summary', { label: 'Release', disabled: S.team.length < 2 }, 'Back'];
+    const i = await menu(ui, { title: `EDIT ${sp(c.id).name.toUpperCase()}`, items, w: 230, x: 8, y: 8, max: 9, start, depth: 1260 });
+    if (i < 0 || i === items.length - 1) return;
+    start = i;
+    if (i === 0) devSetLevel(c, c.lvl + 1);
+    if (i === 1) devSetLevel(c, c.lvl + 5);
+    if (i === 2) devSetLevel(c, c.lvl - 1);
+    if (i === 3) { const lv = await devPickLevel(ui, 'Set level'); if (lv) devSetLevel(c, lv); }
+    if (i === 4) { const old = stats(c).hp; c.id = evo.to; c.hp = c.hp <= 0 ? 0 : c.hp + stats(c).hp - old; S.seen[c.id] = S.caught[c.id] = true; Sound.sfx('evolve'); }
+    if (i === 5) { const id = await devPickSpecies(ui, 'Turn into...'); if (id) devSetSpecies(c, id); }
+    if (i === 6) await devEditMoves(w, c);
+    if (i === 7) c.moves = makeCreature(c.id, c.lvl).moves;
+    if (i === 8) { c.hp = st.hp; Sound.sfx('heal'); }
+    if (i === 9) c.hp = 1;
+    if (i === 10) c.hp = 0;
+    if (i === 11) await summaryScreen(ui, c);
+    if (i === 12) { S.team.splice(S.team.indexOf(c), 1); dlg.show(`Released ${sp(c.id).name}.`); await wait(ui, 700); return; }
+    if ([0, 1, 2, 3].includes(i)) Sound.sfx('levelup');
+  }
+}
+
+async function devEditMoves(w, c) {
+  const ui = w.ui, ids = Object.keys(MOVES);
+  for (;;) {
+    const slots = [0, 1, 2, 3].map(k => c.moves[k] ? { label: MOVES[c.moves[k]].name, color: TYPE_COLOR[MOVES[c.moves[k]].type || 'None'] } : { label: '- empty -', color: COL.dim });
+    const s = await menu(ui, { title: 'Which slot?', items: slots, w: 180, x: 244, y: 8, depth: 1300 });
+    if (s < 0) return;
+    const items = ids.map(id => { const m = MOVES[id]; return { label: `${m.name.padEnd(13)}${m.pow ? String(m.pow).padStart(3) : 'sts'}`, color: TYPE_COLOR[m.type || 'None'] }; });
+    items.push({ label: '(remove move)', color: COL.pink });
+    const k = await menu(ui, { title: `Slot ${s + 1}`, items, w: 230, x: 244, y: 8, max: 9, depth: 1310,
+      onMove: j => w.dlg.show(j < ids.length ? `${MOVES[ids[j]].name}: ${(MOVES[ids[j]].type || 'Neutral')} · ${MOVES[ids[j]].pow ? 'Power ' + MOVES[ids[j]].pow + ' · ' + MOVES[ids[j]].acc + '%' : statusText(MOVES[ids[j]])}` : 'Remove the move in this slot.') });
+    if (k < 0) continue;
+    if (k === ids.length) { if (c.moves[s] && c.moves.length > 1) c.moves.splice(s, 1); else Sound.sfx('bump'); continue; }
+    const mv = ids[k];
+    const dup = c.moves.indexOf(mv);
+    if (dup >= 0 && dup !== s) { Sound.sfx('bump'); w.dlg.show('It already knows that move.'); await wait(ui, 700); continue; }
+    if (c.moves[s]) c.moves[s] = mv; else c.moves.push(mv);
+    Sound.sfx('select');
+  }
+}
+
+async function devTeleport(w) {
+  const dests = [
+    ['Circuit Grove: start', 'grove', MAPS.grove.start.x, MAPS.grove.start.y],
+    ['Circuit Grove: east exit', 'grove', 33, 12],
+    ['Glitch Marsh: entrance', 'marsh', 1, 12],
+    ['Glitch Marsh: Juno bridge', 'marsh', 20, 10],
+    ['Glitch Marsh: north exit', 'marsh', 20, 1],
+    ['Server Shrine: entrance', 'shrine', 15, 26],
+    ['Server Shrine: Sol gate', 'shrine', 16, 8],
+    ['Server Shrine: Guardian altar', 'shrine', 15, 3],
+  ];
+  const i = await menu(w.ui, { title: 'Teleport', items: dests.map(d => d[0]), w: 250, x: 220, y: 8, depth: 1300 });
+  if (i < 0) return false;
+  const [, m, x, y] = dests[i];
+  Sound.sfx('warp'); w.enter(m, x, y, 'up'); saveGame();
+  return true;
+}
+
+async function devBattle(w) {
+  const S = G.state, ui = w.ui;
+  if (!S.team.some(c => c.hp > 0)) { w.dlg.show('Your team needs a creature that can fight.'); await wait(ui, 900); return false; }
+  const i = await menu(ui, { title: 'Start battle', items: ['Wild: pick species', 'Wild: from this zone', 'Trainer: Juno', 'Trainer: Sol', 'Boss: Guardian'], w: 230, x: 220, y: 8, depth: 1300 });
+  if (i < 0) return false;
+  let res;
+  if (i === 0) {
+    const id = await devPickSpecies(ui, 'Wild species'); if (!id) return false;
+    const lv = await devPickLevel(ui); if (!lv) return false;
+    res = await w.battle({ kind: 'wild', foes: [makeCreature(id, lv)] });
+  } else if (i === 1) { w.dlg.hide(); await w.wild(); return true; }
+  else if (i < 4) { const id = i === 2 ? 'juno' : 'sol'; res = await w.battle({ kind: 'trainer', trainer: id, foes: TRAINERS[id].team.map(([s, l]) => makeCreature(s, l)) }); }
+  else { const b = makeCreature('ouroboot', 22); b.boost = 1.4; b.hp = stats(b).hp; res = await w.battle({ kind: 'boss', trainer: 'guardian', foes: [b] }); }
+  w.dlg.hide();
+  await w.afterBattle(res);
+  return true;
+}
+
+async function devFlags(w) {
+  const S = G.state;
+  for (;;) {
+    const items = [`Juno beaten: ${onOff(S.flags.juno)}`, `Sol beaten: ${onOff(S.flags.sol)}`, `Guardian beaten: ${onOff(S.flags.guardian)}`, `Guardian bound: ${onOff(S.caught.ouroboot)}`, 'Back'];
+    const i = await menu(w.ui, { title: 'Story flags', items, w: 220, x: 220, y: 8, depth: 1300 });
+    if (i < 0 || i === 4) break;
+    if (i === 0) S.flags.juno = !S.flags.juno;
+    if (i === 1) S.flags.sol = !S.flags.sol;
+    if (i === 2) S.flags.guardian = !S.flags.guardian;
+    if (i === 3) S.caught.ouroboot = !S.caught.ouroboot;
+  }
+  // respawn NPCs so trainers and the Guardian reflect the flags
+  w.enter(S.map, S.x, S.y, S.dir);
+  if (w.npcAt(S.x, S.y)) { const r = MAPS[S.map].respawn || MAPS[S.map].start; w.enter(S.map, r.x, r.y, 'down'); }
+}

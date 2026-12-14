@@ -88,6 +88,7 @@ class WorldScene extends Phaser.Scene {
     if (this.busy || this.moving) return;
     const S = G.state;
     if (Input.take('menu')) { Sound.sfx('select'); this.lock(() => this.startMenu()); return; }
+    if (Input.take('dev') && S.team.length) { Sound.sfx('select'); this.lock(() => devMenu(this)); return; }
     if (Input.take('a')) {
       const [dx, dy] = DIRS[S.dir], n = this.npcAt(S.x + dx, S.y + dy);
       if (n) { this.lock(() => this.interact(n)); return; }
@@ -108,7 +109,7 @@ class WorldScene extends Phaser.Scene {
   afterStep() {
     const S = G.state, ch = this.tileAt(S.x, S.y);
     if (this.M.warps && this.M.warps[ch]) { this.lock(() => this.warp(this.M.warps[ch])); return; }
-    if (ch === ';' && S.team.length && Math.random() < 0.1) this.lock(() => this.wild());
+    if (ch === ';' && S.team.length && Math.random() < ENC_RATE[DEV.enc]) this.lock(() => this.wild());
   }
   async warp(w) {
     Sound.sfx('warp');
@@ -304,9 +305,10 @@ class WorldScene extends Phaser.Scene {
     let start = 0;
     for (;;) {
       const S = G.state;
-      const i = await menu(this.ui, { title: `${S.credits} credits`, items: ['TEAM', 'CODEX', 'BAG', 'SAVE', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON', 'CLOSE'], w: 140, x: W - 146, y: 8, start });
-      if (i < 0 || i === 5) return;
+      const i = await menu(this.ui, { title: `${S.credits} credits`, items: ['TEAM', 'CODEX', 'BAG', 'SAVE', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON', { label: 'DEV', color: COL.pink }, 'CLOSE'], w: 140, x: W - 146, y: 8, start });
+      if (i < 0 || i === 6) return;
       start = i;
+      if (i === 5) { await devMenu(this); return; }
       if (i === 0) await this.teamMenu();
       if (i === 1) await codexScreen(this.ui);
       if (i === 2) await this.bagMenu();

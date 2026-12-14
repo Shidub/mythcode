@@ -29,6 +29,7 @@ Then open http://localhost:8000. Phaser loads from cdnjs.
 - 3 zones: Circuit Grove, Glitch Marsh and Server Shrine. Each has static-grass encounters, Restore Terminals and Cloud storage.
 - Two trainers who block the path, and the Guardian boss Ouroboot, which leads to the ending.
 - Post-game: complete the Codex. The Guardian becomes catchable after you beat it.
+- A developer menu (backtick key, or DEV in the start menu) for editing creatures, levels, moves, credits, items, teleporting, starting battles, story flags, encounter rate, sure catch and one-hit KO.
 - Catching by weakening a creature and throwing a Core, EXP and levels, move learning with a forget prompt, evolution, a shop, and saves stored in the browser.
 
 ## Code map

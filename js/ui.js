@@ -14,7 +14,7 @@ const Input = {
   clear() { this.pressed = {}; },
 };
 const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
-  KeyZ: 'a', Space: 'a', Enter: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', KeyC: 'menu', ShiftLeft: 'menu', ShiftRight: 'menu', KeyM: 'mute' };
+  KeyZ: 'a', Space: 'a', Enter: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', KeyC: 'menu', ShiftLeft: 'menu', ShiftRight: 'menu', KeyM: 'mute', Backquote: 'dev' };
 window.addEventListener('keydown', e => { const b = KEYMAP[e.code]; if (!b) return; e.preventDefault(); if (!e.repeat) Input.press(b); });
 window.addEventListener('keyup', e => { const b = KEYMAP[e.code]; if (b) Input.release(b); });
 window.addEventListener('blur', () => { Input.held = {}; });
