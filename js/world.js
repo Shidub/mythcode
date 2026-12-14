@@ -321,10 +321,13 @@ class WorldScene extends Phaser.Scene {
       if (r.i < 0) { r.close(); return; }
       sel = r.i;
       const c = S.team[r.i];
-      const a = await menu(this.ui, { items: ['SUMMARY', 'MAKE LEAD', 'BACK'], w: 140, x: W - 150, y: Math.min(220, 40 + r.i * 46), depth: 1250 });
+      const a = await menu(this.ui, { items: ['SUMMARY', { label: 'SWITCH', disabled: S.team.length < 2 }, 'BACK'], w: 140, x: W - 150, y: Math.min(220, 40 + r.i * 46), depth: 1250 });
       r.close();
       if (a === 0) await summaryScreen(this.ui, c);
-      if (a === 1 && r.i > 0) { S.team.splice(r.i, 1); S.team.unshift(c); sel = 0; }
+      if (a === 1) {
+        const j = await teamScreen(this.ui, { start: r.i, mark: r.i, title: `Switch ${sp(c.id).name} with?`, hint: 'Z swap · X cancel' });
+        if (j >= 0 && j !== r.i) { S.team[r.i] = S.team[j]; S.team[j] = c; sel = j; }
+      }
     }
   }
   async bagMenu() {

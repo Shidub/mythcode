@@ -189,13 +189,14 @@ async function teamScreen(scene, o = {}) {
     const hb = scene.add.graphics(); c.add(hb); bar(hb, 260, y + 12, 140, 6, m.hp / st.hp);
     c.add(txt(scene, 410, y + 4, `${m.hp}/${st.hp}`, { size: 16 }));
     if (m.hp <= 0) c.add(txt(scene, 260, y + 20, 'SIGNAL LOST', { size: 14, color: '#ff4f6b' }));
+    else if (i === o.mark) c.add(txt(scene, 260, y + 20, 'SWITCHING', { size: 14, color: COL.pink }));
     else if (i === 0) c.add(txt(scene, 260, y + 20, 'LEAD', { size: 14, color: COL.pink }));
     const zone = scene.add.zone(14, y, W - 28, 42).setOrigin(0).setInteractive({ useHandCursor: true }); c.add(zone);
     zone.on('pointerdown', () => { sel = i; chosen = i; });
     return { g, y };
   });
   let sel = o.start || 0, chosen;
-  const draw = () => rows.forEach((r, i) => { r.g.clear(); r.g.fillStyle(i === sel ? 0x2c2348 : COL.panel, 1); r.g.fillRect(14, r.y, W - 28, 42); r.g.lineStyle(2, i === sel ? COL.border : 0x3a3150, 1); r.g.strokeRect(14, r.y, W - 28, 42); });
+  const draw = () => rows.forEach((r, i) => { const mk = i === o.mark; r.g.clear(); r.g.fillStyle(i === sel ? 0x2c2348 : mk ? 0x2a1a33 : COL.panel, 1); r.g.fillRect(14, r.y, W - 28, 42); r.g.lineStyle(2, i === sel ? COL.border : mk ? COL.accent : 0x3a3150, 1); r.g.strokeRect(14, r.y, W - 28, 42); });
   draw();
   const res = await until(scene, () => {
     if (chosen !== undefined) { Sound.sfx('select'); return chosen; }
