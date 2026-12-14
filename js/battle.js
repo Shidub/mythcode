@@ -6,6 +6,8 @@ const BTHEME = {
   wastes: { sky: [0x3a2a3d, 0xd88a5a], ground: 0x9a7f5e, grid: 0xffd34d, orb: 0xfff0b0, plat: 0xb3966c, hills: 0x5a4a50 },
   city:   { sky: [0x0c0a1e, 0x3a2a5e], ground: 0x2c2a40, grid: 0x5ef2d6, orb: 0xff5fa2, plat: 0x3c3a56, hills: 0x1a1830 },
   volcano:{ sky: [0x1a0808, 0x7a2a14], ground: 0x3a2424, grid: 0xff7a3c, orb: 0xffb03a, plat: 0x4a3030, hills: 0x2a1414 },
+  peaks:  { sky: [0x6fa8dc, 0xe8f0ff], ground: 0xdfe8f4, grid: 0x6fb7ff, orb: 0xffffff, plat: 0xc0d0e4, hills: 0x9ab0c8 },
+  archive:{ sky: [0x04101e, 0x0e3a4a], ground: 0x163a42, grid: 0x5ef2d6, orb: 0x9fe8ff, plat: 0x1f4a52, hills: 0x0a2230 },
   shrine: { sky: [0x0c0918, 0x2d2347], ground: 0x251f3a, grid: 0xb7a6ff, orb: 0xff5fa2, plat: 0x3a3158, hills: 0x171329, eclipse: true },
 };
 const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);

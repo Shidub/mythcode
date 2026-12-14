@@ -68,9 +68,10 @@ class WorldScene extends Phaser.Scene {
       this.tweens.add({ targets: spr, y: '-=2', yoyo: true, repeat: -1, duration: 700, ease: 'Sine.inOut' });
     } else if (def.kind === 'heal' || def.kind === 'cloud') spr = this.add.image(x * 16 + 8, y * 16 + 16, def.kind).setOrigin(0.5, 1);
     else if (def.kind === 'guardian') {
-      const glow = this.add.ellipse(x * 16 + 8, y * 16, 44, 44, def.id === 'hephaestack' ? 0xff7a3c : 0xff5fa2, 0.2); this.objs.push(glow);
+      const gd = GUARDIANS[def.id], corrupt = gd.echo && !S.flags[gd.flag];
+      const glow = this.add.ellipse(x * 16 + 8, y * 16, 44, 44, corrupt ? 0xff4f8b : gd.glow || (def.id === 'hephaestack' ? 0xff7a3c : 0xff5fa2), 0.2); this.objs.push(glow);
       this.tweens.add({ targets: glow, scale: 1.3, alpha: 0.05, yoyo: true, repeat: -1, duration: 900 });
-      spr = this.add.image(x * 16 + 8, y * 16 + 16, 'cr_' + def.id).setOrigin(0.5, 1);
+      spr = this.add.image(x * 16 + 8, y * 16 + 16, (corrupt ? 'cre_' : 'cr_') + def.id).setOrigin(0.5, 1);
       this.tweens.add({ targets: spr, y: '-=3', yoyo: true, repeat: -1, duration: 800, ease: 'Sine.inOut' });
       def.glow = glow;
     } else spr = this.add.image(x * 16 + 8, y * 16 + 16, `p_${def.look}_down_0`).setOrigin(0.5, 1);
@@ -210,6 +211,7 @@ class WorldScene extends Phaser.Scene {
     else if (k === 'trainer') await this.trainer(n);
     else if (k === 'guardian') await this.guardian(n);
     else if (k === 'cache') await this.openCache(n);
+    else if (k === 'lift') await this.lift(n);
   }
 
   // ---------- field abilities & caches ----------
@@ -307,11 +309,13 @@ class WorldScene extends Phaser.Scene {
     const S = G.state, id = n.def.id, gd = GUARDIANS[id];
     if (!S.flags[gd.flag]) {
       await this.talk(gd.intro);
-      const boss = makeCreature(id, gd.lvl); boss.boost = 1.4; boss.hp = stats(boss).hp;
+      const boss = gd.echo ? makeEcho(id, gd.lvl) : makeCreature(id, gd.lvl); boss.boost = 1.4; boss.hp = stats(boss).hp;
       const res = await this.battle({ kind: 'boss', trainer: gd.trainer, foes: [boss], bossLines: gd.boss });
       if (res === 'win') {
         S.flags[gd.flag] = true; saveGame();
-        if (id === 'ouroboot') await this.ending(); else await this.forgeWin(gd);
+        if (gd.echo) n.spr.setTexture('cr_' + id);
+        if (n.def.glow && gd.glow) n.def.glow.setFillStyle(gd.glow, 0.2);
+        if (id === 'ouroboot') await this.ending(); else await this.guardianWin(id, gd);
         await this.checkCodex();
       } else if (res === 'lose') await this.whiteout();
       return;
@@ -348,24 +352,38 @@ class WorldScene extends Phaser.Scene {
       'CHAPTER 1 COMPLETE. Follow LOOPBACK east... and keep filling your Codex!']);
     Sound.music(this.M.music);
   }
-  async forgeWin(gd) {
-    const S = G.state;
-    this.cameras.main.flash(700, 255, 180, 80);
-    addItem(gd.sigil); Sound.sfx('caught');
-    await this.talk(["Hephaestack's flames settle into a steady, friendly glow.",
-      'HEPHAESTACK: YOUR METAL IS TRUE. TAKE THE EMBER SIGIL, AND TAKE BACK THE NETWORK.',
-      'You received the Ember Sigil!',
-      'With it, a Sun or Storm Mythcode on your team can Glide over chasms.']);
-    Sound.music('none'); Sound.sfx('encounter'); this.cameras.main.shake(500, 0.01);
-    await this.talk(['LOOPBACK: The Forge Guardian? Cute.',
-      'LOOPBACK: While you were sweating down here, I locked the Cloud Lift. The Cloud Peaks are mine now. Their Guardian will make a lovely copy.',
-      'LOOPBACK: See you never, Netwalker.']);
-    this.ui.banner('CHAPTER 2 COMPLETE', 3000);
+  // a Guardian has been beaten: Sigil, LOOPBACK taunt, chapter banner
+  async guardianWin(id, gd) {
+    const S = G.state, c = gd.glow || 0xffb450;
+    this.cameras.main.flash(700, c >> 16 & 255, c >> 8 & 255, c & 255);
+    if (gd.sigil) addItem(gd.sigil);
+    Sound.sfx('caught');
+    await this.talk(gd.win || []);
+    if (gd.taunt) { Sound.music('none'); Sound.sfx('encounter'); this.cameras.main.shake(500, 0.01); await this.talk(gd.taunt); }
+    this.ui.banner(gd.banner || 'GUARDIAN CLEARED', 3000);
     Sound.music('title');
-    await this.talk(['LOOPBACK has gone to the Cloud Peaks. The Cloud Lift in Glitch City is locked for now.',
-      'END OF CHAPTER 2. The journey continues in the Cloud Peaks (coming soon). Try the Arena\'s Elite Tier, and use Glide to reach new places!']);
+    await this.talk(gd.outro || []);
     Sound.music(this.M.music);
     saveGame();
+  }
+  // the Cloud Lift in Glitch City
+  async lift(n) {
+    const S = G.state;
+    this.faceNpc(n);
+    if (!S.flags.forge) { await this.talk(['LIFT TECH: The Cloud Lift goes up to the Cloud Peaks... normally.', 'LIFT TECH: LOOPBACK locked the controls with a firewall. Nobody\'s getting up there for now.']); return; }
+    if (!S.flags.lift) {
+      await this.talk(['LIFT TECH: Still locked. LOOPBACK rewrote the firewall again last night.', 'MIRA: Leave it to me!']);
+      const mira = this.add.image(this.player.x + 16, this.player.y, 'p_mira_left_0').setOrigin(0.5, 1).setDepth(this.player.depth + 1).setAlpha(0); this.objs.push(mira);
+      await tween(this, { targets: mira, alpha: 1, duration: 300 });
+      Sound.sfx('select');
+      await this.talk(['MIRA: Hmm... a recursive lock. Ugly code. But Mythcodes can feel their way through anything.', 'Mira\'s partner presses its forehead to the panel. Lines of light ripple across the screen...']);
+      this.cameras.main.flash(400, 94, 242, 214); Sound.sfx('evolve');
+      S.flags.lift = true; saveGame();
+      await this.talk(['LIFT TECH: It\'s... it\'s running! You did it!', 'MIRA: Kade already went up ahead. He found out LOOPBACK made an Echo of his partner. He\'s... not taking it well.', 'MIRA: Go after him? I\'ll catch up with you later. I want to read about the Archive.']);
+      await tween(this, { targets: mira, alpha: 0, x: mira.x + 24, duration: 500 }); mira.destroy();
+    }
+    if (!await this.ask('LIFT TECH: Ride the Cloud Lift up to the Cloud Peaks?')) return;
+    await this.warp({ to: 'peaks', x: 17, y: 27, dir: 'up' });
   }
   async quest(n) {
     this.faceNpc(n);
@@ -415,7 +433,10 @@ class WorldScene extends Phaser.Scene {
   async elder(n) {
     this.faceNpc(n);
     const S = G.state;
-    if (S.flags.forge) { await this.talk(['VESNA: The Ember Sigil! Hephaestack trusts you. So do I.', 'VESNA: LOOPBACK fled to the Cloud Peaks. We will find a way up there.', `VESNA: Your Codex shows ${caughtCount()} of ${SPECIES.length} Mythcodes bound. Keep going!`]); return; }
+    const tail = `VESNA: Your Codex shows ${caughtCount()} of ${SPECIES.length} Mythcodes bound. Keep going!`;
+    if (S.flags.rootg) { await this.talk(['VESNA: The Root Sigil... so LOOPBACK wants the Kernel.', 'VESNA: The Kernel lies beneath the Server Shrine. Rest, train, and prepare. You will need everything you have.', tail]); return; }
+    if (S.flags.tempest) { await this.talk(['VESNA: The Tempest Sigil! You can Surf the data-sea now.', 'VESNA: The Sunken Archive lies beneath Glitch City\'s canal. Look for a glowing dive point in the east.', tail]); return; }
+    if (S.flags.forge) { await this.talk(['VESNA: The Ember Sigil! Hephaestack trusts you. So do I.', 'VESNA: LOOPBACK fled to the Cloud Peaks. Try the Cloud Lift in Glitch City. Someone may be able to open it now.', `VESNA: Your Codex shows ${caughtCount()} of ${SPECIES.length} Mythcodes bound. Keep going!`]); return; }
     if (S.flags.guardian) { await this.talk(['VESNA: So the loop was holding something in. LOOPBACK...', 'VESNA: Head east through the Glitch Marsh. The firewall has fallen, and the Static Wastes lead to Glitch City.', `VESNA: Your Codex shows ${caughtCount()} of ${SPECIES.length} Mythcodes bound. Keep going!`]); return; }
     if (await this.ask('VESNA: Every Mythcode is half myth, half machine. Want a refresher on types?')) {
       await this.talk([

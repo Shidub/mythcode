@@ -140,6 +140,15 @@ async function devTeleport(w) {
     ['Volcano: entrance', 'volcano', 17, 1],
     ['Volcano: outpost', 'volcano', 17, 11],
     ['Volcano: Guardian chamber', 'volcano', 18, 25],
+    ['Glitch City: Cloud Lift', 'city', 19, 2],
+    ['Glitch City: dive point', 'city', 37, 19],
+    ['Cloud Peaks: lift', 'peaks', 17, 27],
+    ['Cloud Peaks: chasm edge', 'peaks', 17, 18],
+    ['Cloud Peaks: summit', 'peaks', 18, 4],
+    ['Sunken Archive: entrance', 'archive', 13, 26],
+    ['Sunken Archive: outpost', 'archive', 12, 17],
+    ['Sunken Archive: moat', 'archive', 16, 6],
+    ['Sunken Archive: vault gate', 'archive', 28, 9],
   ];
   const i = await menu(w.ui, { title: 'Teleport', items: dests.map(d => d[0]), w: 250, x: 220, y: 8, max: 9, depth: 1300 });
   if (i < 0) return false;
@@ -162,7 +171,7 @@ async function devBattle(w) {
     res = await w.battle({ kind: 'wild', foes: [i ? makeEcho(id, lv) : makeCreature(id, lv)] });
   } else if (i === 2) { w.dlg.hide(); await w.wild(); return true; }
   else if (i < 3 + tids.length) { const id = tids[i - 3]; res = await w.battle({ kind: 'trainer', trainer: id, foes: makeTeam(TRAINERS[id].team), music: TRAINERS[id].rival ? 'rival' : null }); }
-  else { const g = Object.keys(GUARDIANS)[i - 3 - tids.length], gd = GUARDIANS[g], b = makeCreature(g, gd.lvl); b.boost = 1.4; b.hp = stats(b).hp; res = await w.battle({ kind: 'boss', trainer: gd.trainer, foes: [b], bossLines: gd.boss }); }
+  else { const g = Object.keys(GUARDIANS)[i - 3 - tids.length], gd = GUARDIANS[g], b = gd.echo ? makeEcho(g, gd.lvl) : makeCreature(g, gd.lvl); b.boost = 1.4; b.hp = stats(b).hp; res = await w.battle({ kind: 'boss', trainer: gd.trainer, foes: [b], bossLines: gd.boss }); }
   w.dlg.hide();
   await w.afterBattle(res);
   return true;
@@ -172,15 +181,18 @@ async function devFlags(w) {
   const S = G.state;
   const F = [['juno', 'Juno beaten'], ['sol', 'Sol beaten'], ['guardian', 'Ouroboot beaten'], ['loopback', 'LOOPBACK escaped'], ['kade1', 'Kade 1 beaten'], ['mira1', 'Mira 1 beaten'],
     ['echo1', 'Echo 1 freed'], ['echo2', 'Echo 2 freed'], ['kade2', 'Kade 2 beaten'], ['cityIntro', 'City broadcast seen'], ['mira2', 'Mira 2 beaten'], ['arena0', 'Arena Ace cleared'],
-    ['echo3', 'Echo 3 freed'], ['echo4', 'Echo 4 freed'], ['kade3', 'Kade 3 beaten'], ['forge', 'Hephaestack beaten'], ['arena1', 'Arena Elite cleared']];
+    ['echo3', 'Echo 3 freed'], ['echo4', 'Echo 4 freed'], ['kade3', 'Kade 3 beaten'], ['forge', 'Hephaestack beaten'], ['arena1', 'Arena Elite cleared'],
+    ['lift', 'Cloud Lift unlocked'], ['echo5', 'Echo 5 freed'], ['kade4', 'Kade 4 beaten'], ['echo6', 'Echo 6 freed'], ['tempest', 'Raijinet beaten'],
+    ['echo7', 'Echo 7 freed'], ['mira3', 'Mira 3 beaten'], ['echo8', 'Echo 8 freed'], ['rootg', 'Akashroot beaten']];
+  const GS = Object.keys(GUARDIANS);
   let start = 0;
   for (;;) {
-    const items = [...F.map(([k, n]) => `${n}: ${onOff(S.flags[k])}`), `Ouroboot bound: ${onOff(S.caught.ouroboot)}`, `Hephaestack bound: ${onOff(S.caught.hephaestack)}`, 'Back'];
+    const items = [...F.map(([k, n]) => `${n}: ${onOff(S.flags[k])}`), ...GS.map(g => `${sp(g).name} bound: ${onOff(S.caught[g])}`), 'Back'];
     const i = await menu(w.ui, { title: 'Story flags', items, w: 250, x: 220, y: 8, max: 9, start, depth: 1300 });
     if (i < 0 || i === items.length - 1) break;
     start = i;
     if (i < F.length) S.flags[F[i][0]] = !S.flags[F[i][0]];
-    else { const g = i === F.length ? 'ouroboot' : 'hephaestack'; S.caught[g] = !S.caught[g]; }
+    else { const g = GS[i - F.length]; S.caught[g] = !S.caught[g]; }
   }
   // respawn NPCs so trainers and Guardians reflect the flags
   w.enter(S.map, S.x, S.y, S.dir);

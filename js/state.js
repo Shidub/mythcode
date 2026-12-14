@@ -62,7 +62,9 @@ function makeEcho(id, lvl) {
   c.hp = stats(c).hp; return c;
 }
 // team entries: ['id', lvl], ['$kade', lvl] (rival's starter line), ['@id', lvl] (an Echo)
+// '@$kade' is an Echo of the rival's starter line
+function teamId(s, l) { return s[0] === '$' ? lineAt(rivalStarter(s.slice(1)), l) : s; }
 function makeTeam(team) {
-  return team.map(([s, l]) => s[0] === '$' ? makeCreature(lineAt(rivalStarter(s.slice(1)), l), l) : s[0] === '@' ? makeEcho(s.slice(1), l) : makeCreature(s, l));
+  return team.map(([s, l]) => s[0] === '@' ? makeEcho(teamId(s.slice(1), l), l) : makeCreature(teamId(s, l), l));
 }
 const cname = c => (c.echo ? 'Echo ' : '') + sp(c.id).name;

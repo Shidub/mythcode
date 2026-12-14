@@ -512,6 +512,194 @@ const Art = (() => {
     p.rect(13, 10, 6, 2, magma);
     p.outline();
   }
+
+  // ---------- Phase 3 creatures ----------
+  function owl(p, s) {
+    const f = s ? '#3a4a8a' : '#9ab4dc', f2 = s ? '#26326a' : '#7a94c0', belly = s ? '#c8d4ff' : '#eef4ff', eyeC = s ? '#ffe14d' : '#5ef2d6';
+    if (s) p.layer(l => { l.poly([[18, 10], [31, 1], [31, 9], [28, 9], [30, 16], [22, 20]], f2); l.poly([[9, 12], [0, 6], [1, 13], [4, 13], [3, 20], [10, 20]], f2); });
+    else p.layer(l => l.poly([[19, 14], [30, 8], [29, 15], [26, 15], [27, 21], [21, 23]], f2));
+    p.layer(l => { l.ell(15, 20, s ? 8 : 7, s ? 9 : 8, f); l.rect(10, 27, 3, 4, '#ffb03a'); l.rect(18, 27, 3, 4, '#ffb03a'); });
+    p.layer(l => l.ell(14, 21, 4, 6, belly));
+    [[13, 18], [15, 21], [13, 24]].forEach(([x, y]) => p.path([[x - 1, y], [x, y + 1], [x + 1, y]], f2));
+    p.layer(l => { l.ell(15, 10, 8, 6, f); l.poly([[8, 7], [7, 1], [12, 5]], f); l.poly([[18, 5], [23, 1], [22, 8]], f); });
+    p.ell(11, 10, 3, 3, belly); p.ell(18, 10, 3, 3, belly);
+    p.ell(11, 10, 1.5, 1.5, eyeC); p.ell(18, 10, 1.5, 1.5, eyeC); p.set(11, 10, INK); p.set(18, 10, INK); p.set(10, 9, '#ffffff'); p.set(17, 9, '#ffffff');
+    p.poly([[13, 12], [16, 12], [14, 15]], '#ffb03a');
+    if (s) { p.ring(15, 10, 11, '#ffe14d', a => a < 3.6 || a > 5.8); p.set(15, 0, '#ffffff'); }
+    p.outline();
+    if (!s) [[2, 4], [4, 26], [28, 3]].forEach(([x, y]) => { p.rect(x, y, 3, 1, '#ffffff'); p.set(x + 1, y - 1, '#ffffff'); });
+    else [[1, 25], [29, 24], [5, 2]].forEach(([x, y]) => p.path([[x, y], [x + 1, y + 2], [x, y + 3]], '#ffe14d'));
+  }
+  function yeti(p) {
+    const fur = '#eef2fa', fur2 = '#c8d2e4', face = '#7a9ab8', chr = '#8f9aa6';
+    p.layer(l => { l.rect(8, 24, 6, 7, fur); l.rect(18, 24, 6, 7, fur); });
+    p.layer(l => l.ell(16, 18, 10, 9, fur));
+    p.layer(l => { l.rect(22, 12, 8, 14, chr); });
+    for (let j = 14; j < 25; j += 3) { p.rect(23, j, 6, 2, '#3a3f52'); p.set(24, j, j % 2 ? '#5ef2d6' : '#7dff8a'); p.set(26, j, '#ffd34d'); }
+    p.layer(l => l.path([[7, 14], [3, 20], [4, 26]], fur, 5));
+    p.layer(l => l.ell(13, 9, 7, 6, fur));
+    p.layer(l => l.ell(11, 10, 4, 3, face));
+    eye(p, 9, 9, '#6fb7ff', '#ffffff'); eye(p, 13, 9, '#6fb7ff', '#ffffff');
+    p.rect(10, 12, 4, 1, INK); p.set(10, 13, '#ffffff'); p.set(13, 13, '#ffffff');
+    [[12, 18], [18, 21], [15, 25], [20, 16]].forEach(([x, y]) => p.rect(x, y, 2, 1, fur2));
+    p.outline();
+    [[2, 3], [28, 4], [30, 9], [1, 10]].forEach(([x, y]) => { p.set(x, y, '#ffffff'); p.set(x + 1, y + 1, '#c8e0ff'); });
+  }
+  function pegasus(p) {
+    const body = '#fff4e0', mane = '#ffb03a', wing = '#ffe9a8', hoof = '#5ef2d6';
+    p.layer(l => l.poly([[16, 13], [24, 0], [28, 3], [31, 1], [29, 9], [31, 12], [23, 16]], wing));
+    p.line(17, 13, 27, 3, '#ffd34d'); p.line(19, 14, 30, 10, '#ffd34d');
+    p.layer(l => l.path([[25, 18], [29, 20], [31, 26]], mane, 3));
+    p.layer(l => { l.rect(10, 20, 3, 10, body); l.rect(14, 21, 3, 9, body); l.rect(20, 21, 3, 9, body); l.rect(24, 20, 3, 10, body); });
+    [[10, 29], [14, 29], [20, 29], [24, 29]].forEach(([x, y]) => p.rect(x, y, 3, 2, hoof));
+    p.layer(l => l.ell(18, 18, 10, 5, body));
+    p.layer(l => l.poly([[8, 18], [12, 9], [16, 12], [13, 19]], body));
+    p.layer(l => { l.ell(7, 9, 5, 3, body); l.poly([[9, 6], [11, 2], [12, 7]], body); });
+    p.layer(l => l.path([[11, 5], [15, 9], [16, 14]], mane, 3));
+    eye(p, 5, 8, '#6fb7ff', '#ffffff'); p.set(2, 10, INK);
+    p.path([[14, 18], [18, 18], [18, 21], [22, 21]], '#5ef2d6'); p.set(22, 21, '#ffffff');
+    p.outline();
+    p.ring(9, 4, 3, '#ffd34d', a => a > 3.4);
+  }
+  function tengu(p) {
+    const skin = '#e0303a', robe = '#3a3f8a', wing = '#2a2440', fan = '#72d66a';
+    p.layer(l => { l.poly([[19, 10], [31, 3], [30, 12], [27, 11], [28, 19], [22, 21]], wing); });
+    p.layer(l => { l.rect(11, 25, 3, 6, INK); l.rect(17, 25, 3, 6, INK); });
+    p.layer(l => l.poly([[9, 13], [22, 13], [24, 27], [7, 27]], robe));
+    p.rect(14, 13, 2, 14, '#ff5fa2'); p.path([[9, 22], [13, 22], [13, 25]], '#5ef2d6');
+    p.layer(l => { l.poly([[0, 11], [6, 6], [8, 15], [3, 18]], fan); });
+    p.line(1, 12, 6, 7, '#3a9a52'); p.line(3, 16, 7, 9, '#3a9a52'); p.set(2, 14, '#ff5fa2');
+    p.layer(l => l.path([[10, 16], [7, 14]], robe, 3));
+    p.layer(l => l.ell(15, 8, 5, 5, skin));
+    p.layer(l => l.line(10, 8, 4, 9, skin, 2));
+    p.layer(l => { l.rect(10, 1, 11, 3, INK); l.rect(13, 0, 5, 1, INK); });
+    p.rect(12, 7, 2, 1, '#ffffff'); p.rect(16, 7, 2, 1, '#ffffff'); p.set(12, 7, '#ffe14d'); p.set(16, 7, '#ffe14d');
+    p.line(11, 5, 14, 6, '#ffffff'); p.line(16, 6, 19, 5, '#ffffff');
+    p.outline();
+    [[26, 26], [29, 22], [24, 29]].forEach(([x, y]) => p.rect(x, y, 2, 1, '#ff4f8b'));
+  }
+  function qilin(p) {
+    const sc = '#72d66a', sc2 = '#3a9a52', mane = '#ffd34d', hoof = '#c9d3dc', ant = '#5ef2d6';
+    p.layer(l => l.path([[24, 18], [29, 15], [30, 9]], mane, 3));
+    p.layer(l => { l.rect(9, 21, 3, 9, sc); l.rect(13, 22, 3, 8, sc); l.rect(19, 22, 3, 8, sc); l.rect(23, 21, 3, 9, sc); });
+    [[9, 29], [13, 29], [19, 29], [23, 29]].forEach(([x, y]) => p.rect(x, y, 3, 2, hoof));
+    p.layer(l => l.ell(17, 18, 9, 5, sc));
+    for (let i = 11; i < 25; i += 3) p.path([[i, 17], [i + 1, 18], [i + 2, 17]], sc2);
+    p.layer(l => l.poly([[8, 17], [11, 9], [15, 12], [13, 19]], sc));
+    p.layer(l => l.path([[11, 7], [15, 11], [16, 15]], mane, 3));
+    p.layer(l => { l.ell(7, 9, 5, 3, sc); });
+    p.path([[7, 6], [6, 2], [4, 0]], ant); p.path([[6, 3], [8, 1]], ant); p.path([[10, 6], [11, 2], [10, 0]], ant); p.path([[11, 3], [13, 2]], ant);
+    eye(p, 5, 8, '#ff5fa2', '#ffffff'); p.set(2, 10, INK);
+    p.line(2, 11, 0, 13, mane); p.line(3, 11, 1, 14, mane);
+    p.ell(17, 22, 2, 1, '#fff4b0');
+    p.outline();
+    [[3, 26], [29, 3], [1, 18]].forEach(([x, y]) => { p.set(x, y, '#ffd34d'); p.set(x + 1, y, '#5ef2d6'); });
+  }
+  function kappa(p, s) {
+    const skin = s ? '#2f8a7a' : '#5fc8a0', shell = s ? '#3a4a6a' : '#6a8a4a', dish = s ? '#9fe8ff' : '#6fb7ff', chr = '#c9d3dc';
+    p.layer(l => l.ell(20, 20, s ? 9 : 8, s ? 9 : 8, shell));
+    if (s) { p.rect(13, 14, 14, 1, chr); p.rect(13, 20, 14, 1, chr); p.rect(13, 26, 14, 1, chr); p.set(19, 17, '#ff4f6b'); }
+    else [[17, 15], [22, 17], [18, 22], [23, 23]].forEach(([x, y]) => p.rect(x, y, 3, 2, dk(shell, 0.3)));
+    p.layer(l => { l.rect(9, 25, 3, 6, skin); l.rect(15, 26, 3, 5, skin); });
+    p.layer(l => l.ell(12, 20, 5, 6, skin));
+    p.layer(l => l.ell(12, 21, 3, 4, '#e8f0c8'));
+    p.layer(l => l.path([[9, 18], [5, 22], [3, 21]], skin, 2));
+    p.layer(l => l.ell(11, 9, 6, 5, skin));
+    p.layer(l => l.poly([[4, 10], [1, 12], [5, 13]], '#ffd34d'));
+    p.layer(l => { l.ell(11, 4, 5, 2, chr); });
+    p.ell(11, 3, 3, 1, dish); p.set(10, 3, '#ffffff');
+    if (s) { p.ring(11, 3, 5, '#5ef2d6', a => a < 3.1); }
+    eye(p, 7, 8, s ? '#ffe14d' : INK, '#ffffff'); eye(p, 12, 8, s ? '#ffe14d' : INK, '#ffffff');
+    p.path([[12, 21], [14, 21], [14, 24]], '#5ef2d6');
+    p.outline();
+    p.line(1, 20, 2, 18, dish); p.set(1, 24, dish);
+  }
+  function seal(p) {
+    const body = '#8a9ab8', belly = '#d8e0f0', kelp = '#3a9a52', kelp2 = '#72d66a';
+    p.layer(l => l.poly([[13, 10], [27, 12], [31, 24], [28, 30], [16, 30]], kelp));
+    for (let j = 13; j < 29; j += 4) p.line(17, j, 28, j + 2, kelp2);
+    p.layer(l => l.ell(15, 22, 10, 7, body));
+    p.layer(l => l.ell(12, 24, 6, 4, belly));
+    p.layer(l => { l.poly([[7, 25], [2, 30], [9, 29]], body); l.poly([[24, 27], [31, 31], [27, 26]], body); });
+    p.layer(l => l.ell(10, 12, 7, 6, body));
+    eye(p, 6, 11, INK, '#ffffff'); eye(p, 11, 11, INK, '#ffffff');
+    p.ell(8, 15, 2, 1, belly); p.set(8, 14, INK);
+    p.line(2, 14, 6, 15, '#ffffff'); p.line(2, 17, 6, 16, '#ffffff');
+    p.path([[10, 24], [14, 24], [14, 27]], '#5ef2d6');
+    p.outline();
+    [[26, 5], [29, 8], [24, 2]].forEach(([x, y]) => p.ring(x, y, 1, '#9fe8ff'));
+  }
+  function bookwyrm(p, s) {
+    const pg = s ? '#4a2a5a' : '#f0e6c8', pg2 = s ? '#2a1a3a' : '#c9b48a', ink = s ? '#ff4f8b' : '#3a2a5a', cov = s ? '#8a1f3a' : '#3a6fd8';
+    p.layer(l => l.path([[30, 30], [24, 28], [26, 22], [21, 19], [22, 14], [16, 12]], pg, 5));
+    for (const [x, y] of [[26, 28], [24, 23], [21, 18]]) p.rect(x - 1, y - 1, 3, 1, pg2);
+    p.layer(l => { l.poly([[18, 16], [30, 6], [29, 14], [22, 20]], cov); });
+    p.layer(l => l.poly([[19, 16], [28, 9], [27, 14], [22, 18]], pg), { edge: false });
+    for (let k = 0; k < 3; k++) p.line(21 + k * 2, 15 - k, 26, 11 + k, pg2);
+    p.layer(l => l.ell(11, 10, 7, 5, pg));
+    p.layer(l => l.poly([[4, 10], [0, 13], [6, 14]], pg));
+    p.layer(l => { l.poly([[10, 6], [12, 0], [14, 6]], cov); l.poly([[15, 7], [19, 2], [18, 9]], cov); });
+    p.rect(6, 8, 3, 2, s ? '#ffe14d' : '#5ef2d6'); p.set(6, 8, '#ffffff');
+    [[11, 11], [13, 9], [14, 12], [9, 13]].forEach(([x, y]) => p.rect(x, y, 2, 1, ink));
+    p.set(1, 13, INK);
+    if (s) { p.path([[20, 25], [17, 22], [19, 20]], '#ff4f8b'); p.ring(11, 10, 9, '#b7a6ff', a => a < 3.5 || a > 5.5); }
+    p.outline();
+    [[3, 24], [8, 28], [12, 22]].forEach(([x, y], i) => { p.rect(x, y, 3, 2, s ? '#3a2a4a' : '#ffffff'); p.rect(x, y, 3, 1, ink); });
+  }
+  function mimic(p) {
+    const wood = '#8a5a3a', wood2 = '#6b4a3a', gold = '#ffd34d', tongue = '#ff4f8b';
+    p.layer(l => l.rect(4, 18, 24, 12, wood));
+    p.layer(l => l.poly([[4, 16], [28, 16], [30, 4], [8, 2]], wood));
+    p.rect(4, 22, 24, 1, wood2); p.rect(4, 26, 24, 1, wood2);
+    p.rect(4, 18, 24, 1, gold); p.rect(15, 20, 3, 4, gold); p.set(16, 22, INK);
+    p.layer(l => l.poly([[6, 16], [27, 16], [28, 7], [8, 5]], '#3a1020'), { edge: false });
+    for (let i = 7; i < 27; i += 3) { p.poly([[i, 16], [i + 2, 16], [i + 1, 13]], '#ffffff'); p.poly([[i + 1, 6], [i + 3, 6], [i + 2, 9]], '#ffffff'); }
+    p.layer(l => l.path([[16, 15], [10, 18], [4, 20], [1, 24]], tongue, 3));
+    eye(p, 11, 10, '#ffe14d', '#ffffff'); eye(p, 21, 10, '#ffe14d', '#ffffff');
+    [[6, 29], [26, 29]].forEach(([x, y]) => p.rect(x, y, 2, 2, gold));
+    p.outline();
+    p.path([[25, 22], [27, 20]], '#5ef2d6');
+  }
+  function jelly(p) {
+    const bell = '#b7a6ff', bell2 = '#8a74e0', led = ['#ff5fa2', '#5ef2d6', '#ffe14d'];
+    p.layer(l => { for (let i = 0; i < 5; i++) l.path([[8 + i * 4, 15], [7 + i * 4 + (i % 2 ? 2 : -1), 22], [9 + i * 4, 28], [8 + i * 4 + (i % 2 ? -1 : 1), 31]], i % 2 ? '#ff8fc8' : '#9fe8ff', 2); }, { shade: false });
+    for (let i = 0; i < 5; i++) p.set(9 + i * 4, 24 + (i % 2) * 3, led[i % 3]);
+    p.layer(l => l.poly([[3, 15], [4, 8], [10, 2], [16, 1], [22, 2], [28, 8], [29, 15]], bell));
+    p.layer(l => l.ell(16, 7, 7, 4, '#e8dcff'), { edge: false });
+    p.rect(3, 14, 27, 2, bell2);
+    for (let i = 5; i < 29; i += 4) p.set(i, 15, led[i % 3]);
+    eye(p, 11, 9, INK, '#ffffff'); eye(p, 19, 9, INK, '#ffffff');
+    p.path([[13, 12], [16, 13], [19, 12]], INK);
+    p.outline();
+  }
+  function raijin(p) {
+    const body = '#6fb7ff', body2 = '#3a6fd8', drum = '#e0303a', bolt = '#ffe14d';
+    p.ring(16, 16, 14, '#3a6fd8');
+    [0, 1, 2, 3, 4, 5].forEach(k => { const a = k * Math.PI / 3 + 0.3, x = 16 + Math.cos(a) * 14, y = 16 + Math.sin(a) * 14; p.layer(l => l.ell(x, y, 2.5, 2.5, drum)); p.set(x, y, bolt); });
+    p.layer(l => { l.poly([[16, 14], [30, 8], [26, 16], [31, 20], [20, 20]], body2); l.poly([[12, 14], [2, 8], [6, 16], [1, 20], [12, 20]], body2); });
+    p.layer(l => l.ell(16, 19, 5, 6, body));
+    p.layer(l => l.ell(16, 10, 5, 5, body));
+    p.layer(l => l.poly([[11, 12], [8, 14], [12, 15]], '#ffd34d'));
+    p.layer(l => { l.poly([[12, 6], [10, 0], [15, 5]], body2); l.poly([[17, 5], [22, 0], [20, 7]], body2); });
+    p.rect(12, 9, 3, 2, bolt); p.rect(17, 9, 3, 2, bolt); p.set(12, 9, '#ffffff'); p.set(17, 9, '#ffffff');
+    p.path([[14, 17], [17, 20], [15, 21], [18, 25]], bolt);
+    p.layer(l => { l.rect(12, 24, 3, 6, body); l.rect(17, 24, 3, 6, body); });
+    p.outline();
+  }
+  function akash(p) {
+    const bark = '#6b4a3a', bark2 = '#4a3328', leaf = '#72d66a', leaf2 = '#3a9a52', pg = '#f0e6c8', code = '#5ef2d6';
+    p.layer(l => { l.path([[3, 31], [8, 27], [6, 22]], bark, 3); l.path([[29, 31], [25, 27], [27, 22]], bark, 3); });
+    p.layer(l => l.path([[16, 30], [22, 26], [24, 20], [18, 16], [12, 18], [9, 12], [13, 7]], bark, 6));
+    [[20, 27], [23, 21], [16, 17], [11, 15]].forEach(([x, y]) => p.rect(x, y, 2, 1, bark2));
+    p.path([[19, 26], [22, 22], [19, 18]], code); p.path([[11, 16], [10, 12]], code);
+    p.layer(l => { l.ell(16, 5, 10, 5, leaf); l.ell(24, 9, 6, 4, leaf); l.ell(7, 8, 5, 3, leaf); });
+    [[10, 3], [18, 2], [24, 7], [14, 7], [6, 8], [27, 10]].forEach(([x, y]) => { p.rect(x, y, 3, 2, pg); p.set(x, y, leaf2); });
+    p.layer(l => { l.ell(10, 10, 5, 4, bark); l.poly([[5, 10], [1, 12], [6, 13]], bark); });
+    p.rect(7, 9, 2, 2, '#ffe14d'); p.set(7, 9, '#ffffff');
+    p.set(2, 12, INK);
+    p.outline();
+    [[2, 2], [29, 2], [30, 18], [1, 18]].forEach(([x, y]) => p.rect(x, y, 2, 2, '#b7a6ff'));
+  }
   // An Echo: LOOPBACK's corrupted copy of a Mythcode
   function echoOf(id) {
     const p = creature(id);
@@ -539,6 +727,9 @@ const Art = (() => {
     djinnix: djinn, gargoylink: gargoyle, pixsprite: p => pixie(p, 0), oberonix: p => pixie(p, 1),
     salamandroid: p => salamander(p, 0), infernode: p => salamander(p, 1), basiliskernel: basilisk, ifritron: ifrit,
     hephaestack: hephaestus,
+    cirrowl: p => owl(p, 0), stratowl: p => owl(p, 1), yetinet: yeti, pegasync: pegasus, tenguard: tengu, qilink: qilin,
+    kappacitor: p => kappa(p, 0), kappatron: p => kappa(p, 1), sealkie: seal, bookwyrm: p => bookwyrm(p, 0), grimwyrm: p => bookwyrm(p, 1),
+    mimicache: mimic, medusync: jelly, raijinet: raijin, akashroot: akash,
   };
 
   // ---------- People (16x16) ----------
@@ -607,13 +798,15 @@ const Art = (() => {
     wastes: { g: '#b89a72', g2: '#a68860', g3: '#c9ad86', path: '#6e6a72', path2: '#5a5660', tree: '#6a5a52', trunk: '#4a3f3a', circ: '#ff5fa2', tall: '#8a7a5a', tall2: '#6e6046', water: '#4a4560', water2: '#5e5878', bits: '#d8d2c4' },
     city:   { g: '#3c3a52', g2: '#34324a', g3: '#48465f', path: '#2a2838', path2: '#ffd34d', tree: '#262338', trunk: '#1c1a2a', circ: '#5ef2d6', tall: '#2f6e4a', tall2: '#24563a', water: '#123a5e', water2: '#1d4f7a', bits: '#5ef2d6' },
     volcano:{ g: '#3a2c2c', g2: '#2f2424', g3: '#4a3838', path: '#5a4a4a', path2: '#463838', tree: '#241c1e', trunk: '#3a2a2a', circ: '#ff7a3c', tall: '#5a3a30', tall2: '#42281f', water: '#e0451f', water2: '#ffb03a', bits: '#fff4b0' },
+    peaks:  { g: '#dfe8f4', g2: '#cdd9ea', g3: '#f2f6fc', path: '#9aa6b8', path2: '#8290a4', tree: '#3f6f7a', trunk: '#5a4a4a', circ: '#6fb7ff', tall: '#7fa8b8', tall2: '#5f8898', water: '#bcd4f0', water2: '#ffffff', bits: '#6fb7ff' },
+    archive:{ g: '#1f4a52', g2: '#1a4048', g3: '#27565f', path: '#7a3a4a', path2: '#5e2c3a', tree: '#3a2a22', trunk: '#2a1e18', circ: '#5ef2d6', tall: '#2f6e5a', tall2: '#1f5444', water: '#0a2a4a', water2: '#123a5e', bits: '#5ef2d6' },
     shrine: { g: '#3d3654', g2: '#322c46', g3: '#4a4266', path: '#c9a04a', path2: '#9c7a34', tree: '#262b3a', trunk: '#2b3042', circ: '#5ef2d6', tall: '#5a2f73', tall2: '#40215a', water: '#0d0b1a', water2: '#1a1533', bits: '#b7a6ff' },
   };
   function rnd(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
   function groundTile(T, theme, x, y) {
     const p = new PX(16, 16); p.rect(0, 0, 16, 16, T.g);
-    if (theme === 'shrine' || theme === 'city') {
+    if (theme === 'shrine' || theme === 'city' || theme === 'archive') {
       p.rect(0, 15, 16, 1, T.g2); p.rect(15, 0, 1, 16, T.g2); p.rect(0, 0, 16, 1, T.g3); p.rect(0, 0, 1, 16, T.g3);
       if (rnd(x, y, 9) < 0.2) { p.path([[3, 8], [8, 8], [8, 4], [12, 4]], mix(T.g, T.circ, 0.35)); p.set(12, 4, mix(T.g, T.circ, 0.7)); }
     } else {
@@ -653,6 +846,27 @@ const Art = (() => {
         p.outline();
         const g = groundTile(T, theme, x, y); g.p = g.p.map((c, i) => p.p[i] || c); return g;
       }
+      if (theme === 'archive') {
+        const p = new PX(16, 16); p.rect(0, 0, 16, 16, T.trunk);
+        p.rect(0, 0, 16, 1, '#4a3a2e'); p.rect(0, 7, 16, 1, '#4a3a2e'); p.rect(0, 15, 16, 1, '#160f0c');
+        const bc = ['#8a1f3a', '#3a6fd8', '#3a9a52', '#c9a04a', '#6a5aa8', '#5ef2d6'];
+        for (const sy of [1, 8]) { let bx = 1; while (bx < 15) { const w = 1 + Math.floor(rnd(x, y, bx + sy * 3) * 2), h = 5 + Math.floor(rnd(x, y, bx + sy) * 2), c = bc[Math.floor(rnd(x, y, bx * 5 + sy) * bc.length)];
+          p.rect(bx, sy + 6 - h, w, h, c); p.set(bx, sy + 6 - h + 1, lt(c, 0.4)); bx += w + (rnd(x, y, bx + 40) < 0.2 ? 1 : 0); } }
+        return p;
+      }
+      if (theme === 'peaks') {
+        const p = groundTile(T, theme, x, y);
+        if (rnd(x, y, 6) < 0.55) {
+          p.layer(l => l.poly([[8, 0], [14, 11], [11, 11], [15, 15], [1, 15], [5, 11], [2, 11]], T.tree));
+          p.poly([[8, 0], [11, 5], [9, 4], [7, 6], [5, 5]], '#ffffff'); p.rect(4, 10, 3, 1, '#ffffff'); p.rect(10, 10, 3, 1, '#ffffff');
+          p.rect(7, 15, 2, 1, T.trunk);
+        } else {
+          p.layer(l => l.poly([[0, 15], [2, 6], [6, 2], [11, 3], [15, 8], [15, 15]], '#8a96a8'));
+          p.poly([[3, 6], [6, 2], [11, 3], [13, 6], [8, 5]], '#ffffff'); p.path([[5, 9], [8, 12]], '#6a7688');
+        }
+        p.outline();
+        const g = groundTile(T, theme, x, y); g.p = g.p.map((c, i) => p.p[i] || c); return g;
+      }
       if (theme === 'shrine') {
         const p = new PX(16, 16); p.rect(0, 0, 16, 16, '#1a1d29');
         p.rect(1, 1, 14, 14, T.tree);
@@ -687,9 +901,27 @@ const Art = (() => {
         for (let i = 0; i < 26; i++) p.set(Math.floor(rnd(x, y, i) * 16), Math.floor(rnd(x, y, i + 30) * 16), rnd(x, y, i + 60) < 0.5 ? T.water2 : rnd(x, y, i + 90) < 0.3 ? T.bits : '#3a3550');
         return p;
       }
+      if (theme === 'peaks') {
+        p.rect(0, 0, 16, 16, '#a8c4e8');
+        for (let i = 0; i < 3; i++) { const bx = Math.floor(rnd(x, y, i) * 10) - 2, by = Math.floor(rnd(x, y, i + 4) * 13); p.ell(bx + 4, by + 1, 4, 1.5, rnd(x, y, i + 8) < 0.5 ? '#ffffff' : '#e2ecf8'); }
+        return p;
+      }
+      if (theme === 'archive') {
+        p.rect(0, 0, 16, 16, '#0a1a24');
+        p.rect(1, 2, 14, 12, '#2a1e18'); p.rect(1, 13, 14, 1, '#160f0c');
+        for (let i = 2; i < 14; i += 2) p.rect(i, 4, 1, 8, ['#8a1f3a', '#3a6fd8', '#c9a04a'][Math.floor(rnd(x, y, i) * 3)]);
+        return p;
+      }
       if (theme === 'shrine') { for (let i = 0; i < 3; i++) p.set(Math.floor(rnd(x, y, i) * 16), Math.floor(rnd(x, y, i + 7) * 16), rnd(x, y, i + 3) < 0.5 ? T.bits : '#ffffff'); return p; }
       for (let j = 2; j < 16; j += 5) { const o = Math.floor(rnd(x, y, j) * 8); p.rect(o, j, 5, 1, T.water2); }
       if (rnd(x, y, 1) < 0.5) { const bx = Math.floor(rnd(x, y, 2) * 12), by = Math.floor(rnd(x, y, 4) * 12); p.rect(bx, by, 1, 3, T.bits); p.rect(bx + 2, by, 2, 3, T.bits); p.set(bx + 2, by + 1, T.water); }
+      return p;
+    }
+    if (ch === '^' && theme === 'peaks') {
+      const p = new PX(16, 16); p.rect(0, 0, 16, 16, '#7fb0e6');
+      for (let j = 0; j < 16; j += 4) p.rect(0, j, 16, 2, '#8cbaee');
+      for (let i = 0; i < 2; i++) { const bx = Math.floor(rnd(x, y, i) * 12), by = Math.floor(rnd(x, y, i + 5) * 14); p.ell(bx + 2, by + 1, 3, 1, '#e8f2ff'); }
+      if (rnd(x, y, 9) < 0.15) p.path([[8, 2], [6, 6], [9, 7], [7, 12]], '#ffe14d');
       return p;
     }
     if (ch === '^') {
@@ -721,6 +953,11 @@ const Art = (() => {
       for (let i = 0; i < 3; i++) if (rnd(x, y, i + 60) < 0.6) p.rect(Math.floor(rnd(x, y, i + 70) * 14), Math.floor(rnd(x, y, i + 80) * 15), 2, 1, gc[Math.floor(rnd(x, y, i + 90) * 4)]);
       return p;
     }
+    if (/[0-9]/.test(ch) && WARP_LOOK[ch] === 'dive') {
+      const p = tile(theme, 'w', x, y);
+      p.ring(8, 8, 6, '#5ef2d6'); p.ring(8, 8, 3.5, '#9fe8ff'); p.rect(7, 7, 2, 2, '#ffffff');
+      return p;
+    }
     if (ch === '=' || /[0-9]/.test(ch)) {
       const p = new PX(16, 16);
       if (theme === 'shrine') { p.rect(0, 0, 16, 16, T.path); p.rect(0, 0, 16, 1, T.path2); p.rect(0, 15, 16, 1, T.path2); p.set(7, 7, lt(T.path, 0.4)); p.set(8, 8, lt(T.path, 0.4)); return p; }
@@ -739,8 +976,10 @@ const Art = (() => {
     }
     return p;
   }
+  let WARP_LOOK = {};
   function mapCanvas(id) {
     const M = MAPS[id], W = M.rows[0].length, H = M.rows.length;
+    WARP_LOOK = {}; for (const [k, w] of Object.entries(M.warps || {})) WARP_LOOK[k] = w.look;
     const cv = document.createElement('canvas'); cv.width = W * 16; cv.height = H * 16;
     const ctx = cv.getContext('2d');
     // an object's own tile: path if it stands between path tiles, otherwise plain ground
