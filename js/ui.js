@@ -105,8 +105,14 @@ class Dialog {
     this.c.addAt(this.zone, 0);
   }
   show(str) { if (!this.c) this.build(); this.c.setVisible(true); this.t.setText(str); this.arrow.setVisible(false); this.zone.disableInteractive(); }
+  // long text is split into pages that fit the box
   async say(str, o = {}) {
     if (!this.c) this.build();
+    const lines = this.t.getWrappedText(str), max = this.o.lines || Math.max(1, Math.floor((this.o.h - 10) / 21));
+    if (lines.length <= max) return this.page(str, o);
+    for (let k = 0; k < lines.length; k += max) await this.page(lines.slice(k, k + max).join(' '), k + max >= lines.length ? o : { quiet: o.quiet });
+  }
+  async page(str, o) {
     this.c.setVisible(true); this.arrow.setVisible(false); this.zone.setInteractive(); this.waiting = true;
     let i = 0, n = 0;
     await until(this.s, () => {

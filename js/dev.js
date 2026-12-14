@@ -149,6 +149,11 @@ async function devTeleport(w) {
     ['Sunken Archive: outpost', 'archive', 12, 17],
     ['Sunken Archive: moat', 'archive', 16, 6],
     ['Sunken Archive: vault gate', 'archive', 28, 9],
+    ['Server Shrine: Kernel hatch', 'shrine', 18, 2],
+    ['Kernel: entrance', 'kernel', 14, 4],
+    ['Kernel: Kade', 'kernel', 14, 14],
+    ['Kernel: Core (LOOPBACK)', 'kernel', 14, 30],
+    ['Glitch City: rematches', 'city', 3, 8],
   ];
   const i = await menu(w.ui, { title: 'Teleport', items: dests.map(d => d[0]), w: 250, x: 220, y: 8, max: 9, depth: 1300 });
   if (i < 0) return false;
@@ -171,7 +176,7 @@ async function devBattle(w) {
     res = await w.battle({ kind: 'wild', foes: [i ? makeEcho(id, lv) : makeCreature(id, lv)] });
   } else if (i === 2) { w.dlg.hide(); await w.wild(); return true; }
   else if (i < 3 + tids.length) { const id = tids[i - 3]; res = await w.battle({ kind: 'trainer', trainer: id, foes: makeTeam(TRAINERS[id].team), music: TRAINERS[id].rival ? 'rival' : null }); }
-  else { const g = Object.keys(GUARDIANS)[i - 3 - tids.length], gd = GUARDIANS[g], b = gd.echo ? makeEcho(g, gd.lvl) : makeCreature(g, gd.lvl); b.boost = 1.4; b.hp = stats(b).hp; res = await w.battle({ kind: 'boss', trainer: gd.trainer, foes: [b], bossLines: gd.boss }); }
+  else { const g = Object.keys(GUARDIANS)[i - 3 - tids.length], gd = GUARDIANS[g], b = gd.echo && g !== 'loopback' ? makeEcho(g, gd.lvl) : makeCreature(g, gd.lvl); b.boost = 1.4; b.hp = stats(b).hp; res = await w.battle({ kind: 'boss', trainer: gd.trainer, foes: [b], bossLines: gd.boss }); }
   w.dlg.hide();
   await w.afterBattle(res);
   return true;
@@ -183,7 +188,9 @@ async function devFlags(w) {
     ['echo1', 'Echo 1 freed'], ['echo2', 'Echo 2 freed'], ['kade2', 'Kade 2 beaten'], ['cityIntro', 'City broadcast seen'], ['mira2', 'Mira 2 beaten'], ['arena0', 'Arena Ace cleared'],
     ['echo3', 'Echo 3 freed'], ['echo4', 'Echo 4 freed'], ['kade3', 'Kade 3 beaten'], ['forge', 'Hephaestack beaten'], ['arena1', 'Arena Elite cleared'],
     ['lift', 'Cloud Lift unlocked'], ['echo5', 'Echo 5 freed'], ['kade4', 'Kade 4 beaten'], ['echo6', 'Echo 6 freed'], ['tempest', 'Raijinet beaten'],
-    ['echo7', 'Echo 7 freed'], ['mira3', 'Mira 3 beaten'], ['echo8', 'Echo 8 freed'], ['rootg', 'Akashroot beaten']];
+    ['echo7', 'Echo 7 freed'], ['mira3', 'Mira 3 beaten'], ['echo8', 'Echo 8 freed'], ['rootg', 'Akashroot beaten'],
+    ['echo9', 'Echo 9 freed'], ['kade5', 'Kade 5 beaten'], ['echo10', 'Echo 10 freed'], ['loopback1', 'LOOPBACK phase 1 beaten'], ['kernel', 'LOOPBACK defeated'],
+    ['arena2', 'Arena Champion cleared'], ['champion', 'Network Champion']];
   const GS = Object.keys(GUARDIANS);
   let start = 0;
   for (;;) {

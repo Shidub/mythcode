@@ -24,22 +24,32 @@ Then open http://localhost:8000. Phaser loads from cdnjs.
 
 ## What's in the game
 
-**Story so far (Chapters 1 to 3).** Vesna gives you a starter. Your two rivals take the other two:
+**Story (Chapters 1 to 4).** Vesna gives you a starter. Your two rivals take the other two:
 
-- **Kade** is power-driven and always picks the starter that beats yours. You face him four times.
+- **Kade** is power-driven and always picks the starter that beats yours. You face him five times, and he's waiting for rematches after the game.
 - **Mira** is friendly and curious. After you beat her, she gives you the EXP Share, a Sun Shard and hints.
 
 Breaking Guardian Ouroboot's loop releases **LOOPBACK**, a rogue AI that was trapped inside it. LOOPBACK flees east and starts possessing Netwalkers and copying Mythcodes as corrupted **Echoes**. You follow it through the Static Wastes to Glitch City and down into the Firewall Volcano. There, Guardian Hephaestack gives you the Ember Sigil (Glide). Chapter 2 ends with LOOPBACK locking the Cloud Lift to the Cloud Peaks.
 
 In Chapter 3, Mira hacks the Cloud Lift open and you ride up to the **Cloud Peaks**. To reach the summit you Glide over the Sky Chasm. Along the way Kade fights you for the fourth time: LOOPBACK has made an Echo of his partner. At the top, LOOPBACK has corrupted the Guardian **Raijinet**, and purging it earns the Tempest Sigil (Surf). You then Surf to a dive point in Glitch City's canal and sink into the **Sunken Archive**. There the Guardian **Akashroot** gives you the Root Sigil (Decrypt). LOOPBACK reveals that the three Sigils are keys to the **Kernel**, which lies beneath the Server Shrine.
 
-- **51 species.** Each starter has a three-stage line (evolving at Lv 16 and Lv 34). Other lines evolve by level or with Shards (Storm, Chrome, Sun, Moon and Code). There are four Guardians.
+In Chapter 4, the three Sigils open a hatch behind Ouroboot's altar that leads down into the **Kernel**. Getting through takes all three field abilities and a final battle against Kade. In the Core, you face LOOPBACK in two phases:
+1. Its Echo copies of three Guardians.
+2. Its true form, Loopback.
+
+After the credits roll, the post-game opens:
+- Loopback can be bound in the Core, which completes the 52-species Codex.
+- The Arena's **Champion Tier** opens, ending with Champion Vega.
+- Kade and Mira wait in Glitch City for rematches you can repeat.
+- Wild Echoes are gone for good.
+
+- **52 species.** Each starter has a three-stage line (evolving at Lv 16 and Lv 34). Other lines evolve by level or with Shards (Storm, Chrome, Sun, Moon and Code). There are four Guardians, plus Loopback.
 - **Echoes** are glitched copies of Mythcodes. They appear in later zones and in the teams of possessed Echo Netwalkers. They have more HP, know Echo Shriek and give more EXP, but they can't be bound.
-- **8 zones:** Circuit Grove, Glitch Marsh, Server Shrine, Static Wastes, Glitch City, Firewall Volcano, Cloud Peaks and Sunken Archive.
+- **9 zones:** Circuit Grove, Glitch Marsh, Server Shrine, Static Wastes, Glitch City, Firewall Volcano, Cloud Peaks, Sunken Archive and the Kernel.
 - **Glitch City** is the hub. It has:
   - a general shop and a held-item boutique;
   - four side quests: show a Voltwraith, show a Colossync, bind 20 species, and bring an Overheated Mythcode;
-  - an **Arena** with two tiers. Each tier is three fights in a row with no healing in between. The Elite Tier opens after the Ember Sigil.
+  - an **Arena** with three tiers. Each tier is three fights in a row with no healing in between. The Elite Tier opens after the Ember Sigil, and the Champion Tier opens after the finale.
 - Two more side quests: the hermit in the Cloud Peaks wants to see a Pegasync, and the Archive librarian rewards a 40-species Codex.
 - Trainers spot you when you walk into their line of sight. Rival battles have their own music.
 - 8 types: Moon, Sun, Storm and Bloom on the myth side; Code, Virus, Chrome and Pulse on the tech side. Super-effective hits do ×1.6 and resisted hits do ×0.625. Moves that match the user's type get ×1.5.
@@ -54,7 +64,7 @@ In Chapter 3, Mira hacks the Cloud Lift open and you ride up to the **Cloud Peak
 
   Sys Restore and Restore Terminals cure any status.
 - **Bag pockets:**
-  - **Cores**
+  - **Cores**, including the Omni Core, which never fails. You get one at the end of the story and another for clearing the Champion Tier.
   - **Medicine:** heals, cures and Reboot.
   - **Battle:** stat Chips and the Escape Key.
   - **Held:** 8 type amplifiers, Regen Cache, Failsafe and Lucky Bit. Give or take them from the Team menu.

@@ -700,6 +700,22 @@ const Art = (() => {
     p.outline();
     [[2, 2], [29, 2], [30, 18], [1, 18]].forEach(([x, y]) => p.rect(x, y, 2, 2, '#b7a6ff'));
   }
+  function loopbackArt(p) {
+    const ring = '#ff2a5a', ring2 = '#5ef2d6', dark = '#1a0a1e', eyeC = '#ff4f8b';
+    // broken ouroboros ring of code segments
+    for (let k = 0; k < 14; k++) {
+      if (k === 3 || k === 9) continue;
+      const a = k / 14 * Math.PI * 2, x = 16 + Math.cos(a) * 13, y = 16 + Math.sin(a) * 13;
+      p.layer(l => l.rect(x - 2, y - 2, 4, 4, k % 3 === 0 ? ring2 : ring));
+    }
+    p.layer(l => { l.poly([[16, 3], [21, 9], [27, 16], [21, 23], [16, 29], [11, 23], [5, 16], [11, 9]], dark); });
+    p.layer(l => l.ell(16, 16, 7, 5, '#ffffff'));
+    p.ell(16, 16, 4, 4, eyeC); p.ell(16, 16, 2, 3, INK); p.set(14, 14, '#ffffff'); p.set(15, 14, '#ffffff');
+    p.path([[16, 4], [16, 8]], ring); p.path([[16, 24], [16, 28]], ring); p.path([[6, 16], [9, 16]], ring2); p.path([[23, 16], [26, 16]], ring2);
+    [[10, 10], [22, 10], [10, 22], [22, 22]].forEach(([x, y]) => p.set(x, y, '#ffe14d'));
+    p.outline();
+    p.glitch(6, 7, 2); p.glitch(25, 25, -2);
+  }
   // An Echo: LOOPBACK's corrupted copy of a Mythcode
   function echoOf(id) {
     const p = creature(id);
@@ -729,7 +745,7 @@ const Art = (() => {
     hephaestack: hephaestus,
     cirrowl: p => owl(p, 0), stratowl: p => owl(p, 1), yetinet: yeti, pegasync: pegasus, tenguard: tengu, qilink: qilin,
     kappacitor: p => kappa(p, 0), kappatron: p => kappa(p, 1), sealkie: seal, bookwyrm: p => bookwyrm(p, 0), grimwyrm: p => bookwyrm(p, 1),
-    mimicache: mimic, medusync: jelly, raijinet: raijin, akashroot: akash,
+    mimicache: mimic, medusync: jelly, raijinet: raijin, akashroot: akash, loopback: loopbackArt,
   };
 
   // ---------- People (16x16) ----------
@@ -744,6 +760,8 @@ const Art = (() => {
     monk:     { hood: '#b7a6ff', coat: '#2a2f45', skin: '#e2b08e', visor: '#b7a6ff', trim: '#5ef2d6' },
     kade:     { hood: '#d8402f', coat: '#1e1a26', skin: '#e0b090', visor: null, trim: '#ffd34d' },
     mira:     { hood: '#5ef2d6', coat: '#6a5aa8', skin: '#8a5a3c', visor: null, trim: '#ff8fc8' },
+    loopback: { hood: '#140a1a', coat: '#2a0a1e', skin: '#3a1030', visor: '#ff2a5a', trim: '#5ef2d6' },
+    vega:     { hood: '#f4f0ff', coat: '#3a2a6a', skin: '#e8bfa0', visor: '#ffd34d', trim: '#ffd34d' },
     echo:     { hood: '#4a4a5a', coat: '#26222f', skin: '#b8a8b8', visor: '#ff4f8b', trim: '#ff4f8b' },
   };
   function person(o, dir, f) {
@@ -800,13 +818,14 @@ const Art = (() => {
     volcano:{ g: '#3a2c2c', g2: '#2f2424', g3: '#4a3838', path: '#5a4a4a', path2: '#463838', tree: '#241c1e', trunk: '#3a2a2a', circ: '#ff7a3c', tall: '#5a3a30', tall2: '#42281f', water: '#e0451f', water2: '#ffb03a', bits: '#fff4b0' },
     peaks:  { g: '#dfe8f4', g2: '#cdd9ea', g3: '#f2f6fc', path: '#9aa6b8', path2: '#8290a4', tree: '#3f6f7a', trunk: '#5a4a4a', circ: '#6fb7ff', tall: '#7fa8b8', tall2: '#5f8898', water: '#bcd4f0', water2: '#ffffff', bits: '#6fb7ff' },
     archive:{ g: '#1f4a52', g2: '#1a4048', g3: '#27565f', path: '#7a3a4a', path2: '#5e2c3a', tree: '#3a2a22', trunk: '#2a1e18', circ: '#5ef2d6', tall: '#2f6e5a', tall2: '#1f5444', water: '#0a2a4a', water2: '#123a5e', bits: '#5ef2d6' },
+    kernel: { g: '#2e1834', g2: '#24122a', g3: '#3e2446', path: '#3a0a1a', path2: '#ff2a5a', tree: '#0a0a12', trunk: '#1a0a14', circ: '#ff2a5a', tall: '#3a1030', tall2: '#260a20', water: '#050208', water2: '#120614', bits: '#5ef2d6' },
     shrine: { g: '#3d3654', g2: '#322c46', g3: '#4a4266', path: '#c9a04a', path2: '#9c7a34', tree: '#262b3a', trunk: '#2b3042', circ: '#5ef2d6', tall: '#5a2f73', tall2: '#40215a', water: '#0d0b1a', water2: '#1a1533', bits: '#b7a6ff' },
   };
   function rnd(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
   function groundTile(T, theme, x, y) {
     const p = new PX(16, 16); p.rect(0, 0, 16, 16, T.g);
-    if (theme === 'shrine' || theme === 'city' || theme === 'archive') {
+    if (theme === 'shrine' || theme === 'city' || theme === 'archive' || theme === 'kernel') {
       p.rect(0, 15, 16, 1, T.g2); p.rect(15, 0, 1, 16, T.g2); p.rect(0, 0, 16, 1, T.g3); p.rect(0, 0, 1, 16, T.g3);
       if (rnd(x, y, 9) < 0.2) { p.path([[3, 8], [8, 8], [8, 4], [12, 4]], mix(T.g, T.circ, 0.35)); p.set(12, 4, mix(T.g, T.circ, 0.7)); }
     } else {
@@ -845,6 +864,12 @@ const Art = (() => {
         } else p.layer(l => l.poly([[0, 15], [2, 5], [7, 2], [12, 4], [15, 9], [15, 15]], '#8a6a50'));
         p.outline();
         const g = groundTile(T, theme, x, y); g.p = g.p.map((c, i) => p.p[i] || c); return g;
+      }
+      if (theme === 'kernel') {
+        const p = new PX(16, 16); p.rect(0, 0, 16, 16, '#07040a');
+        p.rect(1, 1, 14, 14, T.trunk); p.rect(1, 1, 14, 1, '#3a1430');
+        for (let j = 3; j < 15; j += 3) { p.rect(2, j, 12, 2, '#0a0510'); if (rnd(x, y, j) < 0.6) p.set(3, j, rnd(x, y, j + 3) < 0.7 ? '#ff2a5a' : '#5ef2d6'); if (rnd(x, y, j + 8) < 0.3) p.set(12, j + 1, '#ff2a5a'); }
+        return p;
       }
       if (theme === 'archive') {
         const p = new PX(16, 16); p.rect(0, 0, 16, 16, T.trunk);
@@ -901,6 +926,7 @@ const Art = (() => {
         for (let i = 0; i < 26; i++) p.set(Math.floor(rnd(x, y, i) * 16), Math.floor(rnd(x, y, i + 30) * 16), rnd(x, y, i + 60) < 0.5 ? T.water2 : rnd(x, y, i + 90) < 0.3 ? T.bits : '#3a3550');
         return p;
       }
+      if (theme === 'kernel') { for (let i = 0; i < 4; i++) p.set(Math.floor(rnd(x, y, i) * 16), Math.floor(rnd(x, y, i + 7) * 16), rnd(x, y, i + 3) < 0.5 ? '#ff2a5a' : '#3a1030'); return p; }
       if (theme === 'peaks') {
         p.rect(0, 0, 16, 16, '#a8c4e8');
         for (let i = 0; i < 3; i++) { const bx = Math.floor(rnd(x, y, i) * 10) - 2, by = Math.floor(rnd(x, y, i + 4) * 13); p.ell(bx + 4, by + 1, 4, 1.5, rnd(x, y, i + 8) < 0.5 ? '#ffffff' : '#e2ecf8'); }
@@ -953,6 +979,11 @@ const Art = (() => {
       for (let i = 0; i < 3; i++) if (rnd(x, y, i + 60) < 0.6) p.rect(Math.floor(rnd(x, y, i + 70) * 14), Math.floor(rnd(x, y, i + 80) * 15), 2, 1, gc[Math.floor(rnd(x, y, i + 90) * 4)]);
       return p;
     }
+    if (/[0-9]/.test(ch) && WARP_LOOK[ch] === 'hatch') {
+      const p = new PX(16, 16); p.rect(0, 0, 16, 16, '#1a1430'); p.rect(1, 1, 14, 14, '#2b2440');
+      p.ring(8, 8, 5, '#ff2a5a'); p.set(5, 5, '#ff7a3c'); p.set(11, 5, '#6fb7ff'); p.set(8, 12, '#72d66a'); p.rect(7, 7, 2, 2, '#5ef2d6');
+      return p;
+    }
     if (/[0-9]/.test(ch) && WARP_LOOK[ch] === 'dive') {
       const p = tile(theme, 'w', x, y);
       p.ring(8, 8, 6, '#5ef2d6'); p.ring(8, 8, 3.5, '#9fe8ff'); p.rect(7, 7, 2, 2, '#ffffff');
@@ -963,6 +994,7 @@ const Art = (() => {
       if (theme === 'shrine') { p.rect(0, 0, 16, 16, T.path); p.rect(0, 0, 16, 1, T.path2); p.rect(0, 15, 16, 1, T.path2); p.set(7, 7, lt(T.path, 0.4)); p.set(8, 8, lt(T.path, 0.4)); return p; }
       p.rect(0, 0, 16, 16, T.path);
       if (theme === 'marsh') { for (let j = 3; j < 16; j += 4) p.rect(0, j, 16, 1, T.path2); p.set(3, 1, T.path2); p.set(11, 6, T.path2); return p; }
+      if (theme === 'kernel') { p.rect(0, 0, 16, 16, T.path); p.rect(7, 0, 2, 16, T.path2); p.rect(7, (x * 5 + y * 3) % 16, 2, 2, '#ffffff'); p.rect(0, 0, 1, 16, '#24060f'); p.rect(15, 0, 1, 16, '#24060f'); return p; }
       if (theme === 'city') { p.rect(0, 0, 16, 1, '#22202e'); if ((x + y) % 2 === 0) p.rect(6, 7, 4, 2, T.path2); return p; }
       if (theme === 'wastes') { for (let i = 0; i < 5; i++) p.set(Math.floor(rnd(x, y, i) * 16), Math.floor(rnd(x, y, i + 9) * 16), T.path2); if (rnd(x, y, 3) < 0.3) p.path([[2, 3], [5, 6], [4, 9]], '#4a4650'); return p; }
       if (theme === 'volcano') { p.rect(0, 0, 16, 16, T.path); for (let i = 0; i < 4; i++) p.rect(Math.floor(rnd(x, y, i) * 12), Math.floor(rnd(x, y, i + 9) * 14), 4, 1, T.path2); return p; }

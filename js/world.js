@@ -23,6 +23,29 @@ class UIScene extends Phaser.Scene {
     await wait(this, 700);
   }
   clearTransition() { this.bars.forEach(b => b.destroy()); this.bars = []; }
+  // scrolling end credits; '@id' lines show a creature. Z or X skips.
+  async credits(lines) {
+    const bg = this.add.rectangle(0, 0, W, H, 0x0e0a1a).setOrigin(0).setDepth(3000).setAlpha(0);
+    await tween(this, { targets: bg, alpha: 1, duration: 900 });
+    const c = this.add.container(0, 0).setDepth(3001);
+    let y = H + 10;
+    for (const l of lines) {
+      if (l[0] === '@') { c.add(this.add.image(W / 2, y, 'cr_' + l.slice(1)).setOrigin(0.5, 0).setScale(2)); y += 72; continue; }
+      const big = l && l === l.toUpperCase();
+      if (l) c.add(txt(this, W / 2, y, l, { size: big ? 24 : 18, color: big ? COL.cyan : COL.text, ox: 0.5 }));
+      y += l ? (big ? 32 : 24) : 14;
+    }
+    let done = false;
+    const tw = this.tweens.add({ targets: c, y: -(y - H / 2 + 20), duration: y * 13, onComplete: () => { done = true; } });
+    Input.clear();
+    await until(this, () => { if (done) return true; if (Input.take('a') || Input.take('b')) { tw.stop(); return true; } });
+    c.destroy();
+    const end = txt(this, W / 2, H / 2 - 16, 'THE END', { size: 36, color: COL.pink, ox: 0.5 }).setDepth(3002).setAlpha(0);
+    await tween(this, { targets: end, alpha: 1, duration: 800 });
+    await wait(this, 1800);
+    await tween(this, { targets: [end, bg], alpha: 0, duration: 800 });
+    end.destroy(); bg.destroy(); Input.clear();
+  }
 }
 
 // ---------- Overworld ----------
@@ -59,6 +82,7 @@ class WorldScene extends Phaser.Scene {
   }
   spawn(def, tx, ty) {
     const S = G.state; let x = tx, y = ty, spr;
+    if (def.unlock && !S.flags[def.unlock]) return;
     if (def.kind === 'trainer' && S.flags[def.id]) { if (def.vanish) return; if (def.after) { x = def.after.x; y = def.after.y; } }
     if (def.kind === 'guardian' && S.caught[def.id]) return;
     if (def.kind === 'quest' && S.flags[def.id] && def.leave) return;
@@ -257,7 +281,7 @@ class WorldScene extends Phaser.Scene {
     let r = Math.random() * tot, id = M.enc[0][0];
     for (const [s, w] of M.enc) { if ((r -= w) < 0) { id = s; break; } }
     const lv = Phaser.Math.Between(M.lv[0], M.lv[1]);
-    const foe = M.echo && Math.random() < M.echo ? makeEcho(id, lv) : makeCreature(id, lv);
+    const foe = M.echo && !G.state.flags.kernel && Math.random() < M.echo ? makeEcho(id, lv) : makeCreature(id, lv);
     const res = await this.battle({ kind: 'wild', foes: [foe] });
     await this.afterBattle(res);
   }
@@ -279,12 +303,20 @@ class WorldScene extends Phaser.Scene {
     const S = G.state;
     if (!S.flags.codexDone && caughtCount() === SPECIES.length) {
       S.flags.codexDone = true; saveGame(); Sound.sfx('victory');
+      this.ui.banner('CODEX COMPLETE', 2600);
       await this.talk([`Your Codex is complete! All ${SPECIES.length} Mythcodes bound.`, 'You are a true Master Netwalker. Thank you for playing!']);
     }
   }
   async trainer(n, spotted) {
     const S = G.state, id = n.def.id, tr = TRAINERS[id];
     if (!spotted) this.faceNpc(n);
+    if (S.flags[id] && tr.repeat) {
+      await this.talk(tr.after || [tr.win]);
+      if (!await this.ask(tr.ask || 'Rematch?')) return;
+      const res = await this.battle({ kind: 'trainer', trainer: id, foes: makeTeam(tr.team), music: tr.rival ? 'rival' : null });
+      if (res === 'lose') await this.whiteout(); else saveGame();
+      return;
+    }
     if (S.flags[id]) { await this.talk(tr.after || [tr.win]); return; }
     await this.talk(tr.before);
     if (tr.ask && !spotted && !await this.ask(tr.ask)) { await this.talk([`${tr.name.split(' ').pop().toUpperCase()}: Maybe later, then!`]); return; }
@@ -307,6 +339,7 @@ class WorldScene extends Phaser.Scene {
   }
   async guardian(n) {
     const S = G.state, id = n.def.id, gd = GUARDIANS[id];
+    if (id === 'loopback' && !S.flags.kernel) { await this.finale(n); return; }
     if (!S.flags[gd.flag]) {
       await this.talk(gd.intro);
       const boss = gd.echo ? makeEcho(id, gd.lvl) : makeCreature(id, gd.lvl); boss.boost = 1.4; boss.hp = stats(boss).hp;
@@ -351,6 +384,52 @@ class WorldScene extends Phaser.Scene {
       'Far to the east, a firewall collapses with a distant crack. The path from the Glitch Marsh into the Static Wastes is open.',
       'CHAPTER 1 COMPLETE. Follow LOOPBACK east... and keep filling your Codex!']);
     Sound.music(this.M.music);
+  }
+  // ---------- the finale: LOOPBACK's Echo team, then its true form ----------
+  async finale(n) {
+    const S = G.state, gd = GUARDIANS.loopback;
+    if (!S.flags.loopback1) {
+      Sound.music('none');
+      await this.talk(gd.intro);
+      const res = await this.battle({ kind: 'trainer', trainer: 'loopback1', foes: makeTeam(TRAINERS.loopback1.team), music: 'final' });
+      if (res === 'lose') { await this.whiteout(); return; }
+      if (res !== 'win') return;
+      S.flags.loopback1 = true; saveGame();
+      Sound.music('none'); this.cameras.main.shake(900, 0.012); this.cameras.main.flash(500, 255, 42, 90); Sound.sfx('encounter');
+      await this.talk(gd.merge.slice(0, 3));
+      this.cameras.main.flash(600, 255, 240, 200); Sound.sfx('heal'); healAll();
+      await this.talk(gd.merge.slice(3));
+    } else {
+      Sound.music('none');
+      await this.talk(gd.retry.slice(0, 1));
+      this.cameras.main.flash(600, 255, 240, 200); Sound.sfx('heal'); healAll();
+      await this.talk(gd.retry.slice(1));
+    }
+    const boss = makeCreature('loopback', gd.lvl); boss.boost = 1.7; boss.hp = stats(boss).hp;
+    const res = await this.battle({ kind: 'boss', trainer: gd.trainer, foes: [boss], bossLines: gd.boss, music: 'final' });
+    if (res === 'lose') { await this.whiteout(); return; }
+    if (res !== 'win') return;
+    S.flags.kernel = true; saveGame();
+    Sound.music('title');
+    this.cameras.main.flash(1200, 255, 255, 255);
+    n.spr.setTexture('cr_loopback'); if (n.def.glow) n.def.glow.setFillStyle(gd.glow, 0.2);
+    await this.talk(gd.win);
+    this.ui.banner('NETWORK RESTORED', 2600);
+    await wait(this, 1800);
+    await this.ui.credits(this.creditLines());
+    Sound.music(this.M.music);
+    addItem('omnicore'); Sound.sfx('caught');
+    await this.talk(gd.after);
+    saveGame();
+    await this.checkCodex();
+  }
+  creditLines() {
+    const S = G.state;
+    return ['MYTHCODE', '', 'Bind the myths that live in the machine', '', '', 'YOUR TEAM', '', ...S.team.map(c => '@' + c.id), '',
+      'STARRING', '', 'Vesna, the Elder of the Grove', 'Kade, the rival who learned to lose', 'Mira, who listened to Mythcodes', '',
+      'THE GUARDIANS', '', '@ouroboot', '@hephaestack', '@raijinet', '@akashroot', '',
+      'AND', '', '@loopback', 'LOOPBACK, one quiet cycle at a time', '', '',
+      `CODEX: ${caughtCount()} OF ${SPECIES.length} BOUND`, '', '', 'Every creature, tile and note', 'was generated in code.', '', '', 'THANK YOU FOR PLAYING'];
   }
   // a Guardian has been beaten: Sigil, LOOPBACK taunt, chapter banner
   async guardianWin(id, gd) {
@@ -405,7 +484,7 @@ class WorldScene extends Phaser.Scene {
     const S = G.state;
     await this.dlg.say('ARENA MASTER: Welcome to the Glitch City Arena! Beat three fighters in a row to clear a tier.', { noWait: true });
     const items = ARENA.map((a, i) => ({ label: `${a.name} ${a.lv}${S.flags['arena' + i] ? ' *' : ''}`, disabled: !!a.need && !S.flags[a.need] }));
-    const i = await menu(this.ui, { title: 'ARENA', items: [...items, 'Not now'], w: 240, x: W - 246, y: 8 });
+    const i = await menu(this.ui, { title: 'ARENA', items: [...items, 'Not now'], w: 290, x: W - 296, y: 8 });
     if (i < 0 || i === ARENA.length) { await this.talk(["ARENA MASTER: Come back when you're ready!"]); return; }
     const A = ARENA[i];
     if (!await this.ask(`${A.name}: 3 fights, no healing in between. Start?`)) return;
@@ -425,6 +504,7 @@ class WorldScene extends Phaser.Scene {
     Sound.sfx('victory'); this.ui.banner(`${A.name.toUpperCase()} CLEARED!`, 2000);
     await this.talk([`ARENA MASTER: Incredible! You cleared the ${A.name}!`, `You received ${cr} credits!`]);
     if (first) { addItem(A.prize[0], A.prize[1]); await this.talk([`First clear bonus: a ${ITEMS[A.prize[0]].name}!`]); }
+    if (A.fights.includes('champ') && first) { S.flags.champion = true; this.ui.banner('NETWORK CHAMPION', 2600); await this.talk(['ARENA MASTER: Ladies and gentlemen... we have a new Champion of the Network!']); }
     if (i === 0 && !S.flags.forge) await this.talk(['ARENA MASTER: The Elite Tier opens to those who have earned a Guardian\'s Sigil.']);
     saveGame();
   }
@@ -434,6 +514,7 @@ class WorldScene extends Phaser.Scene {
     this.faceNpc(n);
     const S = G.state;
     const tail = `VESNA: Your Codex shows ${caughtCount()} of ${SPECIES.length} Mythcodes bound. Keep going!`;
+    if (S.flags.kernel) { await this.talk(['VESNA: You did it. The Network is whole again, and even LOOPBACK found peace.', S.flags.champion ? 'VESNA: And the Arena Champion too! I always knew you were special.' : 'VESNA: I hear the Arena in Glitch City has a Champion waiting. Perhaps it is time for a new one?', tail]); return; }
     if (S.flags.rootg) { await this.talk(['VESNA: The Root Sigil... so LOOPBACK wants the Kernel.', 'VESNA: The Kernel lies beneath the Server Shrine. Rest, train, and prepare. You will need everything you have.', tail]); return; }
     if (S.flags.tempest) { await this.talk(['VESNA: The Tempest Sigil! You can Surf the data-sea now.', 'VESNA: The Sunken Archive lies beneath Glitch City\'s canal. Look for a glowing dive point in the east.', tail]); return; }
     if (S.flags.forge) { await this.talk(['VESNA: The Ember Sigil! Hephaestack trusts you. So do I.', 'VESNA: LOOPBACK fled to the Cloud Peaks. Try the Cloud Lift in Glitch City. Someone may be able to open it now.', `VESNA: Your Codex shows ${caughtCount()} of ${SPECIES.length} Mythcodes bound. Keep going!`]); return; }

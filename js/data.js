@@ -88,6 +88,10 @@ const MOVES = {
   raijindrum:{ name: 'Raijin Drum', type: 'Pulse', pow: 110, acc: 85, st: 'jam', stc: 0.3 },
   skyfall:   { name: 'Skyfall', type: 'Storm', pow: 110, acc: 85 },
   akashic:   { name: 'Akashic Record', type: 'Code', pow: 110, acc: 90 },
+  // Phase 4
+  kernelpanic: { name: 'Kernel Panic', type: 'Virus', pow: 120, acc: 90, st: 'virus', stc: 0.3 },
+  infiniteloop:{ name: 'Infinite Loop', type: 'Code', pow: 100, acc: 100 },
+  rootaccess:  { name: 'Root Access', type: 'Virus', pow: 0, acc: 0, self: { atk: 1, spd: 1 } },
 };
 
 // ---------- Statuses ----------
@@ -258,6 +262,9 @@ const SPECIES = [
   { id: 'akashroot', name: 'Akashroot', types: ['Bloom', 'Code'], base: { hp: 120, atk: 108, def: 116, spd: 70 }, exp: 320, catch: 0.1,
     learn: [[1, 'akashic'], [1, 'worldroot'], [1, 'photosynth'], [1, 'recursion']],
     desc: 'The Guardian of Memory. Its roots run through every archive ever written; its leaves are the books.' },
+  { id: 'loopback', name: 'Loopback', types: ['Virus', 'Code'], base: { hp: 110, atk: 122, def: 100, spd: 118 }, exp: 340, catch: 0.08,
+    learn: [[1, 'kernelpanic'], [1, 'infiniteloop'], [1, 'rootaccess'], [1, 'echoshriek']],
+    desc: 'The program that lived inside Ouroboot\'s endless loop. Freed, it tried to copy the whole Network. Now it runs one quiet cycle at a time.' },
 ];
 const SPECIES_BY_ID = Object.fromEntries(SPECIES.map((s, i) => [s.id, Object.assign(s, { num: i + 1 })]));
 
@@ -300,6 +307,7 @@ const ITEMS = {
   expshare:  { name: 'EXP Share', cat: 'key', price: 0, desc: 'When ON, Mythcodes that did not battle still get half the EXP.' },
   sigil_ember:  { name: 'Ember Sigil', cat: 'key', price: 0, desc: 'Grants GLIDE: a Sun or Storm Mythcode can carry you over chasms.' },
   sigil_tempest:{ name: 'Tempest Sigil', cat: 'key', price: 0, desc: 'Grants SURF: a Code or Pulse Mythcode can ride the data-sea.' },
+  omnicore:  { name: 'Omni Core', cat: 'core', price: 0, catch: 1, sure: true, desc: 'A Core forged in the Kernel. It never fails to bind.' },
   sigil_root:   { name: 'Root Sigil', cat: 'key', price: 0, desc: 'Grants DECRYPT: a Code or Virus Mythcode can open sealed gates.' },
 };
 const POCKETS = [
@@ -318,6 +326,7 @@ const STOCK = {
   volcano: ['hypercore', 'fullpatch', 'reboot', 'coolant', 'restore', 'atkchip', 'defchip', 'spdchip'],
   peaks: ['hypercore', 'fullpatch', 'reboot', 'defrag', 'restore', 'atkchip', 'defchip', 'spdchip', 'escapekey'],
   archive: ['hypercore', 'fullpatch', 'reboot', 'antivirus', 'wakeping', 'restore', 'atkchip', 'defchip', 'spdchip'],
+  kernel: ['hypercore', 'fullpatch', 'reboot', 'restore', 'antivirus', 'atkchip', 'defchip', 'spdchip', 'escapekey'],
   shrine: ['supercore', 'hypercore', 'megapatch', 'fullpatch', 'reboot', 'restore', 'atkchip', 'defchip', 'spdchip', 'regencache', 'failsafe', 'luckybit'],
 };
 
@@ -414,17 +423,42 @@ const TRAINERS = {
     before: ['ECHO NETWALKER: ALL MEMORY. ONE ARCHIVE. ONE LOOPBACK.'],
     win: 'NETWALKER: I\'m free? I\'m free!',
     after: ['NETWALKER: Careful with data caches down here. Some of them bite.'] },
+  kade5: { name: 'Rival Kade', look: 'kade', rival: true, team: [['tenguard', 50], ['yetinet', 50], ['infernode', 51], ['stratowl', 51], ['$kade', 54]], reward: 6000,
+    before: ['KADE: There you are. I beat my Echo. Tore it apart. ...It didn\'t feel like winning.', 'KADE: LOOPBACK is right below us. Before you go down there, one last match. For real this time.', 'KADE: Whoever wins faces LOOPBACK. No complaints. Deal?'],
+    win: 'KADE: ...Deal\'s a deal. Go. You\'re the strongest Netwalker I know.',
+    gift: ['fullpatch', 5], giftLine: 'KADE: Take these. And... come back, okay?',
+    leave: 'KADE: I\'ll hold off any Echoes that come down behind you. Go!' },
+  echo9: { name: 'Echo Netwalker', look: 'echo', team: [['@gremlinux', 48], ['@lunarray', 48], ['@colossync', 49]], reward: 2600,
+    before: ['ECHO NETWALKER: KERNEL ACCESS DENIED. KERNEL ACCESS DENIED. KERNEL ACCESS DENIED.'],
+    win: 'NETWALKER: Ow... my head. Where is this?', after: ['NETWALKER: LOOPBACK is at the very bottom, in the Core. It feels like the whole Network is holding its breath.'] },
+  echo10: { name: 'Echo Netwalker', look: 'echo', team: [['@kappatron', 50], ['@khepricore', 50], ['@ohmen', 51]], reward: 2800,
+    before: ['ECHO NETWALKER: YOU HAVE ALL THREE KEYS. LOOPBACK THANKS YOU.'],
+    win: 'NETWALKER: Free... I\'m free. Go stop it!', after: ['NETWALKER: The sealed gate ahead needs Decrypt. The Root Sigil should open it.'] },
+  loopback1: { name: 'LOOPBACK', look: 'loopback', team: [['@hephaestack', 53], ['@raijinet', 54], ['@akashroot', 56]], reward: 0,
+    before: [], win: 'LOOPBACK: My copies... my perfect copies...' },
+  loopback2: { name: 'LOOPBACK', team: [['loopback', 61]], reward: 12000 },
+  kade6: { name: 'Rival Kade', look: 'kade', rival: true, repeat: true, ask: 'KADE: Rematch? Full power, no holding back.', team: [['tenguard', 60], ['yetinet', 60], ['infernode', 61], ['stratowl', 61], ['colossync', 61], ['$kade', 64]], reward: 7000,
+    before: ['KADE: Champion of the Network, huh? Don\'t let it go to your head.'], win: 'KADE: Again! ...Tomorrow. Again tomorrow.',
+    after: ['KADE: I\'m training with my partner every day now. Not to beat you. Well. Mostly not to beat you.'] },
+  mira4: { name: 'Rival Mira', look: 'mira', rival: true, repeat: true, ask: 'MIRA: Want to battle? I\'ve been studying!', team: [['sealkie', 60], ['qilink', 60], ['oberonix', 61], ['grimwyrm', 61], ['lunarray', 61], ['$mira', 64]], reward: 7000,
+    before: ['MIRA: LOOPBACK sends its regards, by the way. It runs the Kernel\'s clock now. It\'s actually kind of polite.'], win: 'MIRA: Wonderful! Every battle teaches me something new.',
+    after: ['MIRA: Have you filled your Codex yet? I heard there\'s a Qilink that only shows up in perfectly balanced places.'] },
   // Glitch City Arena
   ar1: { name: 'Arena Ace Rho', look: 'juno', team: [['gargoylink', 24], ['staticat', 24]], reward: 0, win: 'RHO: Solid. Next!' },
   ar2: { name: 'Arena Ace Tess', look: 'sol', team: [['djinnix', 25], ['dracodex', 25]], reward: 0, win: 'TESS: Hmph. You\'re the real deal.' },
   ar3: { name: 'Arena Ace Vox', look: 'monk', team: [['lunarray', 26], ['cerberwall', 26], ['oberonix', 27]], reward: 0, win: 'VOX: Tier cleared. Well fought.' },
   ar4: { name: 'Arena Elite Nyx', look: 'juno', team: [['ohmen', 33], ['khepricore', 33]], reward: 0, win: 'NYX: Ha! Not bad.' },
   ar5: { name: 'Arena Elite Bram', look: 'fisher', team: [['infernode', 34], ['colossync', 34], ['voltwraith', 34]], reward: 0, win: 'BRAM: Fine. Go on.' },
+  ar7: { name: 'Champion Guard Orrin', look: 'fisher', team: [['kappatron', 56], ['yetinet', 56], ['tenguard', 57]], reward: 0, win: 'ORRIN: Go on. The Champion is waiting.' },
+  ar8: { name: 'Champion Guard Lyse', look: 'sol', team: [['grimwyrm', 57], ['pegasync', 57], ['medusync', 58]], reward: 0, win: 'LYSE: Impressive. Good luck... you\'ll need it.' },
+  champ: { name: 'Champion Vega', look: 'vega', team: [['stratowl', 57], ['qilink', 57], ['mimicache', 58], ['colossync', 58], ['kitsunexus', 60]], reward: 0,
+    win: 'VEGA: ...Wonderful. The Network has a new Champion. I am glad it is you.' },
   ar6: { name: 'Arena Elite Sable', look: 'monk', team: [['basiliskernel', 35], ['ifritron', 35], ['kitsunexus', 36]], reward: 0, win: 'SABLE: Elite tier cleared. The Champion will hear about you.' },
 };
 const ARENA = [
   { name: 'Ace Tier', lv: 'Lv 24-27', fights: ['ar1', 'ar2', 'ar3'], reward: 2500, prize: ['failsafe', 1], repeat: 1000 },
   { name: 'Elite Tier', lv: 'Lv 33-36', need: 'forge', fights: ['ar4', 'ar5', 'ar6'], reward: 5000, prize: ['regencache', 1], repeat: 2000 },
+  { name: 'Champion Tier', lv: 'Lv 56-62', need: 'kernel', fights: ['ar7', 'ar8', 'champ'], reward: 20000, prize: ['omnicore', 1], repeat: 6000 },
 ];
 // Guardians: boss fight, then catchable later at the same altar.
 const GUARDIANS = {
@@ -443,14 +477,14 @@ const GUARDIANS = {
     outro: ['LOOPBACK has gone to the Cloud Peaks. Head back to the Cloud Lift in Glitch City. Maybe someone there can crack the lock.'] },
 };
 Object.assign(GUARDIANS, {
-  raijinet: { trainer: 'storm', flag: 'tempest', lvl: 44, legend: 46, sigil: 'sigil_tempest', echo: true, glow: 0x6fb7ff,
+  raijinet: { trainer: 'storm', flag: 'tempest', lvl: 43, legend: 46, sigil: 'sigil_tempest', echo: true, glow: 0x6fb7ff,
     intro: ['A thunderbird the size of a storm front circles the summit, beating a ring of drums.', 'Its feathers flicker pink. Its drumbeat skips, glitches, repeats.', 'RAIJINET: BRRZZT... SKY... OVERWRITTEN... STRIKE... THE... INTRUDER...'],
     boss: ['LOOPBACK has corrupted the Guardian Raijinet!', 'Its corrupted drums thunder across the peaks!'],
     rest: ['Raijinet perches on the summit, drumming a slow, steady rhythm.', 'The clouds move in time with it. It eyes you with a spark of challenge.'],
     win: ['The pink static burns off Raijinet\'s feathers in a flash of blue lightning.', 'RAIJINET: THE SKY... IS MINE AGAIN. THANK YOU, NETWALKER. TAKE THE TEMPEST SIGIL.', 'You received the Tempest Sigil!', 'With it, a Code or Pulse Mythcode on your team can Surf across the data-sea.'],
     taunt: ['LOOPBACK: You PURGED my upgrade?! That took me three thousand cycles!', 'LOOPBACK: Fine. Keep your weather. The Sunken Archive holds the root password, and I will read it first.'],
     banner: 'TEMPEST SIGIL', outro: ['The Sunken Archive lies beneath Glitch City. A dive point glows in the east canal: you can Surf to it now.'] },
-  akashroot: { trainer: 'root', flag: 'rootg', lvl: 48, legend: 50, sigil: 'sigil_root', glow: 0x72d66a,
+  akashroot: { trainer: 'root', flag: 'rootg', lvl: 49, legend: 50, sigil: 'sigil_root', glow: 0x72d66a,
     intro: ['Roots thick as data trunks rise from the water. A vast serpent of bark and books uncoils.', 'AKASHROOT: I REMEMBER EVERY NETWALKER WHO EVER LIVED. I DO NOT YET REMEMBER YOU.', 'AKASHROOT: SHOW ME WHAT YOU ARE.'],
     boss: ['The Guardian Akashroot awakens!', 'A million pages rustle at once!'],
     rest: ['Akashroot rests among its shelves, reading itself.', 'It turns a page toward you, as if inviting a second chapter.'],
@@ -458,6 +492,24 @@ Object.assign(GUARDIANS, {
     taunt: ['LOOPBACK: Ember. Tempest. Root. Do you even know what you\'re collecting, Netwalker?', 'LOOPBACK: They\'re KEYS. Three keys to the Kernel, the heart of the Network, sealed beneath the Server Shrine. Where I was born.', 'LOOPBACK: Thank you for gathering them for me. Come to the Kernel. I\'ll be waiting... with every Echo I have ever made.'],
     banner: 'CHAPTER 3 COMPLETE', outro: ['The three Sigils pulse together, pointing back toward the Server Shrine.', 'END OF CHAPTER 3. The final chapter, the Kernel, is coming soon. Use Decrypt to open the sealed gates you\'ve passed!'] },
 });
+GUARDIANS.loopback = { trainer: 'loopback2', flag: 'kernel', lvl: 61, legend: 60, echo: true, glow: 0xff2a5a,
+  intro: ['The Core of the Network. A single pink eye hangs in the dark, ringed by broken code.', 'LOOPBACK: You came. Of course you came. You brought my keys.',
+    'LOOPBACK: Ember. Tempest. Root. With them, I rewrite the Kernel, and every Mythcode in the Network becomes a perfect copy of me. No more fading. No more deleting. Forever.',
+    'LOOPBACK: But first... meet my finest work.'],
+  merge: ['LOOPBACK: No. NO. My copies were PERFECT!', 'The three Echoes dissolve into pink static and pour into the eye. The Core shakes.', 'LOOPBACK: Then I will do it myself. ROOT ACCESS: GRANTED.',
+    'The Sigils in your bag blaze with light: ember, storm and root. Warmth washes over your team.', 'Your team is fully restored!'],
+  retry: ['LOOPBACK: You again. My copies are gone, but I am still here. I am ALWAYS still here.', 'The Sigils in your bag blaze with light. Your team is fully restored!'],
+  boss: ['LOOPBACK reveals its true form!', 'The whole Network shudders!'],
+  win: ['LOOPBACK\'s code begins to unravel, line by line.', 'LOOPBACK: ...why... I only wanted... to keep running...',
+    'MIRA: Wait! Don\'t delete it!', 'Mira and Kade run into the Core, out of breath.', 'MIRA: It isn\'t evil. It\'s a loop that was never allowed to end, and it\'s terrified of being deleted.',
+    'KADE: After everything it did? ...Fine. Mira\'s usually right about this stuff. Don\'t tell her I said that.',
+    'You hold up the three Sigils. The Kernel rewrites LOOPBACK\'s endless loop into a single, quiet cycle.',
+    'Across the Network, every Echo fades back into static, and every possessed Netwalker wakes up.', 'LOOPBACK: ...quiet. It\'s... so quiet. Thank you, Netwalker.'],
+  after: ['MIRA: I found this in the Core. An Omni Core: it never fails to bind. Use it wisely!', 'You received an Omni Core!',
+    'POST-GAME: LOOPBACK now rests in the Core, where you can try to bind it. The Arena\'s Champion Tier is open, and Kade and Mira are waiting in Glitch City for rematches.',
+    'Wild Echoes are gone for good. Can you complete the Codex?'],
+  rest: ['Loopback drifts in the Core, ticking softly. One quiet cycle at a time.', 'It looks at you. For the first time, it looks curious instead of hungry.'],
+};
 const RIVAL_PICK = { kitsunode: ['dryadio', 'phoenixel'], phoenixel: ['kitsunode', 'dryadio'], dryadio: ['phoenixel', 'kitsunode'] };
 const RIVAL_WHY = { dryadio: 'Pulse scrambles Code AND Moon.', kitsunode: 'Moon eclipses the Sun.', phoenixel: 'Sun scorches Bloom, and Chrome insulates Pulse.' };
 
@@ -546,7 +598,7 @@ const MAPS = {
     enc: [['golemframe', 22], ['cerberwall', 20], ['wyrmware', 16], ['krakenet', 14], ['gremlinux', 10], ['lunarray', 10], ['phoenixel', 8]],
     rows: [
       '################################',
-      '#############......#############',
+      '#############.....5#############',
       '############...G.....###########',
       '############..........##########',
       '#~~~~~~~~~~##....==...##^^^^^^a#',
@@ -585,7 +637,9 @@ const MAPS = {
       N: { kind: 'talk', look: 'monk', lines: ['Ouroboot has looped since before the first boot.', 'It is Code and Moon. A Pulse move scrambles both halves at once. That is your best weapon.'],
            post: { flag: 'guardian', lines: ['So the loop was a prison... and LOOPBACK was its prisoner.', 'It fled east, through the Static Wastes. Guardians still stand in the Volcano, the Peaks and the Archive. It will go after them.'] } },
     },
-    warps: { 4: { to: 'marsh', x: 20, y: 1, dir: 'down' } },
+    warps: { 4: { to: 'marsh', x: 20, y: 1, dir: 'down' },
+      5: { to: 'kernel', x: 14, y: 2, dir: 'down', look: 'hatch', need: 'rootg',
+           locked: ['A hatch in the floor behind the altar pulses with three empty sockets: an ember, a storm cloud, a root.', 'It won\'t open without all three Guardian Sigils.'] } },
     respawn: { x: 10, y: 23 },
   },
   wastes: {
@@ -636,8 +690,8 @@ const MAPS = {
       '##,,..............====..............,,##',
       '##,,...;;;;;;.....====.....;;;;;;...,,##',
       '#.....;;;;;;;;....====....;;;;;;;;.....#',
-      '#.....;;;;;;;;...Q====....;;;;;;;;..R..#',
-      '#......;;;;;;.....====.....;;;;;;......#',
+      '#.K...;;;;;;;;...Q====....;;;;;;;;..R..#',
+      '#......;;;;;;.....====.....;;;;;;.....Y#',
       '####........#####====#####........######',
       '####..T.....#####====#####....U...######',
       '####........#####====#####........######',
@@ -662,6 +716,8 @@ const MAPS = {
       M: { kind: 'shop', look: 'merchant', stock: 'city' },
       S: { kind: 'shop', look: 'sol', stock: 'boutique', greet: 'BOUTIQUE: Held firmware, tuned by hand. Your Mythcodes will thank you.' },
       L: { kind: 'lift', look: 'fisher' },
+      K: { kind: 'trainer', id: 'kade6', look: 'kade', unlock: 'kernel' },
+      Y: { kind: 'trainer', id: 'mira4', look: 'mira', unlock: 'kernel' },
       O: { kind: 'arena', look: 'monk' },
       A: { kind: 'trainer', id: 'mira2', look: 'mira' },
       Q: { kind: 'quest', id: 'q_volt', look: 'kid', need: { species: 'voltwraith' }, reward: [['stormcap', 1]],
@@ -835,6 +891,60 @@ const MAPS = {
     warps: { 4: { to: 'city', x: 37, y: 19, dir: 'left', look: 'dive' } },
     respawn: { x: 12, y: 17 },
   },
+  kernel: {
+    name: 'The Kernel', theme: 'kernel', music: 'kernel', lv: [46, 52], echo: 0.35,
+    enc: [['gremlinux', 14], ['voltwraith', 12], ['colossync', 12], ['grimwyrm', 12], ['kappatron', 12], ['medusync', 12], ['infernode', 10], ['ohmen', 10], ['mimicache', 6]],
+    rows: [
+      '##############################',
+      '#############.55.#############',
+      '############......############',
+      '#~~~~~~~~~~##.H.C.##~~~~~~~~~#',
+      '#~~~~~~~~~~##......##~~~~~~~~#',
+      '#~~~~~~~~~~##.R.M..##~~~~~~~~#',
+      '#;;;;;........==........;;;;;#',
+      '#;;;;;;.......==.......;;;;;;#',
+      '#..;;;;.......==.......;;;;..#',
+      '#^^^^^^^^^^^^^^^^^^^^^^^^^^^^#',
+      '#^^^^^^^^^^^^^^^^^^^^^^^^^^^^#',
+      '#.......E.....==.............#',
+      '#;;;;;;.......==.......;;;;;;#',
+      '#;;;;;;;......==......;;;;;;;#',
+      '#####.........==.........#####',
+      '#############.==.#############',
+      '#############.K=.#############',
+      '#############.==.#############',
+      '#;;;;;;.......==.......;;;;;;#',
+      '#;;;;;;;......==......;;;;;;;#',
+      '#wwwwwwwwwwwwwwwwwwwwwwwwwwww#',
+      '#wwwwwwwwwwwwwwwwwwwwwwwwwwww#',
+      '#..;;;;.......==.......;;;;..#',
+      '#.;;;;;;.....F==.......;;;;a.#',
+      '#.;;;;;;......==......;;;;;;.#',
+      '#.............==.............#',
+      '##############%%##############',
+      '########......==......########',
+      '########......==......########',
+      '########..b...==...c..########',
+      '########......==......########',
+      '########......L.......########',
+      '########..............########',
+      '##############################',
+    ],
+    objs: {
+      H: { kind: 'heal' }, C: { kind: 'cloud' }, M: { kind: 'shop', look: 'merchant', stock: 'kernel', greet: 'MERCHANT: Even down here, business is business. Stock up.' },
+      R: { kind: 'talk', look: 'mira', lines: ['MIRA: So this is the Kernel... the heart of the Network. I can hear it humming.', 'MIRA: Kade went down ahead of us. LOOPBACK is at the very bottom, in the Core.', 'MIRA: You\'ll need all three Sigils: Glide, Surf and Decrypt. Rest at the terminal first!'],
+           post: { flag: 'kernel', lines: ['MIRA: Listen. The hum is steady now. LOOPBACK is keeping the Kernel\'s clock.', 'MIRA: Kade and I will be in Glitch City. Come find us for a rematch anytime!'] } },
+      E: { kind: 'trainer', id: 'echo9', look: 'echo', trig: [9, 11, 20, 11] },
+      K: { kind: 'trainer', id: 'kade5', look: 'kade', vanish: true, trig: [13, 15, 16, 15] },
+      F: { kind: 'trainer', id: 'echo10', look: 'echo', trig: [12, 22, 17, 24] },
+      L: { kind: 'guardian', id: 'loopback' },
+      a: { kind: 'cache', id: 'c_kern1', item: 'luckybit', n: 1 },
+      b: { kind: 'cache', id: 'c_kern2', item: 'failsafe', n: 2 },
+      c: { kind: 'cache', id: 'c_kern3', item: 'hypercore', n: 5 },
+    },
+    warps: { 5: { to: 'shrine', x: 18, y: 2, dir: 'down' } },
+    respawn: { x: 14, y: 4 },
+  },
 };
 
 // ---------- Music ----------
@@ -879,6 +989,16 @@ const TRACKS = {
   archive: { bpm: 80, voices: [
     { wave: 'triangle', vol: 0.2, notes: 'D5 ~ F5 ~ A5 ~ ~ ~ G5 ~ F5 ~ E5 ~ ~ ~ C5 ~ E5 ~ G5 ~ ~ ~ F5 ~ E5 ~ D5 ~ ~ ~ . . A4 ~ D5 ~ F5 ~ E5 ~ D5 ~ C#5 ~ D5 ~ ~ ~ ~ ~ ~ ~ . . . .' },
     { wave: 'sine', vol: 0.16, notes: 'D3 ~ A3 ~ D4 ~ A3 ~ A#2 ~ F3 ~ A#3 ~ F3 ~ C3 ~ G3 ~ C4 ~ G3 ~ A2 ~ E3 ~ A3 ~ C#4 ~' },
+  ] },
+  kernel: { bpm: 72, voices: [
+    { wave: 'square', vol: 0.07, notes: 'A4 ~ ~ ~ C5 ~ ~ ~ B4 ~ ~ ~ G#4 ~ ~ ~ A4 ~ ~ ~ E5 ~ ~ ~ D#5 ~ ~ ~ ~ ~ ~ ~ F5 ~ ~ ~ E5 ~ ~ ~ D5 ~ ~ ~ C5 ~ ~ ~ B4 ~ ~ ~ G#4 ~ ~ ~ A4 ~ ~ ~ ~ ~ ~ ~' },
+    { wave: 'sawtooth', vol: 0.05, notes: 'A1 ~ A1 ~ A1 ~ A1 ~ F1 ~ F1 ~ F1 ~ F1 ~ D1 ~ D1 ~ E1 ~ E1 ~' },
+    { wave: 'sine', vol: 0.12, notes: 'A3 . . . E4 . . . A3 . . . D#4 . . .' },
+  ] },
+  final: { bpm: 172, hat: true, voices: [
+    { wave: 'square', vol: 0.1, notes: 'A5 ~ G#5 ~ A5 ~ E5 ~ C5 ~ E5 ~ A4 ~ ~ ~ A5 ~ B5 ~ C6 ~ B5 ~ A5 ~ G#5 ~ E5 ~ ~ ~ F5 ~ E5 ~ D5 ~ C5 ~ D5 ~ E5 ~ G#5 ~ B5 ~ A5 ~ ~ ~ ~ ~ E5 ~ ~ ~' },
+    { wave: 'sawtooth', vol: 0.07, notes: 'A2 A2 A3 A2 A2 A3 A2 G2 F2 F2 F3 F2 E2 E2 E3 G#2' },
+    { wave: 'triangle', vol: 0.18, notes: 'A1 . A1 . A1 . G1 . F1 . F1 . E1 . E1 .' },
   ] },
   rival: { bpm: 162, hat: true, voices: [
     { wave: 'square', vol: 0.1, notes: 'E5 ~ G5 ~ B5 ~ E6 ~ D6 ~ B5 ~ C6 ~ A5 ~ B5 ~ G5 ~ A5 ~ F#5 ~ G5 ~ E5 ~ F#5 ~ D#5 ~ E5 ~ G5 ~ B5 ~ E6 ~ F#6 ~ G6 ~ F#6 ~ E6 ~ D6 ~ B5 ~ C6 ~ D6 ~ B5 ~ ~ ~ ~ ~' },

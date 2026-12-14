@@ -8,6 +8,7 @@ const BTHEME = {
   volcano:{ sky: [0x1a0808, 0x7a2a14], ground: 0x3a2424, grid: 0xff7a3c, orb: 0xffb03a, plat: 0x4a3030, hills: 0x2a1414 },
   peaks:  { sky: [0x6fa8dc, 0xe8f0ff], ground: 0xdfe8f4, grid: 0x6fb7ff, orb: 0xffffff, plat: 0xc0d0e4, hills: 0x9ab0c8 },
   archive:{ sky: [0x04101e, 0x0e3a4a], ground: 0x163a42, grid: 0x5ef2d6, orb: 0x9fe8ff, plat: 0x1f4a52, hills: 0x0a2230 },
+  kernel: { sky: [0x000000, 0x2a0614], ground: 0x12060c, grid: 0xff2a5a, orb: 0x5ef2d6, plat: 0x2a0a18, hills: 0x1a0410, eclipse: true },
   shrine: { sky: [0x0c0918, 0x2d2347], ground: 0x251f3a, grid: 0xb7a6ff, orb: 0xff5fa2, plat: 0x3a3158, hills: 0x171329, eclipse: true },
 };
 const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
@@ -315,7 +316,7 @@ class BattleScene extends Phaser.Scene {
     await tween(this, { targets: core, y: FOE.y - 12, duration: 400, ease: 'Bounce.out' });
     const hpF = f.hp / stats(f).hp;
     const p = Phaser.Math.Clamp((1 - 0.7 * hpF) * s.catch * ITEMS[k].catch, 0.02, 0.97), q = Math.pow(p, 1 / 3);
-    let w = 0; while (w < 3 && (DEV.sureCatch || Math.random() < q)) w++;
+    let w = 0; while (w < 3 && (DEV.sureCatch || ITEMS[k].sure || Math.random() < q)) w++;
     for (let i = 0; i < w; i++) {
       await wait(this, 380); Sound.sfx('shake');
       await tween(this, { targets: core, angle: -28, duration: 90, yoyo: true });
@@ -494,7 +495,7 @@ class BattleScene extends Phaser.Scene {
     await this.giveExp(this.mine, base);
     const S = G.state;
     if (S.expShare && has('expshare')) {
-      const rest = S.team.filter(c => c !== this.mine && c.hp > 0 && c.lvl < 50);
+      const rest = S.team.filter(c => c !== this.mine && c.hp > 0 && c.lvl < 100);
       if (!rest.length) return;
       const half = Math.max(1, Math.floor(base / 2));
       await this.say(`The EXP Share sent ${half} EXP to each of your other Mythcodes!`, { auto: 900 });
