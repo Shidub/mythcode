@@ -78,6 +78,22 @@ class BattleScene extends Phaser.Scene {
     c.add(txt(this, 22, 50, 'HP', { size: 14, color: COL.dim }));
     this.foeHp = this.add.graphics(); c.add(this.foeHp);
     this.disp[f.uid] = f.hp; this.redrawHp('foe');
+    this.drawRoster();
+  }
+  // Netwalker battles: one pip per foe Mythcode, dimmed and crossed out once defeated
+  drawRoster() {
+    if (this.cfg.kind !== 'trainer') return;
+    if (!this.roster) this.roster = this.add.container(0, 0).setDepth(20);
+    const c = this.roster, foes = this.cfg.foes, down = foes.filter(f => f.hp <= 0).length;
+    c.removeAll(true);
+    c.add(panel(this, 10, 82, 212, 42, { accent: COL.border }));
+    c.add(txt(this, 20, 84, TRAINERS[this.cfg.trainer].name.toUpperCase(), { size: 16, color: COL.pink }));
+    foes.forEach((f, i) => {
+      const x = 204 - (foes.length - 1 - i) * 16, y = 93, out = f.hp <= 0;
+      const im = this.add.image(x, y, 'core').setScale(f === this.foe && !out ? 1.3 : 1).setAlpha(out ? 0.3 : 1); c.add(im);
+      if (out) { const g = this.add.graphics(); g.lineStyle(2, 0xff4f6b, 1); g.lineBetween(x - 5, y - 5, x + 5, y + 5); g.lineBetween(x + 5, y - 5, x - 5, y + 5); c.add(g); }
+    });
+    c.add(txt(this, 20, 102, `${foes.length - down} left · ${down} defeated`, { size: 15, color: COL.dim }));
   }
   drawMyBox() {
     const c = this.myBox, m = this.mine, s = sp(m.id); c.removeAll(true);
@@ -215,7 +231,7 @@ class BattleScene extends Phaser.Scene {
     info.add([tT, tP, tE]);
     const i = await menu(this, {
       items: m.moves.map(id => ({ label: MOVES[id].name, color: TYPE_COLOR[MOVES[id].type || 'None'] })),
-      cols: 2, colW: 146, x: 6, y: 238, w: 302, h: 76, rowH: 28, size: 18,
+      cols: 2, colW: 146, x: 6, y: 238, w: 302, h: 76, rowH: 28, size: 18, start: Math.max(0, m.moves.indexOf(m.lastMove)),
       onMove: k => {
         const mv = MOVES[m.moves[k]];
         tT.setText((mv.type || 'Neutral').toUpperCase()).setColor(TYPE_COLOR[mv.type || 'None']);
@@ -226,7 +242,9 @@ class BattleScene extends Phaser.Scene {
       },
     });
     info.destroy();
-    return i < 0 ? null : m.moves[i];
+    if (i < 0) return null;
+    m.lastMove = m.moves[i];
+    return m.moves[i];
   }
   async bagMenu() {
     const S = G.state, ids = Object.keys(ITEMS).filter(k => S.bag[k] > 0);
@@ -352,6 +370,7 @@ class BattleScene extends Phaser.Scene {
       any = true;
       if (this.aura) { this.tweens.killTweensOf(this.aura); this.tweens.add({ targets: this.aura, alpha: 0, duration: 400 }); }
       await this.faint(this.foeSpr);
+      this.drawRoster();
       await this.say(C.kind === 'wild' ? `The wild ${sp(this.foe.id).name} dissolved into data!` : `${this.label(this.foe, false)} was defeated!`);
       if (this.mine.hp > 0) await this.gainExp(this.foe);
       const next = C.foes.find(f => f.hp > 0);
