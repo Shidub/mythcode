@@ -83,6 +83,12 @@ function typeChip(scene, x, y, type) {
   const g = scene.add.graphics(); g.fillStyle(hexN(TYPE_COLOR[type || 'None']), 1); g.fillRect(0, 0, t.width + 8, 11);
   c.add([g, t]); c.w = t.width + 10; return c;
 }
+function statusTag(scene, x, y, c) {
+  if (!c.status) return null;
+  const S = STATUS[c.status], k = scene.add.container(x, y), t = txt(scene, 4, -1, S.tag, { size: 12, color: '#140f22' });
+  const g = scene.add.graphics(); g.fillStyle(hexN(S.color), 1); g.fillRect(0, 0, t.width + 8, 11); g.lineStyle(1, 0x140f22, 1); g.strokeRect(0, 0, t.width + 8, 11);
+  k.add([g, t]); k.w = t.width + 10; return k;
+}
 function chips(scene, x, y, types) { const c = scene.add.container(0, 0); let cx = x; for (const t of types) { const k = typeChip(scene, cx, y, t); c.add(k); cx += k.w; } return c; }
 
 // ---------- Dialog ----------
@@ -184,13 +190,15 @@ async function teamScreen(scene, o = {}) {
     const st = stats(m), s = sp(m.id);
     c.add(scene.add.image(38, y + 21, 'cr_' + m.id).setScale(1.2));
     c.add(txt(scene, 64, y + 2, s.name, { size: 18 }));
-    c.add(txt(scene, 170, y + 2, 'Lv' + m.lvl, { size: 18, color: COL.cyan }));
+    c.add(txt(scene, 252, y + 2, 'Lv' + m.lvl, { size: 18, color: COL.cyan, ox: 1 }));
     c.add(chips(scene, 64, y + 24, s.types));
     const hb = scene.add.graphics(); c.add(hb); bar(hb, 260, y + 12, 140, 6, m.hp / st.hp);
     c.add(txt(scene, 410, y + 4, `${m.hp}/${st.hp}`, { size: 16 }));
     if (m.hp <= 0) c.add(txt(scene, 260, y + 20, 'SIGNAL LOST', { size: 14, color: '#ff4f6b' }));
     else if (i === o.mark) c.add(txt(scene, 260, y + 20, 'SWITCHING', { size: 14, color: COL.pink }));
     else if (i === 0) c.add(txt(scene, 260, y + 20, 'LEAD', { size: 14, color: COL.pink }));
+    const tg = statusTag(scene, 300, y + 23, m); if (tg) c.add(tg);
+    if (m.held) c.add(txt(scene, 340, y + 20, '+' + ITEMS[m.held].name, { size: 14, color: '#c9c1e0' }));
     const zone = scene.add.zone(14, y, W - 28, 42).setOrigin(0).setInteractive({ useHandCursor: true }); c.add(zone);
     zone.on('pointerdown', () => { sel = i; chosen = i; });
     return { g, y };
@@ -222,12 +230,16 @@ async function summaryScreen(scene, m) {
   bar(g, 18, 264, 130, 4, nxt, 0x5ef2d6); c.add(txt(scene, 18, 270, m.lvl >= 50 ? 'MAX LEVEL' : `${expFor(m.lvl + 1) - m.exp} EXP to Lv ${m.lvl + 1}`, { size: 14, color: COL.dim }));
   c.add(txt(scene, 180, 40, 'STATS', { color: COL.pink }));
   [['ATK', st.atk], ['DEF', st.def], ['SPD', st.spd]].forEach(([k, v], i) => { c.add(txt(scene, 180, 60 + i * 18, k, { color: COL.dim })); c.add(txt(scene, 222, 60 + i * 18, String(v))); bar(g, 256, 66 + i * 18, 100, 4, Math.min(1, v / 80), 0xb7a6ff); });
+  c.add(txt(scene, 376, 40, 'HELD', { color: COL.pink }));
+  c.add(txt(scene, 376, 58, m.held ? ITEMS[m.held].name : 'Nothing', { size: 15, color: m.held ? COL.text : COL.dim }));
+  c.add(txt(scene, 376, 78, 'STATUS', { color: COL.pink }));
+  const tg = statusTag(scene, 376, 100, m); if (tg) c.add(tg); else c.add(txt(scene, 376, 96, m.hp > 0 ? 'OK' : 'Lost', { size: 15, color: COL.dim }));
   c.add(txt(scene, 180, 124, 'MOVES', { color: COL.pink }));
   m.moves.forEach((id, i) => {
     const mv = MOVES[id], y = 144 + i * 24;
     c.add(txt(scene, 180, y, mv.name, { size: 18 }));
     c.add(typeChip(scene, 316, y + 4, mv.type || 'None'));
-    c.add(txt(scene, 400, y, mv.pow ? `POW ${mv.pow}` : 'STATUS', { size: 16, color: COL.dim }));
+    c.add(txt(scene, 400, y, mv.pow ? `POW ${mv.pow}` : mv.st ? STATUS[mv.st].tag : 'STATUS', { size: 16, color: COL.dim }));
   });
   c.add(txt(scene, 180, 246, s.desc, { size: 15, color: '#c9c1e0', wrap: 284 }));
   tapToClose(scene, c);
@@ -238,20 +250,31 @@ async function summaryScreen(scene, m) {
 async function codexScreen(scene) {
   const c = screenBg(scene, 'CODEX');
   c.add(txt(scene, W - 14, 10, `Seen ${seenCount()} · Bound ${caughtCount()} / ${SPECIES.length}`, { size: 16, color: COL.pink, ox: 1 }));
-  const cols = 6, cw = 76, ch = 90, ox = 14, oy = 40;
-  const cells = SPECIES.map((s, i) => {
-    const x = ox + (i % cols) * cw, y = oy + Math.floor(i / cols) * ch, g = scene.add.graphics(); c.add(g);
-    const seen = G.state.seen[s.id], got = G.state.caught[s.id];
-    if (seen) c.add(scene.add.image(x + 36, y + 38, (got ? 'cr_' : 'crs_') + s.id).setScale(2));
-    else c.add(txt(scene, x + 36, y + 38, '?', { size: 32, color: '#3a3150', ox: 0.5, oy: 0.5 }));
-    c.add(txt(scene, x + 4, y + 2, String(s.num).padStart(2, '0'), { size: 14, color: got ? COL.cyan : COL.dim }));
-    c.add(txt(scene, x + 36, y + 72, seen ? s.name : '???', { size: 14, ox: 0.5, color: got ? COL.text : COL.dim }));
-    const z = scene.add.zone(x, y, cw - 4, ch - 4).setOrigin(0).setInteractive({ useHandCursor: true }); c.add(z);
-    z.on('pointerdown', () => { sel = i; chosen = i; });
-    return { g, x, y };
-  });
-  let sel = 0, chosen;
-  const draw = () => cells.forEach((k, i) => { k.g.clear(); k.g.fillStyle(i === sel ? 0x2c2348 : COL.panel, 1); k.g.fillRect(k.x, k.y, cw - 4, ch - 4); k.g.lineStyle(2, i === sel ? COL.border : 0x3a3150, 1); k.g.strokeRect(k.x, k.y, cw - 4, ch - 4); });
+  const cols = 6, cw = 76, ch = 90, ox = 14, oy = 40, vis = 3, rows = Math.ceil(SPECIES.length / cols);
+  const grid = scene.add.container(0, 0); c.add(grid);
+  const sb = scene.add.graphics(); c.add(sb);
+  let sel = 0, top = 0, chosen;
+  const draw = () => {
+    const r = Math.floor(sel / cols);
+    if (r < top) top = r; if (r >= top + vis) top = r - vis + 1;
+    grid.removeAll(true);
+    for (let i = top * cols; i < Math.min(SPECIES.length, (top + vis) * cols); i++) {
+      const s = SPECIES[i], x = ox + (i % cols) * cw, y = oy + (Math.floor(i / cols) - top) * ch, g = scene.add.graphics(); grid.add(g);
+      g.fillStyle(i === sel ? 0x2c2348 : COL.panel, 1); g.fillRect(x, y, cw - 4, ch - 4); g.lineStyle(2, i === sel ? COL.border : 0x3a3150, 1); g.strokeRect(x, y, cw - 4, ch - 4);
+      const seen = G.state.seen[s.id], got = G.state.caught[s.id];
+      if (seen) grid.add(scene.add.image(x + 36, y + 38, (got ? 'cr_' : 'crs_') + s.id).setScale(2));
+      else grid.add(txt(scene, x + 36, y + 38, '?', { size: 32, color: '#3a3150', ox: 0.5, oy: 0.5 }));
+      grid.add(txt(scene, x + 4, y + 2, String(s.num).padStart(2, '0'), { size: 14, color: got ? COL.cyan : COL.dim }));
+      grid.add(txt(scene, x + 36, y + 72, seen ? s.name : '???', { size: 14, ox: 0.5, color: got ? COL.text : COL.dim }));
+      const z = scene.add.zone(x, y, cw - 4, ch - 4).setOrigin(0).setInteractive({ useHandCursor: true }); grid.add(z);
+      z.on('pointerdown', () => { sel = i; chosen = i; });
+    }
+    sb.clear();
+    if (rows > vis) { sb.fillStyle(0x3a3150, 1); sb.fillRect(W - 10, oy, 4, vis * ch - 4); sb.fillStyle(COL.border, 1); sb.fillRect(W - 10, oy + (vis * ch - 4) * top / rows, 4, (vis * ch - 4) * vis / rows); }
+  };
+  // swipe/scroll wheel for touch & mouse
+  const wheel = (p, o, dx, dy) => { const n = Phaser.Math.Clamp(sel + Math.sign(dy) * cols, 0, SPECIES.length - 1); if (n !== sel) { sel = n; draw(); } };
+  scene.input.on('wheel', wheel);
   draw();
   for (;;) {
     chosen = undefined;
@@ -259,7 +282,7 @@ async function codexScreen(scene) {
       if (chosen !== undefined) return chosen;
       let m = 0;
       if (Input.take('left')) m = -1; else if (Input.take('right')) m = 1; else if (Input.take('up')) m = -cols; else if (Input.take('down')) m = cols;
-      if (m && sel + m >= 0 && sel + m < SPECIES.length) { sel += m; Sound.sfx('move'); draw(); }
+      if (m) { const n = Phaser.Math.Clamp(sel + m, 0, SPECIES.length - 1); if (n !== sel) { sel = n; Sound.sfx('move'); draw(); } }
       if (Input.take('a')) return sel;
       if (Input.take('b')) return -1;
     });
@@ -272,10 +295,78 @@ async function codexScreen(scene) {
     d.add(chips(scene, 200, 60, s.types));
     d.add(txt(scene, 200, 80, got ? 'BOUND' : 'SEEN ONLY', { color: got ? COL.cyan : COL.dim }));
     d.add(txt(scene, 200, 110, got ? s.desc : 'Bind this Mythcode to read its full entry.', { size: 18, wrap: 260, color: '#d9d2ee' }));
-    if (got && s.evo) d.add(txt(scene, 200, 220, `Evolves into ${sp(s.evo.to).name} at Lv ${s.evo.lv}.`, { size: 16, color: COL.pink }));
+    if (got && s.evo) d.add(txt(scene, 200, 220, s.evo.item ? `Evolves into ${sp(s.evo.to).name} with a ${ITEMS[s.evo.item].name}.` : `Evolves into ${sp(s.evo.to).name} at Lv ${s.evo.lv}.`, { size: 16, color: COL.pink, wrap: 260 }));
     tapToClose(scene, d);
     await until(scene, () => (Input.take('a') || Input.take('b')) ? true : undefined);
     Sound.sfx('back'); d.destroy();
   }
+  scene.input.off('wheel', wheel);
   c.destroy();
+}
+
+// ---------- Items ----------
+// Why item k can't be used on creature c right now (null if it can).
+function itemProblem(k, c) {
+  const it = ITEMS[k], n = sp(c.id).name, mx = stats(c).hp;
+  if (it.revive) return c.hp > 0 ? `${n}'s signal isn't lost. Save the Reboot for later.` : null;
+  if (c.hp <= 0) return `${n}'s signal is lost. Only a Reboot or a Restore Terminal can help.`;
+  if (it.heal) return c.hp >= mx ? `${n}'s HP is already full.` : null;
+  if (it.cure) {
+    if (!c.status) return `${n} doesn't have a status condition.`;
+    if (it.cure !== 'all' && it.cure !== c.status) return `${n} is ${STATUS[c.status].name}. ${it.name} won't help.`;
+    return null;
+  }
+  if (it.cat === 'evo') { const e = sp(c.id).evo; return e && e.item === k ? null : `It had no effect on ${n}.`; }
+  return null;
+}
+// Apply a heal/revive/cure item (already checked with itemProblem). Returns the message to show.
+function applyItem(k, c) {
+  const it = ITEMS[k], n = sp(c.id).name, mx = stats(c).hp;
+  if (it.revive) { c.hp = Math.max(1, Math.floor(mx * it.revive)); return `${n} rebooted! Its signal is back online.`; }
+  if (it.heal) { const h = Math.min(it.heal, mx - c.hp); c.hp += h; return it.heal >= 999 ? `${n}'s HP was fully restored!` : `${n} recovered ${h} HP!`; }
+  if (it.cure) { const was = STATUS[c.status].name; cure(c); return `${n} is no longer ${was}!`; }
+  return '';
+}
+// Two-step bag: choose a pocket, then an item. Returns the item key, or null.
+const BAG_MEMO = { pocket: 0, idx: {} };
+async function bagPicker(scene, o = {}) {
+  const S = G.state, pk = POCKETS.filter(p => !o.pockets || o.pockets.includes(p.id));
+  const dlg = scene.dlg, keysOf = p => Object.keys(ITEMS).filter(k => p.cats.includes(ITEMS[k].cat) && S.bag[k] > 0);
+  for (;;) {
+    const memo = o.pockets ? 'b_' : 'w_';
+    const pi = await menu(scene, { title: o.title || 'BAG', items: pk.map(p => { const n = keysOf(p).length; return { label: `${p.name.padEnd(10)}${n ? String(n).padStart(2) : ' -'}`, color: n ? COL.text : '#6b6482' }; }),
+      w: 160, x: W - 166, y: 8, start: BAG_MEMO[memo + 'p'] || 0, onMove: i => { if (dlg) dlg.show(pk[i].id === 'key' ? 'Key items: Sigils for field abilities, the EXP Share and more.' : `Pocket: ${pk[i].name}`); } });
+    if (pi < 0) return null;
+    BAG_MEMO[memo + 'p'] = pi;
+    const p = pk[pi], keys = keysOf(p);
+    if (!keys.length) { Sound.sfx('bump'); if (dlg) dlg.show(`Your ${p.name} pocket is empty.`); continue; }
+    const label = k => k === 'expshare' ? `${ITEMS[k].name.padEnd(15)}${S.expShare ? 'ON' : 'OFF'}` : ITEMS[k].cat === 'key' ? ITEMS[k].name : `${ITEMS[k].name.padEnd(15)}x${S.bag[k]}`;
+    const ii = await menu(scene, { title: p.name, items: keys.map(k => ({ label: label(k), color: ITEMS[k].cat === 'key' ? '#ffd34d' : COL.text })), w: 236, x: W - 242, y: 8, max: 8,
+      start: Math.min(BAG_MEMO.idx[p.id] || 0, keys.length - 1), onMove: i => { if (dlg) dlg.show(ITEMS[keys[i]].desc); } });
+    if (ii < 0) continue;
+    BAG_MEMO.idx[p.id] = ii;
+    return keys[ii];
+  }
+}
+
+// ---------- Evolution (used by battles and by Shards in the Bag) ----------
+async function evolveFx(scene, say, m, to) {
+  const from = sp(m.id).name;
+  const cover = scene.add.rectangle(0, 0, W, H, 0x0c0916, 1).setOrigin(0).setDepth(800);
+  const spr = scene.add.image(W / 2, 200, 'cr_' + m.id).setOrigin(0.5, 1).setScale(4).setDepth(850);
+  await say(`What? ${from} is evolving!`);
+  Sound.sfx('evolve');
+  let d = 260;
+  for (let i = 0; i < 16; i++) { spr.setTexture('cr_' + (i % 2 ? to : m.id)).setAlpha(i % 2 ? 0.6 : 1); await wait(scene, d); d = Math.max(45, d * 0.82); }
+  spr.setTexture('cr_' + to).setAlpha(1);
+  scene.cameras.main.flash(500, 255, 255, 255);
+  for (let i = 0; i < 30; i++) {
+    const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
+    const p = scene.add.image(W / 2, 140, 'px').setTint(0xffe14d).setScale(1 + Math.random() * 2).setDepth(860);
+    scene.tweens.add({ targets: p, x: W / 2 + Math.cos(a) * r, y: 140 + Math.sin(a) * r, alpha: 0, duration: 500 + Math.random() * 300, onComplete: () => p.destroy() });
+  }
+  const old = stats(m).hp; m.id = to; m.hp = Math.max(m.hp > 0 ? 1 : 0, m.hp + stats(m).hp - old);
+  G.state.seen[to] = true; G.state.caught[to] = true;
+  await say(`${from} evolved into ${sp(to).name}!`);
+  spr.destroy(); cover.destroy();
 }

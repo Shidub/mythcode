@@ -1,13 +1,28 @@
 'use strict';
 // Game state, creature math, saving.
-const SAVE_KEY = 'mythcode-save-v1';
+const SAVE_KEY = 'mythcode-save-v2'; // v2: statuses, held items, sigils (v1 saves are not carried over)
 const G = { state: null };
 
 function newState() {
   const m = MAPS.grove;
   return { map: 'grove', x: m.start.x, y: m.start.y, dir: 'down', team: [], cloud: [],
-    bag: { core: 5, supercore: 0, patch: 3, megapatch: 0 }, credits: 300,
+    bag: { core: 5, patch: 3 }, credits: 300, expShare: false,
     seen: {}, caught: {}, flags: {}, respawn: { map: 'grove', x: m.respawn.x, y: m.respawn.y }, uid: 1 };
+}
+const has = k => (G.state.bag[k] || 0) > 0;
+function addItem(k, n = 1) { const b = G.state.bag; b[k] = (b[k] || 0) + n; if (ITEMS[k].cat === 'key') b[k] = Math.min(1, b[k]); }
+// can this creature receive status st? (one status at a time, and some types are immune)
+function canInflict(c, st) { return c.hp > 0 && !c.status && !(STATUS[st].immune && sp(c.id).types.includes(STATUS[st].immune)); }
+function inflict(c, st) {
+  c.status = st;
+  c.stt = st === 'dorm' ? 2 + Math.floor(Math.random() * 3) : st === 'virus' ? 2 + Math.floor(Math.random() * 4) : 0;
+}
+function cure(c) { delete c.status; delete c.stt; }
+// the team member that lets you use a field ability, or null
+function fieldUser(ab) {
+  const f = FIELD[ab];
+  if (!has(f.sigil)) return null;
+  return G.state.team.find(c => c.hp > 0 && sp(c.id).types.some(t => f.types.includes(t))) || null;
 }
 const sp = id => SPECIES_BY_ID[id];
 const expFor = l => Math.floor(0.8 * l * l * l);
@@ -23,7 +38,7 @@ function makeCreature(id, lvl) {
   c.hp = stats(c).hp;
   return c;
 }
-function healAll() { for (const c of G.state.team) c.hp = stats(c).hp; }
+function healAll() { for (const c of G.state.team) { c.hp = stats(c).hp; cure(c); } }
 function caughtCount() { return SPECIES.filter(s => G.state.caught[s.id]).length; }
 function seenCount() { return SPECIES.filter(s => G.state.seen[s.id]).length; }
 function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.state)); return true; } catch (e) { return false; } }

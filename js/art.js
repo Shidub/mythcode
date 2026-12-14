@@ -107,8 +107,10 @@ const Art = (() => {
 
   // ---------- Creatures (32x32, facing left) ----------
   function kitsune(p, s) {
-    const fur = s ? '#8c74f0' : '#ab9cf7', belly = '#efe9ff', cab = '#3ee0c8', tip = '#f0fffd';
-    const tails = s ? [[31, 4], [31, 11], [31, 18], [28, 1], [23, 1]] : [[29, 9], [30, 17], [26, 5]];
+    const x3 = s === 2;
+    const fur = x3 ? '#6450d8' : s ? '#8c74f0' : '#ab9cf7', belly = '#efe9ff', cab = x3 ? '#ffd34d' : '#3ee0c8', tip = '#f0fffd';
+    const tails = x3 ? [[31, 2], [31, 8], [31, 14], [31, 20], [27, 0], [22, 0], [30, 26]] : s ? [[31, 4], [31, 11], [31, 18], [28, 1], [23, 1]] : [[29, 9], [30, 17], [26, 5]];
+    if (x3) p.ring(10, 10, 9, '#5ef2d6', a => a < 3.3 || a > 6.1);
     const bx = s ? 24 : 22, by = s ? 20 : 22;
     p.layer(l => tails.forEach(([x, y]) => l.line(bx, by, x, y, cab, 2)));
     tails.forEach(([x, y]) => { p.rect(x - 1, y - 1, 2, 2, tip); });
@@ -129,11 +131,14 @@ const Art = (() => {
     p.set(hx, hy - 3, '#fff1a8'); p.set(hx + 1, hy - 2, '#fff1a8'); p.set(hx + 1, hy - 4, '#fff1a8');
     p.path(s ? [[15, 20], [20, 20], [20, 23], [25, 23]] : [[16, 19], [19, 19], [19, 22], [22, 22]], cab);
     p.set(s ? 25 : 22, s ? 23 : 22, tip);
+    if (x3) { p.rect(7, 1, 1, 2, '#ffd34d'); p.rect(10, 0, 1, 2, '#ffd34d'); p.rect(13, 1, 1, 2, '#ffd34d'); p.rect(6, 3, 9, 1, '#ffd34d'); p.set(10, 3, '#ff5fa2'); }
     p.outline();
   }
 
   function phoenix(p, s) {
-    const body = s ? '#ff7a2e' : '#ff9a3c', chr = '#c9d3dc', fl = '#ffd34d', fl2 = '#ff5a3c';
+    const x3 = s === 2;
+    const body = x3 ? '#ff5a1f' : s ? '#ff7a2e' : '#ff9a3c', chr = x3 ? '#ffd890' : '#c9d3dc', fl = '#ffd34d', fl2 = x3 ? '#ff3a6a' : '#ff5a3c';
+    if (x3) { p.ring(12, 10, 11, '#fff4b0'); p.ring(12, 10, 10, '#ffb03a', a => a > 0.6 && a < 2.6); }
     if (s) {
       p.ring(12, 10, 9, '#ffe27a', a => a > 0.6 && a < 2.6);
       p.layer(l => l.poly([[15, 17], [29, 0], [31, 7], [27, 9], [31, 13], [23, 20]], chr));
@@ -150,6 +155,7 @@ const Art = (() => {
     p.line(16, 22, 23, 19, dk(chr, 0.35)); p.line(17, 19, 22, 17, lt(chr, 0.4));
     eye(p, 8, 10);
     p.ell(12, 23, 1, 1, fl);
+    if (x3) { p.layer(l => l.poly([[4, 25], [12, 31], [1, 31]], fl2)); p.rect(15, 18, 2, 2, '#5ef2d6'); p.set(15, 18, '#ffffff'); }
     p.outline();
   }
 
@@ -164,6 +170,18 @@ const Art = (() => {
       eye(p, 11, 20); eye(p, 18, 20);
       p.rect(14, 24, 3, 1, INK);
       p.set(9, 23, '#ff9fc8'); p.set(22, 23, '#ff9fc8');
+    } else if (s === 2) {
+      const lf = '#3a9a52', cab = '#5ef2d6';
+      p.layer(l => { l.line(9, 26, 1, 31, root, 2); l.line(16, 27, 16, 31, root, 2); l.line(23, 26, 31, 31, root, 2); l.line(12, 27, 7, 31, root, 2); l.line(20, 27, 25, 31, root, 2); });
+      p.path([[1, 31], [5, 29], [9, 26]], cab); p.path([[31, 31], [27, 29], [23, 26]], cab);
+      p.layer(l => { l.rect(10, 12, 12, 16, bark); l.poly([[10, 15], [2, 9], [3, 7], [11, 12]], bark); l.poly([[21, 14], [30, 8], [30, 11], [22, 17]], bark); });
+      p.layer(l => { l.ell(16, 7, 14, 7, lf); l.ell(4, 9, 4, 3, lf); l.ell(28, 9, 4, 3, lf); });
+      // transmission pylon crown
+      p.line(16, 0, 12, 6, '#e8f4ff'); p.line(16, 0, 20, 6, '#e8f4ff'); p.line(12, 3, 20, 3, '#e8f4ff'); p.line(13, 5, 19, 5, '#5ef2d6'); p.set(16, 0, '#ff5f6b');
+      [[5, 5], [10, 3], [22, 3], [27, 5], [8, 9], [14, 8], [19, 8], [24, 9], [2, 9], [30, 9]].forEach(([x, y]) => p.set(x, y, led));
+      p.rect(12, 17, 3, 2, cab); p.rect(17, 17, 3, 2, cab); p.set(12, 17, '#fff'); p.set(17, 17, '#fff');
+      p.rect(13, 21, 6, 2, dk(bark, 0.5)); p.rect(14, 21, 1, 1, led); p.rect(17, 21, 1, 1, led);
+      p.path([[11, 24], [14, 25], [18, 24], [21, 25]], cab);
     } else {
       p.layer(l => { l.line(9, 26, 3, 31, root, 2); l.line(16, 27, 16, 31, root, 2); l.line(22, 26, 29, 31, root, 2); });
       p.layer(l => { l.rect(11, 13, 10, 15, bark); l.poly([[11, 16], [4, 11], [5, 9], [12, 13]], bark); l.poly([[20, 15], [28, 10], [28, 13], [21, 18]], bark); });
@@ -196,7 +214,8 @@ const Art = (() => {
     p.rect(26, 12, 3, 1, '#5ef2d6'); p.rect(2, 21, 2, 1, '#ff4f8b'); p.rect(27, 26, 2, 1, '#5ef2d6');
   }
 
-  function wisp(p) {
+  function wisp(p, s) {
+    if (s) return voltwraith(p);
     const flame = '#6fb7ff', core = '#fff4b0', wire = '#9aa6b8';
     p.layer(l => l.path([[16, 20], [19, 24], [14, 27], [17, 30], [22, 29]], wire, 2));
     p.rect(22, 28, 3, 2, '#c9d3dc'); p.set(25, 28, '#ffe14d'); p.set(25, 29, '#ffe14d');
@@ -208,7 +227,19 @@ const Art = (() => {
     [[5, 7], [27, 5], [28, 18], [4, 20]].forEach(([x, y]) => { p.set(x, y, core); p.set(x - 1, y, flame); p.set(x + 1, y, flame); p.set(x, y - 1, flame); p.set(x, y + 1, flame); });
   }
 
-  function golem(p) {
+  function voltwraith(p) {
+    const flame = '#8c6cff', flame2 = '#6fb7ff', core = '#fff4b0', bolt = '#ffe14d';
+    p.layer(l => { l.poly([[9, 20], [16, 31], [23, 20]], flame2); });
+    p.layer(l => { l.ell(16, 14, 10, 8, flame); l.poly([[5, 14], [7, 0], [12, 7], [16, 0], [20, 7], [25, 0], [27, 14]], flame); });
+    p.layer(l => { l.ell(16, 15, 6, 5, core); l.poly([[11, 14], [13, 5], [16, 10], [19, 5], [21, 14]], core); }, { edge: false });
+    p.rect(11, 13, 3, 3, '#2a1a6a'); p.rect(18, 13, 3, 3, '#2a1a6a'); p.set(11, 13, '#ffffff'); p.set(18, 13, '#ffffff');
+    p.path([[14, 18], [16, 19], [18, 18]], '#2a1a6a');
+    p.outline();
+    p.path([[2, 6], [5, 10], [3, 11], [6, 16]], bolt); p.path([[30, 8], [27, 12], [29, 13], [26, 19]], bolt);
+    p.path([[4, 24], [7, 26], [5, 27], [8, 30]], bolt); p.path([[28, 23], [25, 26], [27, 27], [24, 30]], bolt);
+  }
+  function golem(p, s) {
+    if (s) return colossus(p);
     const rack = '#8f9aa6', moss = '#5fae4e', led = '#7dff8a';
     p.layer(l => { l.rect(9, 25, 5, 6, rack); l.rect(18, 25, 5, 6, rack); });
     p.layer(l => { l.rect(2, 12, 5, 13, rack); l.rect(25, 12, 5, 13, rack); });
@@ -221,6 +252,19 @@ const Art = (() => {
     p.outline();
   }
 
+  function colossus(p) {
+    const rack = '#a7b2bf', moss = '#4f9e48', led = '#7dff8a', trunk = '#6b4a3a';
+    p.layer(l => { l.rect(7, 25, 7, 7, rack); l.rect(18, 25, 7, 7, rack); });
+    p.layer(l => { l.rect(0, 13, 6, 14, rack); l.rect(26, 13, 6, 14, rack); l.rect(0, 26, 6, 3, dk(rack, 0.3)); l.rect(26, 26, 6, 3, dk(rack, 0.3)); });
+    p.layer(l => { l.rect(5, 10, 22, 18, rack); l.rect(3, 10, 26, 5, rack); });
+    for (let x = 7; x < 26; x += 3) p.rect(x, 11, 1, 3, dk(rack, 0.35));
+    p.rect(9, 16, 14, 3, '#232a36'); p.rect(11, 17, 3, 1, '#5ef2d6'); p.rect(18, 17, 3, 1, '#5ef2d6');
+    [21, 24].forEach(y => { p.rect(8, y, 16, 2, '#3a4250'); p.set(9, y, led); p.set(11, y, '#ffd34d'); p.set(22, y + 1, '#ff5f6b'); });
+    p.layer(l => l.rect(14, 4, 4, 7, trunk));
+    p.layer(l => { l.ell(16, 4, 9, 4, moss); l.ell(3, 12, 3, 2, moss); l.ell(29, 12, 3, 2, moss); });
+    p.set(12, 2, '#ff8fc8'); p.set(20, 3, '#fff0a0'); p.set(16, 1, '#ff8fc8'); p.set(9, 5, led); p.set(23, 5, led);
+    p.outline();
+  }
   function wyrm(p, s) {
     const body = s ? '#24b39a' : '#2fc7ad', fin = '#5b8fe0', code = '#c8fff4';
     const pt = t => [28 - t * 19, 27 - t * 14 + Math.sin(t * Math.PI * 2.2) * 3.5];
@@ -336,11 +380,12 @@ const Art = (() => {
   }
 
   const CREATURES = {
-    kitsunode: p => kitsune(p, 0), kyubyte: p => kitsune(p, 1),
-    phoenixel: p => phoenix(p, 0), helioframe: p => phoenix(p, 1),
-    dryadio: p => dryad(p, 0), yggdrasync: p => dryad(p, 1),
+    kitsunode: p => kitsune(p, 0), kyubyte: p => kitsune(p, 1), kitsunexus: p => kitsune(p, 2),
+    phoenixel: p => phoenix(p, 0), helioframe: p => phoenix(p, 1), heliarch: p => phoenix(p, 2),
+    dryadio: p => dryad(p, 0), yggdrasync: p => dryad(p, 1), eldergrid: p => dryad(p, 2),
+    voltwraith: p => wisp(p, 1), colossync: p => golem(p, 1),
     glitchimp: p => imp(p, 0), gremlinux: p => imp(p, 1),
-    wispwire: wisp, golemframe: golem,
+    wispwire: p => wisp(p, 0), golemframe: p => golem(p, 0),
     wyrmware: p => wyrm(p, 0), dracodex: p => wyrm(p, 1),
     lumoth: p => moth(p, 0), lunarray: p => moth(p, 1),
     mandrabyte: mandrake, krakenet: kraken, cerberwall: cerberus, ouroboot: ouroboros,
@@ -380,6 +425,15 @@ const Art = (() => {
     p.rect(4, 2, 8, 6, screen);
     icon(p);
     p.set(5, 9, '#ffe14d'); p.set(7, 9, '#5ef2d6'); p.rect(9, 9, 2, 1, '#8a90a8');
+    p.outline();
+    return p;
+  }
+  function cache() {
+    const p = new PX(16, 16);
+    p.layer(l => { l.poly([[8, 2], [14, 5], [14, 12], [8, 15], [2, 12], [2, 5]], '#3a3f6a'); });
+    p.poly([[8, 2], [14, 5], [8, 8], [2, 5]], '#5ef2d6');
+    p.rect(3, 7, 4, 5, '#2a2f52'); p.rect(9, 7, 4, 5, '#24284a');
+    p.set(5, 9, '#ffd34d'); p.set(11, 9, '#ff5fa2'); p.set(8, 4, '#ffffff');
     p.outline();
     return p;
   }
@@ -445,6 +499,27 @@ const Art = (() => {
       if (rnd(x, y, 1) < 0.5) { const bx = Math.floor(rnd(x, y, 2) * 12), by = Math.floor(rnd(x, y, 4) * 12); p.rect(bx, by, 1, 3, T.bits); p.rect(bx + 2, by, 2, 3, T.bits); p.set(bx + 2, by + 1, T.water); }
       return p;
     }
+    if (ch === '^') {
+      const p = new PX(16, 16); p.rect(0, 0, 16, 16, '#07060f');
+      for (let i = 0; i < 3; i++) { const yy = Math.floor(rnd(x, y, i) * 14) + 1, xx = Math.floor(rnd(x, y, i + 5) * 10); p.rect(xx, yy, 5, 1, '#2a2350'); p.set(xx + 5, yy - 1, '#2a2350'); }
+      if (rnd(x, y, 9) < 0.4) p.set(Math.floor(rnd(x, y, 10) * 16), Math.floor(rnd(x, y, 11) * 16), '#b7a6ff');
+      return p;
+    }
+    if (ch === 'w') {
+      const p = new PX(16, 16); p.rect(0, 0, 16, 16, '#0d2a4a');
+      for (let j = 1; j < 16; j += 4) { const o = Math.floor(rnd(x, y, j) * 9); p.rect(o, j, 6, 1, '#16416e'); }
+      for (let i = 0; i < 3; i++) { const bx = Math.floor(rnd(x, y, i + 20) * 13), by = Math.floor(rnd(x, y, i + 30) * 12) + 2, one = rnd(x, y, i + 40) < 0.5;
+        if (one) p.rect(bx + 1, by, 1, 3, '#3ee0c8'); else { p.rect(bx, by, 3, 3, '#3ee0c8'); p.set(bx + 1, by + 1, '#0d2a4a'); } }
+      return p;
+    }
+    if (ch === '%') {
+      const p = groundTile(T, theme, x, y);
+      p.layer(l => { l.rect(1, 1, 14, 15, '#2b2440'); });
+      p.rect(2, 2, 12, 12, '#1a1430');
+      p.path([[4, 4], [11, 4], [11, 11], [4, 11], [4, 6], [9, 6], [9, 9], [6, 9]], '#ff5fa2');
+      p.set(7, 7, '#ffffff'); p.rect(2, 14, 12, 1, '#5ef2d6');
+      return p;
+    }
     if (ch === ';') {
       const p = new PX(16, 16); p.rect(0, 0, 16, 16, T.tall);
       for (let i = 0; i < 9; i++) { const bx = Math.floor(rnd(x, y, i) * 15), by = Math.floor(rnd(x, y, i + 30) * 12) + 3; p.rect(bx, by - 3, 1, 3, T.tall2); p.set(bx + 1, by - 2, lt(T.tall, 0.25)); }
@@ -489,6 +564,8 @@ const Art = (() => {
     add('heal', terminal('#5ef2d6', p => { p.rect(7, 3, 2, 4, '#ff5fa2'); p.rect(6, 4, 4, 2, '#ff5fa2'); }).canvas());
     add('cloud', terminal('#b7a6ff', p => { p.rect(6, 4, 5, 2, '#ffffff'); p.rect(7, 3, 2, 1, '#ffffff'); p.rect(5, 5, 7, 1, '#ffffff'); }).canvas());
     add('core', core().canvas());
+    add('cache', cache().canvas());
+    for (const th of Object.keys(THEMES)) add('ground_' + th, groundTile(THEMES[th], th, 3, 7).canvas());
     const px = new PX(2, 2); px.rect(0, 0, 2, 2, '#ffffff'); add('px', px.canvas());
     for (const id of Object.keys(MAPS)) add('map_' + id, mapCanvas(id));
   }

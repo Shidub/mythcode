@@ -30,7 +30,7 @@ async function devMenu(w) {
   let start = 0;
   for (;;) {
     dlg.show(`DEV · ${S.credits} credits · team ${S.team.length} · cloud ${S.cloud.length} · Codex ${caughtCount()}/${SPECIES.length}`);
-    const items = ['Edit creature', 'Add creature', 'Heal whole team', 'Credits +1000', 'Items +10 each', 'Teleport', 'Start battle',
+    const items = ['Edit creature', 'Add creature', 'Heal whole team', 'Credits +1000', 'Items +10 each', 'Key items: give all', 'Teleport', 'Start battle',
       'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Close'];
     const i = await menu(ui, { title: 'DEV MENU', items, w: 210, x: 8, y: 8, max: 9, start, depth: 1250 });
     if (i < 0 || i === items.length - 1) break;
@@ -45,15 +45,16 @@ async function devMenu(w) {
     }
     if (i === 2) { healAll(); Sound.sfx('heal'); }
     if (i === 3) { S.credits += 1000; Sound.sfx('buy'); }
-    if (i === 4) { for (const k in ITEMS) S.bag[k] = (S.bag[k] || 0) + 10; Sound.sfx('buy'); }
-    if (i === 5) { if (await devTeleport(w)) break; }
-    if (i === 6) { if (await devBattle(w)) break; }
-    if (i === 7) { SPECIES.forEach(s => { S.seen[s.id] = S.caught[s.id] = true; }); Sound.sfx('save'); }
-    if (i === 8) { S.seen = {}; S.caught = {}; S.team.forEach(c => { S.seen[c.id] = S.caught[c.id] = true; }); Sound.sfx('back'); }
-    if (i === 9) await devFlags(w);
-    if (i === 10) DEV.enc = { off: 'normal', normal: 'always', always: 'off' }[DEV.enc];
-    if (i === 11) DEV.sureCatch = !DEV.sureCatch;
-    if (i === 12) DEV.ohko = !DEV.ohko;
+    if (i === 4) { for (const k in ITEMS) if (ITEMS[k].cat !== 'key') addItem(k, 10); Sound.sfx('buy'); }
+    if (i === 5) { for (const k in ITEMS) if (ITEMS[k].cat === 'key') addItem(k); S.expShare = true; Sound.sfx('save'); dlg.show('Gave the EXP Share (ON) and all three Sigils.'); await wait(ui, 900); }
+    if (i === 6) { if (await devTeleport(w)) break; }
+    if (i === 7) { if (await devBattle(w)) break; }
+    if (i === 8) { SPECIES.forEach(s => { S.seen[s.id] = S.caught[s.id] = true; }); Sound.sfx('save'); }
+    if (i === 9) { S.seen = {}; S.caught = {}; S.team.forEach(c => { S.seen[c.id] = S.caught[c.id] = true; }); Sound.sfx('back'); }
+    if (i === 10) await devFlags(w);
+    if (i === 11) DEV.enc = { off: 'normal', normal: 'always', always: 'off' }[DEV.enc];
+    if (i === 12) DEV.sureCatch = !DEV.sureCatch;
+    if (i === 13) DEV.ohko = !DEV.ohko;
   }
   dlg.hide();
 }
@@ -67,9 +68,9 @@ async function devEditCreature(w) {
   let start = 0;
   for (;;) {
     const st = stats(c), evo = sp(c.id).evo;
-    dlg.show(`${sp(c.id).name} Lv${c.lvl} · HP ${c.hp}/${st.hp} · ATK ${st.atk} DEF ${st.def} SPD ${st.spd} · ${c.moves.map(m => MOVES[m].name).join(', ')}`);
+    dlg.show(`${sp(c.id).name} Lv${c.lvl} · HP ${c.hp}/${st.hp} · ATK ${st.atk} DEF ${st.def} SPD ${st.spd} · ${c.status ? STATUS[c.status].name + ' · ' : ''}${c.held ? 'holds ' + ITEMS[c.held].name + ' · ' : ''}${c.moves.map(m => MOVES[m].name).join(', ')}`);
     const items = ['Level +1', 'Level +5', 'Level -1', 'Set level...', { label: evo ? `Evolve now (${sp(evo.to).name})` : 'Evolve now', disabled: !evo },
-      'Change species...', 'Edit moves...', 'Default moves', 'Full heal', 'Set HP to 1', 'Faint (0 HP)', 'Summary', { label: 'Release', disabled: S.team.length < 2 }, 'Back'];
+      'Change species...', 'Edit moves...', 'Default moves', 'Full heal', 'Set HP to 1', 'Faint (0 HP)', 'Set status...', 'Held item...', 'Summary', { label: 'Release', disabled: S.team.length < 2 }, 'Back'];
     const i = await menu(ui, { title: `EDIT ${sp(c.id).name.toUpperCase()}`, items, w: 230, x: 8, y: 8, max: 9, start, depth: 1260 });
     if (i < 0 || i === items.length - 1) return;
     start = i;
@@ -81,12 +82,21 @@ async function devEditCreature(w) {
     if (i === 5) { const id = await devPickSpecies(ui, 'Turn into...'); if (id) devSetSpecies(c, id); }
     if (i === 6) await devEditMoves(w, c);
     if (i === 7) c.moves = makeCreature(c.id, c.lvl).moves;
-    if (i === 8) { c.hp = st.hp; Sound.sfx('heal'); }
+    if (i === 8) { c.hp = st.hp; cure(c); Sound.sfx('heal'); }
     if (i === 9) c.hp = 1;
-    if (i === 10) c.hp = 0;
-    if (i === 11) await summaryScreen(ui, c);
-    if (i === 12) { S.team.splice(S.team.indexOf(c), 1); dlg.show(`Released ${sp(c.id).name}.`); await wait(ui, 700); return; }
+    if (i === 10) { c.hp = 0; cure(c); }
+    if (i === 11) {
+      const ks = Object.keys(STATUS), j = await menu(ui, { title: 'Status', items: [...ks.map(k => ({ label: STATUS[k].name, color: STATUS[k].color })), 'None (cure)'], w: 160, x: 244, y: 8, depth: 1300 });
+      if (j >= 0) { cure(c); if (j < ks.length && c.hp > 0) inflict(c, ks[j]); Sound.sfx('select'); }
+    }
+    if (i === 12) {
+      const ks = Object.keys(ITEMS).filter(k => ITEMS[k].cat === 'held'), j = await menu(ui, { title: 'Held item', items: [...ks.map(k => ITEMS[k].name), 'None'], w: 190, x: 244, y: 8, max: 9, depth: 1300 });
+      if (j >= 0) { if (j < ks.length) c.held = ks[j]; else delete c.held; Sound.sfx('select'); }
+    }
+    if (i === 13) await summaryScreen(ui, c);
+    if (i === 14) { S.team.splice(S.team.indexOf(c), 1); dlg.show(`Released ${sp(c.id).name}.`); await wait(ui, 700); return; }
     if ([0, 1, 2, 3].includes(i)) Sound.sfx('levelup');
+    if (i === 4) S.seen[c.id] = S.caught[c.id] = true;
   }
 }
 
@@ -120,8 +130,11 @@ async function devTeleport(w) {
     ['Server Shrine: entrance', 'shrine', 15, 26],
     ['Server Shrine: Sol gate', 'shrine', 16, 8],
     ['Server Shrine: Guardian altar', 'shrine', 15, 3],
+    ['Marsh: data-sea shore (Surf)', 'marsh', 9, 5],
+    ['Shrine: chasm edge (Glide)', 'shrine', 24, 7],
+    ['Shrine: sealed gate (Decrypt)', 'shrine', 5, 26],
   ];
-  const i = await menu(w.ui, { title: 'Teleport', items: dests.map(d => d[0]), w: 250, x: 220, y: 8, depth: 1300 });
+  const i = await menu(w.ui, { title: 'Teleport', items: dests.map(d => d[0]), w: 250, x: 220, y: 8, max: 9, depth: 1300 });
   if (i < 0) return false;
   const [, m, x, y] = dests[i];
   Sound.sfx('warp'); w.enter(m, x, y, 'up'); saveGame();

@@ -45,7 +45,10 @@ class WorldScene extends Phaser.Scene {
     this.M = M; S.map = id; S.x = x; S.y = y; if (dir) S.dir = dir;
     this.mw = M.rows[0].length; this.mh = M.rows.length;
     this.objs.push(this.add.image(0, 0, 'map_' + id).setOrigin(0).setDepth(-10));
-    M.rows.forEach((row, ty) => [...row].forEach((ch, tx) => { if (M.objs[ch]) this.spawn(M.objs[ch], tx, ty); }));
+    M.rows.forEach((row, ty) => [...row].forEach((ch, tx) => {
+      if (M.objs[ch]) this.spawn(M.objs[ch], tx, ty);
+      if (ch === '%' && S.flags[this.sealKey(tx, ty)]) this.objs.push(this.add.image(tx * 16, ty * 16, 'ground_' + M.theme).setOrigin(0).setDepth(-9));
+    }));
     this.player = this.add.image(0, 0, 'p_player_down_0').setOrigin(0.5, 1);
     this.objs.push(this.player);
     this.placePlayer();
@@ -58,7 +61,11 @@ class WorldScene extends Phaser.Scene {
     const S = G.state; let x = tx, y = ty, spr;
     if (def.kind === 'trainer' && S.flags[def.id]) { x = def.after.x; y = def.after.y; }
     if (def.kind === 'guardian' && S.caught.ouroboot) return;
-    if (def.kind === 'heal' || def.kind === 'cloud') spr = this.add.image(x * 16 + 8, y * 16 + 16, def.kind).setOrigin(0.5, 1);
+    if (def.kind === 'cache' && S.flags[def.id]) return;
+    if (def.kind === 'cache') {
+      spr = this.add.image(x * 16 + 8, y * 16 + 16, 'cache').setOrigin(0.5, 1);
+      this.tweens.add({ targets: spr, y: '-=2', yoyo: true, repeat: -1, duration: 700, ease: 'Sine.inOut' });
+    } else if (def.kind === 'heal' || def.kind === 'cloud') spr = this.add.image(x * 16 + 8, y * 16 + 16, def.kind).setOrigin(0.5, 1);
     else if (def.kind === 'guardian') {
       const glow = this.add.ellipse(x * 16 + 8, y * 16, 44, 44, 0xff5fa2, 0.2); this.objs.push(glow);
       this.tweens.add({ targets: glow, scale: 1.3, alpha: 0.05, yoyo: true, repeat: -1, duration: 900 });
@@ -76,7 +83,16 @@ class WorldScene extends Phaser.Scene {
   }
   npcAt(x, y) { return this.npcs.find(n => (n.x === x && n.y === y) || (n.def.kind === 'guardian' && n.y === y && Math.abs(n.x - x) <= 1)); }
   tileAt(x, y) { return (x < 0 || y < 0 || x >= this.mw || y >= this.mh) ? '#' : this.M.rows[y][x]; }
-  solid(x, y) { const c = this.tileAt(x, y); return c === '#' || c === '~' || !!this.npcAt(x, y); }
+  solid(x, y) {
+    const c = this.tileAt(x, y);
+    if (c === '#' || c === '~' || this.npcAt(x, y)) return true;
+    const ab = this.fieldAt(x, y);
+    if (ab === 'decrypt') return !G.state.flags[this.sealKey(x, y)];
+    if (ab) return !fieldUser(ab);
+    return false;
+  }
+  fieldAt(x, y) { const c = this.tileAt(x, y); return Object.keys(FIELD).find(k => FIELD[k].tile === c) || null; }
+  sealKey(x, y) { return `seal_${G.state.map}_${x}_${y}`; }
 
   async lock(fn) {
     this.busy = true;
@@ -92,6 +108,8 @@ class WorldScene extends Phaser.Scene {
     if (Input.take('a')) {
       const [dx, dy] = DIRS[S.dir], n = this.npcAt(S.x + dx, S.y + dy);
       if (n) { this.lock(() => this.interact(n)); return; }
+      const ab = this.fieldAt(S.x + dx, S.y + dy);
+      if (ab && this.solid(S.x + dx, S.y + dy)) { this.lock(() => this.fieldTile(ab, S.x + dx, S.y + dy)); return; }
     }
     Input.take('b');
     const d = Input.dir();
@@ -100,6 +118,8 @@ class WorldScene extends Phaser.Scene {
     const [dx, dy] = DIRS[d], nx = S.x + dx, ny = S.y + dy;
     this.player.setTexture(`p_player_${d}_0`);
     if (this.solid(nx, ny)) { if (time > this.bumpAt) { Sound.sfx('bump'); this.bumpAt = time + 350; } return; }
+    const ab = this.fieldAt(nx, ny);
+    if (ab && ab !== 'decrypt' && this.fieldAt(S.x, S.y) !== ab) { const u = fieldUser(ab); Sound.sfx('warp'); this.ui.banner(`${sp(u.id).name} used ${FIELD[ab].name}!`, 900); }
     this.moving = true;
     this.player.setTexture(`p_player_${d}_1`);
     this.tweens.add({ targets: this.player, x: nx * 16 + 8, y: ny * 16 + 16, duration: 150,
@@ -148,6 +168,30 @@ class WorldScene extends Phaser.Scene {
     else if (k === 'talk') { this.faceNpc(n); await this.talk(n.def.lines); }
     else if (k === 'trainer') await this.trainer(n);
     else if (k === 'guardian') await this.guardian(n);
+    else if (k === 'cache') await this.openCache(n);
+  }
+
+  // ---------- field abilities & caches ----------
+  async fieldTile(ab, x, y) {
+    const f = FIELD[ab], u = fieldUser(ab);
+    if (!u) { await this.talk([f.locked]); return; }
+    if (ab !== 'decrypt') return;
+    await this.dlg.say('A sealed gate pulses with ancient encryption.');
+    if (!await this.ask(`Have ${sp(u.id).name} use Decrypt?`)) return;
+    Sound.sfx('evolve'); this.cameras.main.flash(400, 94, 242, 214);
+    G.state.flags[this.sealKey(x, y)] = true;
+    const im = this.add.image(x * 16, y * 16, 'ground_' + this.M.theme).setOrigin(0).setDepth(-9).setAlpha(0); this.objs.push(im);
+    await tween(this, { targets: im, alpha: 1, duration: 500 });
+    saveGame();
+    await this.talk([`${sp(u.id).name} cracked the encryption! The seal dissolved.`]);
+  }
+  async openCache(n) {
+    const S = G.state, d = n.def, it = ITEMS[d.item];
+    S.flags[d.id] = true; addItem(d.item, d.n || 1);
+    Sound.sfx('caught');
+    n.spr.destroy(); this.npcs.splice(this.npcs.indexOf(n), 1);
+    await this.talk([`You opened a data cache... and found ${(d.n || 1) > 1 ? d.n + ' x ' : 'a '}${it.name}!`, `${it.name} was added to your Bag (${POCKETS.find(p => p.cats.includes(it.cat)).name} pocket).`]);
+    saveGame();
   }
 
   // ---------- battles ----------
@@ -204,6 +248,7 @@ class WorldScene extends Phaser.Scene {
       S.flags[id] = true; n.x = n.def.after.x; n.y = n.def.after.y;
       await tween(this, { targets: n.spr, x: n.x * 16 + 8, y: n.y * 16 + 16, duration: 400 });
       n.spr.setDepth(n.y * 16 + 16); n.spr.setTexture(`p_${n.def.look}_down_0`);
+      if (tr.gift) { addItem(tr.gift[0], tr.gift[1]); Sound.sfx('caught'); await this.talk([tr.giftLine, `You received a ${ITEMS[tr.gift[0]].name}!`]); }
       saveGame();
       await this.checkCodex();
     } else if (res === 'lose') await this.whiteout();
@@ -253,22 +298,25 @@ class WorldScene extends Phaser.Scene {
         'ACROSS THE DIVIDE: Sun burns Virus. Moon confuses Code. Storm strikes Chrome. Bloom absorbs Pulse.',
         'And: Code predicts Storm. Virus blights Bloom. Chrome reflects Sun. Pulse drowns out the Moon.',
         'Moves that match their user\'s own types hit harder too. When you pick a move, the panel shows how well it will land.',
+        'Watch out for status conditions. OVERHEATED burns HP each turn and weakens ATK. DORMANT sleeps for a few turns.',
+        'JAMMED may freeze up and moves slower. CORRUPTED may ignore your orders for a few turns. Cures are sold in shops, and Restore Terminals fix everything.',
       ]);
     } else await this.talk(['VESNA: Then head east through the Glitch Marsh to the Server Shrine. Restore Terminals will heal your team along the way.']);
   }
   async shop(n) {
     this.faceNpc(n);
-    const S = G.state, keys = Object.keys(ITEMS);
+    const S = G.state, keys = STOCK[n.def.stock || 'basic'];
     await this.dlg.say('MERCHANT: Cores, Patches, the finest firmware. What do you need?', { noWait: true });
     let start = 0;
     for (;;) {
-      const i = await menu(this.ui, { title: `Credits: ${S.credits}`, items: keys.map(k => `${ITEMS[k].name.padEnd(11)}${String(ITEMS[k].price).padStart(4)}`), w: 210, x: W - 216, y: 8, start,
+      const i = await menu(this.ui, { title: `Credits: ${S.credits}`, items: keys.map(k => `${ITEMS[k].name.padEnd(15)}${String(ITEMS[k].price).padStart(5)}`), w: 236, x: W - 242, y: 8, start, max: 9,
         onMove: k => this.dlg.show(`${ITEMS[keys[k]].desc} You have ${S.bag[keys[k]] || 0}.`) });
       if (i < 0) break;
       start = i;
       const k = keys[i], it = ITEMS[k];
       if (S.credits < it.price) { Sound.sfx('bump'); this.dlg.show("MERCHANT: You're short on credits, friend."); await wait(this.ui, 900); continue; }
-      S.credits -= it.price; S.bag[k] = (S.bag[k] || 0) + 1; Sound.sfx('buy');
+      S.credits -= it.price; addItem(k); Sound.sfx('buy');
+      this.dlg.show(`Bought a ${it.name}. You have ${S.bag[k]}.`);
     }
     await this.dlg.say('MERCHANT: Safe travels, Netwalker.');
   }
@@ -323,36 +371,66 @@ class WorldScene extends Phaser.Scene {
       if (r.i < 0) { r.close(); return; }
       sel = r.i;
       const c = S.team[r.i];
-      const a = await menu(this.ui, { items: ['SUMMARY', { label: 'SWITCH', disabled: S.team.length < 2 }, 'BACK'], w: 140, x: W - 150, y: Math.min(220, 40 + r.i * 46), depth: 1250 });
+      const a = await menu(this.ui, { items: ['SUMMARY', { label: 'SWITCH', disabled: S.team.length < 2 }, 'ITEM', 'BACK'], w: 140, x: W - 150, y: Math.min(200, 40 + r.i * 46), depth: 1250 });
       r.close();
       if (a === 0) await summaryScreen(this.ui, c);
+      if (a === 2) await this.heldMenu(c);
       if (a === 1) {
         const j = await teamScreen(this.ui, { start: r.i, mark: r.i, title: `Switch ${sp(c.id).name} with?`, hint: 'Z swap · X cancel' });
         if (j >= 0 && j !== r.i) { S.team[r.i] = S.team[j]; S.team[j] = c; sel = j; }
       }
     }
   }
+  async heldMenu(c) {
+    const S = G.state, n = sp(c.id).name;
+    const items = c.held ? ['GIVE', 'TAKE', 'BACK'] : ['GIVE', 'BACK'];
+    this.dlg.show(c.held ? `${n} is holding a ${ITEMS[c.held].name}.` : `${n} isn't holding anything.`);
+    const i = await menu(this.ui, { items, w: 110, x: W - 116, y: 8, depth: 1250 });
+    if (i === 0) { const k = await bagPicker(this.ui, { pockets: ['held'], title: 'Give' }); if (k) await this.giveHeld(c, k); }
+    if (i === 1 && c.held) { const k = c.held; delete c.held; addItem(k); Sound.sfx('select'); await this.dlg.say(`Took the ${ITEMS[k].name} from ${n}.`); }
+    this.dlg.hide();
+  }
+  async giveHeld(c, k) {
+    const S = G.state, n = sp(c.id).name, old = c.held;
+    if (old === k) { await this.dlg.say(`${n} is already holding a ${ITEMS[k].name}.`); return; }
+    S.bag[k]--; c.held = k; if (old) addItem(old);
+    Sound.sfx('select');
+    await this.dlg.say(old ? `${n} swapped its ${ITEMS[old].name} for the ${ITEMS[k].name}.` : `${n} is now holding the ${ITEMS[k].name}.`);
+  }
   async bagMenu() {
-    const S = G.state, ids = Object.keys(ITEMS);
-    let start = 0;
+    const S = G.state;
     for (;;) {
-      const i = await menu(this.ui, { title: 'BAG', items: ids.map(k => `${ITEMS[k].name.padEnd(11)}x${S.bag[k] || 0}`), w: 200, x: W - 206, y: 8, start, onMove: k => this.dlg.show(ITEMS[ids[k]].desc) });
-      if (i < 0) break;
-      start = i;
-      const k = ids[i];
-      if (!S.bag[k]) { Sound.sfx('bump'); continue; }
-      if (ITEMS[k].catch) { this.dlg.show('Cores are thrown in battle, at wild Mythcodes.'); await wait(this.ui, 900); continue; }
-      const t = await teamScreen(this.ui, { title: `Use ${ITEMS[k].name} on which Mythcode?` });
+      const k = await bagPicker(this.ui);
+      if (!k) break;
+      const it = ITEMS[k];
+      if (it.cat === 'core') { await this.dlg.say('Cores are thrown in battle, at weakened wild Mythcodes.'); continue; }
+      if (it.cat === 'battle') { await this.dlg.say('Battle items can only be used during a battle.'); continue; }
+      if (k === 'expshare') { S.expShare = !S.expShare; Sound.sfx(S.expShare ? 'up' : 'down'); await this.dlg.say(`EXP Share turned ${S.expShare ? 'ON. Your whole team will share EXP.' : 'OFF.'}`); continue; }
+      if (it.cat === 'key') {
+        const ab = Object.keys(FIELD).find(a => FIELD[a].sigil === k), u = ab && fieldUser(ab);
+        await this.dlg.say(it.desc);
+        if (ab) await this.dlg.say(u ? `${sp(u.id).name} can use ${FIELD[ab].name} out in the field.` : `Nobody on your team can use ${FIELD[ab].name} yet. You need a ${FIELD[ab].types.join(' or ')} Mythcode.`);
+        continue;
+      }
+      if (it.cat === 'held') {
+        const t = await teamScreen(this.ui, { title: `Give ${it.name} to which Mythcode?` });
+        if (t >= 0) await this.giveHeld(S.team[t], k);
+        continue;
+      }
+      const t = await teamScreen(this.ui, { title: `Use ${it.name} on which Mythcode?` });
       if (t < 0) continue;
-      const c = S.team[t], mx = stats(c).hp;
-      if (c.hp <= 0) { this.dlg.show('Its signal is lost. Visit a Restore Terminal.'); await wait(this.ui, 1000); continue; }
-      if (c.hp >= mx) { this.dlg.show('Its HP is already full.'); await wait(this.ui, 900); continue; }
-      const h = Math.min(ITEMS[k].heal, mx - c.hp); c.hp += h; S.bag[k]--; Sound.sfx('heal');
-      this.dlg.show(`${sp(c.id).name} recovered ${h} HP.`); await wait(this.ui, 900);
+      const c = S.team[t], why = itemProblem(k, c);
+      if (why) { Sound.sfx('bump'); await this.dlg.say(why); continue; }
+      S.bag[k]--;
+      if (it.cat === 'evo') {
+        await evolveFx(this.ui, m => this.dlg.say(m), c, sp(c.id).evo.to);
+        saveGame(); await this.checkCodex(); continue;
+      }
+      Sound.sfx('heal');
+      await this.dlg.say(applyItem(k, c));
     }
     this.dlg.hide();
   }
-
   // ---------- new game ----------
   async intro() {
     const S = G.state;
