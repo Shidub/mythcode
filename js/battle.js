@@ -3,6 +3,9 @@ const FOE = { x: 352, y: 148 }, ME = { x: 118, y: 234 };
 const BTHEME = {
   grove:  { sky: [0x132a3d, 0x3f7d6a], ground: 0x2c6448, grid: 0x5ef2d6, orb: 0xfff4b0, plat: 0x3f8a5c, hills: 0x1f4a44 },
   marsh:  { sky: [0x151a33, 0x3d4f6e], ground: 0x2a454e, grid: 0xff5fa2, orb: 0xb7a6ff, plat: 0x3b5e62, hills: 0x222a45 },
+  wastes: { sky: [0x3a2a3d, 0xd88a5a], ground: 0x9a7f5e, grid: 0xffd34d, orb: 0xfff0b0, plat: 0xb3966c, hills: 0x5a4a50 },
+  city:   { sky: [0x0c0a1e, 0x3a2a5e], ground: 0x2c2a40, grid: 0x5ef2d6, orb: 0xff5fa2, plat: 0x3c3a56, hills: 0x1a1830 },
+  volcano:{ sky: [0x1a0808, 0x7a2a14], ground: 0x3a2424, grid: 0xff7a3c, orb: 0xffb03a, plat: 0x4a3030, hills: 0x2a1414 },
   shrine: { sky: [0x0c0918, 0x2d2347], ground: 0x251f3a, grid: 0xb7a6ff, orb: 0xff5fa2, plat: 0x3a3158, hills: 0x171329, eclipse: true },
 };
 const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
@@ -34,7 +37,7 @@ class BattleScene extends Phaser.Scene {
       this.aura = this.add.ellipse(FOE.x, FOE.y - 54, 150, 150, 0xff5fa2, 0.18);
       this.tweens.add({ targets: this.aura, scale: 1.15, alpha: 0.32, yoyo: true, repeat: -1, duration: 700 });
     }
-    this.foeSpr = this.add.image(FOE.x, FOE.y, 'cr_' + this.foe.id).setOrigin(0.5, 1).setScale(this.foeScale).setDepth(10);
+    this.foeSpr = this.add.image(FOE.x, FOE.y, texOf(this.foe)).setOrigin(0.5, 1).setScale(this.foeScale).setDepth(10);
     this.mySpr = this.add.image(ME.x, ME.y, 'cr_' + this.mine.id).setOrigin(0.5, 1).setScale(3).setFlipX(true).setVisible(false).setDepth(10);
     this.foeBox = this.add.container(0, 0).setDepth(20); this.myBox = this.add.container(0, 0).setDepth(20);
     this.run();
@@ -75,7 +78,8 @@ class BattleScene extends Phaser.Scene {
     c.add(txt(this, 22, 12, s.name, { size: 20 }));
     c.add(txt(this, 210, 12, 'Lv' + f.lvl, { size: 18, color: COL.cyan, ox: 1 }));
     const ch = chips(this, 22, 36, s.types); c.add(ch);
-    if (this.cfg.kind === 'wild' && G.state.caught[f.id]) c.add(this.add.image(204, 41, 'core').setScale(1));
+    if (this.cfg.kind === 'wild' && G.state.caught[f.id] && !f.echo) c.add(this.add.image(204, 41, 'core').setScale(1));
+    if (f.echo) { c.add(txt(this, 210, 32, 'ECHO', { size: 14, color: COL.pink, ox: 1 })); }
     c.add(txt(this, 22, 50, 'HP', { size: 14, color: COL.dim }));
     const tg = statusTag(this, 0, 36, f); if (tg) { let wsum = 0; ch.each(k => { wsum += k.w; }); tg.x = 22 + wsum + 2; c.add(tg); }
     this.foeHp = this.add.graphics(); c.add(this.foeHp);
@@ -136,7 +140,7 @@ class BattleScene extends Phaser.Scene {
   st(c) { if (!this.stage.has(c.uid)) this.stage.set(c.uid, { atk: 0, def: 0, spd: 0 }); return this.stage.get(c.uid); }
   speed(c) { return stats(c).spd * stageMul(this.st(c).spd) * (c.status === 'jam' ? 0.5 : 1); }
   boxes() { this.drawFoeBox(); this.drawMyBox(); }
-  label(c, mine) { const n = sp(c.id).name; if (mine || this.cfg.kind === 'boss') return n; return (this.cfg.kind === 'wild' ? 'Wild ' : 'Foe ') + n; }
+  label(c, mine) { const n = cname(c); if (mine || this.cfg.kind === 'boss') return n; return (this.cfg.kind === 'wild' ? 'Wild ' : 'Foe ') + n; }
   markSeen(c) { G.state.seen[c.id] = true; }
   lunge(spr, mine) { return tween(this, { targets: spr, x: spr.x + (mine ? 26 : -26), y: spr.y + (mine ? -8 : 6), duration: 110, yoyo: true, ease: 'Quad.out' }); }
   blink(spr) { return tween(this, { targets: spr, alpha: 0.15, duration: 60, yoyo: true, repeat: 2 }); }
@@ -160,7 +164,7 @@ class BattleScene extends Phaser.Scene {
   // ---------- flow ----------
   async battle() {
     const C = this.cfg, S = G.state;
-    Sound.music(C.kind === 'boss' ? 'boss' : 'battle');
+    Sound.music(C.music || (C.kind === 'boss' ? 'boss' : 'battle'));
     this.markSeen(this.foe);
     if (C.kind === 'trainer') {
       const tr = TRAINERS[C.trainer];
@@ -172,13 +176,14 @@ class BattleScene extends Phaser.Scene {
       Sound.sfx('throw');
       await tween(this, { targets: this.foeSpr, scale: this.foeScale, duration: 350, ease: 'Back.out' });
       this.drawFoeBox();
-      await this.say(`${tr.name} deployed ${sp(this.foe.id).name}!`, { auto: 700 });
+      await this.say(`${tr.name} deployed ${cname(this.foe)}!`, { auto: 700 });
     } else {
       this.foeSpr.x = W + 90;
       await tween(this, { targets: this.foeSpr, x: FOE.x, duration: 550, ease: 'Cubic.out' });
       this.drawFoeBox();
-      if (C.kind === 'boss') { this.cameras.main.shake(500, 0.012); await this.say('The Guardian Ouroboot uncoils!'); await this.say('Its endless loop crackles with corrupted power!'); }
-      else if (C.legend) await this.say('Ouroboot descends from the altar!');
+      if (C.kind === 'boss') { this.cameras.main.shake(500, 0.012); for (const l of C.bossLines || []) await this.say(l); }
+      else if (C.legend) await this.say(`${sp(this.foe.id).name} descends from its altar!`);
+      else if (this.foe.echo) { this.cameras.main.flash(200, 255, 79, 139); await this.say(`An Echo of ${sp(this.foe.id).name} glitched into existence!`); }
       else await this.say(`A wild ${sp(this.foe.id).name} materialized from the static!`);
     }
     await this.sendOut(this.mine);
@@ -242,7 +247,7 @@ class BattleScene extends Phaser.Scene {
     info.add([tT, tP, tE]);
     const i = await menu(this, {
       items: m.moves.map(id => ({ label: MOVES[id].name, color: TYPE_COLOR[MOVES[id].type || 'None'] })),
-      cols: 2, colW: 146, x: 6, y: 238, w: 302, h: 76, rowH: 28, size: 18, start: Math.max(0, m.moves.indexOf(m.lastMove)),
+      cols: 2, colW: 146, x: 6, y: 238, w: 302, h: 76, rowH: 28, size: m.moves.some(id => MOVES[id].name.length > 12) ? 15 : 18, start: Math.max(0, m.moves.indexOf(m.lastMove)),
       onMove: k => {
         const mv = MOVES[m.moves[k]];
         tT.setText((mv.type || 'Neutral').toUpperCase()).setColor(TYPE_COLOR[mv.type || 'None']);
@@ -265,6 +270,7 @@ class BattleScene extends Phaser.Scene {
     if (it.catch) {
       if (C.kind === 'boss') { await this.say("The Guardian's loop repels the Core! You can't bind it while it rages."); return null; }
       if (C.kind !== 'wild') { await this.say("You can't bind another Netwalker's Mythcode!"); return null; }
+      if (this.foe.echo) { await this.say("It's an Echo, just a corrupted copy. There's nothing real to bind!"); return null; }
       return { type: 'item', item: k };
     }
     if (it.escape) {
@@ -444,16 +450,16 @@ class BattleScene extends Phaser.Scene {
       if (this.aura) { this.tweens.killTweensOf(this.aura); this.tweens.add({ targets: this.aura, alpha: 0, duration: 400 }); }
       await this.faint(this.foeSpr);
       this.drawRoster();
-      await this.say(C.kind === 'wild' ? `The wild ${sp(this.foe.id).name} dissolved into data!` : `${this.label(this.foe, false)} was defeated!`);
+      await this.say(this.foe.echo ? `${this.label(this.foe, false)} shattered into harmless static!` : C.kind === 'wild' ? `The wild ${sp(this.foe.id).name} dissolved into data!` : `${this.label(this.foe, false)} was defeated!`);
       if (this.mine.hp > 0) await this.gainExp(this.foe);
       const next = C.foes.find(f => f.hp > 0);
       if (!next) return this.victory();
       this.foe = next; this.markSeen(next);
-      this.foeSpr.setTexture('cr_' + next.id).setPosition(FOE.x, FOE.y).setAlpha(1).setVisible(true).setScale(0);
+      this.foeSpr.setTexture(texOf(next)).setPosition(FOE.x, FOE.y).setAlpha(1).setVisible(true).setScale(0);
       Sound.sfx('throw');
       await tween(this, { targets: this.foeSpr, scale: this.foeScale, duration: 350, ease: 'Back.out' });
       this.drawFoeBox();
-      await this.say(`${TRAINERS[C.trainer].name} deployed ${sp(next.id).name}!`);
+      await this.say(`${TRAINERS[C.trainer].name} deployed ${cname(next)}!`);
     }
     if (this.mine.hp <= 0) {
       any = true; cure(this.mine); this.drawMyBox();
@@ -482,7 +488,7 @@ class BattleScene extends Phaser.Scene {
     await this.say(`Go, ${sp(c.id).name}!`, { auto: 450 });
   }
   async gainExp(f) {
-    const base = Math.max(1, Math.floor(sp(f.id).exp * f.lvl / 5 * (this.cfg.kind === 'wild' ? 1 : 1.5)));
+    const base = Math.max(1, Math.floor(sp(f.id).exp * f.lvl / 5 * (this.cfg.kind === 'wild' ? 1 : 1.5) * (f.echo ? 1.3 : 1)));
     await this.giveExp(this.mine, base);
     const S = G.state;
     if (S.expShare && has('expshare')) {
@@ -530,9 +536,9 @@ class BattleScene extends Phaser.Scene {
     else {
       const tr = TRAINERS[C.trainer];
       if (C.kind === 'trainer') { await this.say(`You defeated ${tr.name}!`); await this.say(tr.win); }
-      S.credits += tr.reward * lucky; await this.say(`You earned ${tr.reward * lucky} credits!`);
+      if (tr.reward) { S.credits += tr.reward * lucky; await this.say(`You earned ${tr.reward * lucky} credits!`); }
     }
-    if (lucky > 1) await this.say('The Lucky Bit doubled your earnings!', { auto: 900 });
+    if (lucky > 1 && (C.kind === 'wild' || TRAINERS[C.trainer].reward)) await this.say('The Lucky Bit doubled your earnings!', { auto: 900 });
     await this.evolutions();
     return 'win';
   }
@@ -540,6 +546,7 @@ class BattleScene extends Phaser.Scene {
     for (const m of G.state.team) { const e = sp(m.id).evo; if (e && e.lv && m.lvl >= e.lv && m.hp > 0) await evolveFx(this, t => this.say(t), m, e.to); }
   }
 }
+const texOf = c => (c.echo ? 'cre_' : 'cr_') + c.id;
 function statusText(m) {
   const parts = [];
   if (m.self) for (const k in m.self) parts.push(`+${k.toUpperCase()}`);

@@ -133,6 +133,13 @@ async function devTeleport(w) {
     ['Marsh: data-sea shore (Surf)', 'marsh', 9, 5],
     ['Shrine: chasm edge (Glide)', 'shrine', 24, 7],
     ['Shrine: sealed gate (Decrypt)', 'shrine', 5, 26],
+    ['Static Wastes: entrance', 'wastes', 1, 9],
+    ['Static Wastes: outpost', 'wastes', 27, 9],
+    ['Glitch City: plaza', 'city', 19, 13],
+    ['Glitch City: Arena', 'city', 36, 14],
+    ['Volcano: entrance', 'volcano', 17, 1],
+    ['Volcano: outpost', 'volcano', 17, 11],
+    ['Volcano: Guardian chamber', 'volcano', 18, 25],
   ];
   const i = await menu(w.ui, { title: 'Teleport', items: dests.map(d => d[0]), w: 250, x: 220, y: 8, max: 9, depth: 1300 });
   if (i < 0) return false;
@@ -144,16 +151,18 @@ async function devTeleport(w) {
 async function devBattle(w) {
   const S = G.state, ui = w.ui;
   if (!S.team.some(c => c.hp > 0)) { w.dlg.show('Your team needs a creature that can fight.'); await wait(ui, 900); return false; }
-  const i = await menu(ui, { title: 'Start battle', items: ['Wild: pick species', 'Wild: from this zone', 'Trainer: Juno', 'Trainer: Sol', 'Boss: Guardian'], w: 230, x: 220, y: 8, depth: 1300 });
+  const tids = Object.keys(TRAINERS).filter(k => TRAINERS[k].look);
+  const items = ['Wild: pick species', 'Wild Echo: pick species', 'Wild: from this zone', ...tids.map(k => `Trainer: ${TRAINERS[k].name} (${k})`), ...Object.keys(GUARDIANS).map(g => `Boss: ${sp(g).name}`)];
+  const i = await menu(ui, { title: 'Start battle', items, w: 250, x: 220, y: 8, max: 9, depth: 1300 });
   if (i < 0) return false;
   let res;
-  if (i === 0) {
-    const id = await devPickSpecies(ui, 'Wild species'); if (!id) return false;
+  if (i <= 1) {
+    const id = await devPickSpecies(ui, i ? 'Echo species' : 'Wild species'); if (!id) return false;
     const lv = await devPickLevel(ui); if (!lv) return false;
-    res = await w.battle({ kind: 'wild', foes: [makeCreature(id, lv)] });
-  } else if (i === 1) { w.dlg.hide(); await w.wild(); return true; }
-  else if (i < 4) { const id = i === 2 ? 'juno' : 'sol'; res = await w.battle({ kind: 'trainer', trainer: id, foes: TRAINERS[id].team.map(([s, l]) => makeCreature(s, l)) }); }
-  else { const b = makeCreature('ouroboot', 22); b.boost = 1.4; b.hp = stats(b).hp; res = await w.battle({ kind: 'boss', trainer: 'guardian', foes: [b] }); }
+    res = await w.battle({ kind: 'wild', foes: [i ? makeEcho(id, lv) : makeCreature(id, lv)] });
+  } else if (i === 2) { w.dlg.hide(); await w.wild(); return true; }
+  else if (i < 3 + tids.length) { const id = tids[i - 3]; res = await w.battle({ kind: 'trainer', trainer: id, foes: makeTeam(TRAINERS[id].team), music: TRAINERS[id].rival ? 'rival' : null }); }
+  else { const g = Object.keys(GUARDIANS)[i - 3 - tids.length], gd = GUARDIANS[g], b = makeCreature(g, gd.lvl); b.boost = 1.4; b.hp = stats(b).hp; res = await w.battle({ kind: 'boss', trainer: gd.trainer, foes: [b], bossLines: gd.boss }); }
   w.dlg.hide();
   await w.afterBattle(res);
   return true;
@@ -161,16 +170,19 @@ async function devBattle(w) {
 
 async function devFlags(w) {
   const S = G.state;
+  const F = [['juno', 'Juno beaten'], ['sol', 'Sol beaten'], ['guardian', 'Ouroboot beaten'], ['loopback', 'LOOPBACK escaped'], ['kade1', 'Kade 1 beaten'], ['mira1', 'Mira 1 beaten'],
+    ['echo1', 'Echo 1 freed'], ['echo2', 'Echo 2 freed'], ['kade2', 'Kade 2 beaten'], ['cityIntro', 'City broadcast seen'], ['mira2', 'Mira 2 beaten'], ['arena0', 'Arena Ace cleared'],
+    ['echo3', 'Echo 3 freed'], ['echo4', 'Echo 4 freed'], ['kade3', 'Kade 3 beaten'], ['forge', 'Hephaestack beaten'], ['arena1', 'Arena Elite cleared']];
+  let start = 0;
   for (;;) {
-    const items = [`Juno beaten: ${onOff(S.flags.juno)}`, `Sol beaten: ${onOff(S.flags.sol)}`, `Guardian beaten: ${onOff(S.flags.guardian)}`, `Guardian bound: ${onOff(S.caught.ouroboot)}`, 'Back'];
-    const i = await menu(w.ui, { title: 'Story flags', items, w: 220, x: 220, y: 8, depth: 1300 });
-    if (i < 0 || i === 4) break;
-    if (i === 0) S.flags.juno = !S.flags.juno;
-    if (i === 1) S.flags.sol = !S.flags.sol;
-    if (i === 2) S.flags.guardian = !S.flags.guardian;
-    if (i === 3) S.caught.ouroboot = !S.caught.ouroboot;
+    const items = [...F.map(([k, n]) => `${n}: ${onOff(S.flags[k])}`), `Ouroboot bound: ${onOff(S.caught.ouroboot)}`, `Hephaestack bound: ${onOff(S.caught.hephaestack)}`, 'Back'];
+    const i = await menu(w.ui, { title: 'Story flags', items, w: 250, x: 220, y: 8, max: 9, start, depth: 1300 });
+    if (i < 0 || i === items.length - 1) break;
+    start = i;
+    if (i < F.length) S.flags[F[i][0]] = !S.flags[F[i][0]];
+    else { const g = i === F.length ? 'ouroboot' : 'hephaestack'; S.caught[g] = !S.caught[g]; }
   }
-  // respawn NPCs so trainers and the Guardian reflect the flags
+  // respawn NPCs so trainers and Guardians reflect the flags
   w.enter(S.map, S.x, S.y, S.dir);
   if (w.npcAt(S.x, S.y)) { const r = MAPS[S.map].respawn || MAPS[S.map].start; w.enter(S.map, r.x, r.y, 'down'); }
 }

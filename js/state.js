@@ -50,3 +50,19 @@ function loadGame() {
   } catch (e) { return null; }
 }
 function hasSave() { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } }
+
+// ---------- Rivals & Echoes ----------
+function playerStarter() { const S = G.state; return S.flags.starter || ['kitsunode', 'phoenixel', 'dryadio'].find(id => S.caught[id]) || 'kitsunode'; }
+function rivalStarter(who) { return RIVAL_PICK[playerStarter()][who === 'kade' ? 0 : 1]; }
+// follow a species' level evolutions up to lvl (e.g. a Lv34 rival starter is fully evolved)
+function lineAt(id, lvl) { let s = sp(id); while (s.evo && s.evo.lv && lvl >= s.evo.lv) s = sp(s.evo.to); return s.id; }
+function makeEcho(id, lvl) {
+  const c = makeCreature(id, lvl); c.echo = true; c.boost = 1.15;
+  if (!c.moves.includes('echoshriek')) { if (c.moves.length >= 4) c.moves.shift(); c.moves.push('echoshriek'); }
+  c.hp = stats(c).hp; return c;
+}
+// team entries: ['id', lvl], ['$kade', lvl] (rival's starter line), ['@id', lvl] (an Echo)
+function makeTeam(team) {
+  return team.map(([s, l]) => s[0] === '$' ? makeCreature(lineAt(rivalStarter(s.slice(1)), l), l) : s[0] === '@' ? makeEcho(s.slice(1), l) : makeCreature(s, l));
+}
+const cname = c => (c.echo ? 'Echo ' : '') + sp(c.id).name;

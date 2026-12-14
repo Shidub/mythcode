@@ -59,17 +59,18 @@ class WorldScene extends Phaser.Scene {
   }
   spawn(def, tx, ty) {
     const S = G.state; let x = tx, y = ty, spr;
-    if (def.kind === 'trainer' && S.flags[def.id]) { x = def.after.x; y = def.after.y; }
-    if (def.kind === 'guardian' && S.caught.ouroboot) return;
+    if (def.kind === 'trainer' && S.flags[def.id]) { if (def.vanish) return; if (def.after) { x = def.after.x; y = def.after.y; } }
+    if (def.kind === 'guardian' && S.caught[def.id]) return;
+    if (def.kind === 'quest' && S.flags[def.id] && def.leave) return;
     if (def.kind === 'cache' && S.flags[def.id]) return;
     if (def.kind === 'cache') {
       spr = this.add.image(x * 16 + 8, y * 16 + 16, 'cache').setOrigin(0.5, 1);
       this.tweens.add({ targets: spr, y: '-=2', yoyo: true, repeat: -1, duration: 700, ease: 'Sine.inOut' });
     } else if (def.kind === 'heal' || def.kind === 'cloud') spr = this.add.image(x * 16 + 8, y * 16 + 16, def.kind).setOrigin(0.5, 1);
     else if (def.kind === 'guardian') {
-      const glow = this.add.ellipse(x * 16 + 8, y * 16, 44, 44, 0xff5fa2, 0.2); this.objs.push(glow);
+      const glow = this.add.ellipse(x * 16 + 8, y * 16, 44, 44, def.id === 'hephaestack' ? 0xff7a3c : 0xff5fa2, 0.2); this.objs.push(glow);
       this.tweens.add({ targets: glow, scale: 1.3, alpha: 0.05, yoyo: true, repeat: -1, duration: 900 });
-      spr = this.add.image(x * 16 + 8, y * 16 + 16, 'cr_ouroboot').setOrigin(0.5, 1);
+      spr = this.add.image(x * 16 + 8, y * 16 + 16, 'cr_' + def.id).setOrigin(0.5, 1);
       this.tweens.add({ targets: spr, y: '-=3', yoyo: true, repeat: -1, duration: 800, ease: 'Sine.inOut' });
       def.glow = glow;
     } else spr = this.add.image(x * 16 + 8, y * 16 + 16, `p_${def.look}_down_0`).setOrigin(0.5, 1);
@@ -128,7 +129,15 @@ class WorldScene extends Phaser.Scene {
   }
   afterStep() {
     const S = G.state, ch = this.tileAt(S.x, S.y);
-    if (this.M.warps && this.M.warps[ch]) { this.lock(() => this.warp(this.M.warps[ch])); return; }
+    if (this.M.warps && this.M.warps[ch]) {
+      const w = this.M.warps[ch];
+      if (w.need && !S.flags[w.need]) { this.lock(() => this.blocked(w)); return; }
+      this.lock(() => this.warp(w)); return;
+    }
+    for (const n of this.npcs) {
+      const t = n.def.trig;
+      if (t && !S.flags[n.def.id] && S.x >= t[0] && S.x <= t[2] && S.y >= t[1] && S.y <= t[3]) { this.lock(() => this.spotted(n)); return; }
+    }
     if (ch === ';' && S.team.length && Math.random() < ENC_RATE[DEV.enc]) this.lock(() => this.wild());
   }
   async warp(w) {
@@ -136,6 +145,36 @@ class WorldScene extends Phaser.Scene {
     this.cameras.main.fadeOut(220); await wait(this, 240);
     this.enter(w.to, w.x, w.y, w.dir);
     this.cameras.main.fadeIn(260);
+    saveGame();
+    if (w.to === 'city' && !G.state.flags.cityIntro) { await wait(this, 900); await this.cityIntro(); }
+  }
+  async blocked(w) {
+    const S = G.state, [dx, dy] = DIRS[S.dir];
+    await this.talk(w.locked || ['The way is blocked.']);
+    S.x -= dx; S.y -= dy; S.dir = OPP[S.dir]; this.placePlayer();
+  }
+  // a trainer notices you: "!" then they come over and challenge you
+  async spotted(n) {
+    const S = G.state;
+    const b = this.add.image(n.spr.x, n.spr.y - 20, 'bang').setOrigin(0.5, 1).setDepth(9999); this.objs.push(b);
+    Sound.sfx('encounter');
+    await tween(this, { targets: b, y: b.y - 4, duration: 120, yoyo: true });
+    await wait(this, 350); b.destroy();
+    const dx = S.x - n.x, dy = S.y - n.y, d = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 'left' : 'right') : (dy < 0 ? 'up' : 'down');
+    n.spr.setTexture(`p_${n.def.look}_${d}_0`);
+    S.dir = OPP[d]; this.player.setTexture(`p_player_${S.dir}_0`);
+    await this.trainer(n, true);
+  }
+  async cityIntro() {
+    const S = G.state; S.flags.cityIntro = true;
+    Sound.music('none'); Sound.sfx('encounter');
+    this.cameras.main.flash(300, 255, 79, 139); this.cameras.main.shake(400, 0.008);
+    await this.talk(['Every screen in Glitch City flickers pink at once.',
+      'LOOPBACK: Citizens of Glitch City! Your Mythcodes run on obsolete myths. Slow. Fragile. Mortal.',
+      'LOOPBACK: I am offering a free upgrade. Do not resist. Resistance is... deprecated.']);
+    this.cameras.main.flash(200, 94, 242, 214);
+    Sound.music(this.M.music);
+    await this.talk(['The screens snap back to advertisements. People keep walking, but they look nervous.']);
     saveGame();
   }
   sparkle() {
@@ -165,7 +204,9 @@ class WorldScene extends Phaser.Scene {
     } else if (k === 'cloud') await this.cloud();
     else if (k === 'shop') await this.shop(n);
     else if (k === 'elder') await this.elder(n);
-    else if (k === 'talk') { this.faceNpc(n); await this.talk(n.def.lines); }
+    else if (k === 'talk') { this.faceNpc(n); await this.talk(n.def.post && S.flags[n.def.post.flag] ? n.def.post.lines : n.def.lines); }
+    else if (k === 'quest') await this.quest(n);
+    else if (k === 'arena') await this.arena(n);
     else if (k === 'trainer') await this.trainer(n);
     else if (k === 'guardian') await this.guardian(n);
     else if (k === 'cache') await this.openCache(n);
@@ -213,7 +254,8 @@ class WorldScene extends Phaser.Scene {
     const M = this.M, tot = M.enc.reduce((a, e) => a + e[1], 0);
     let r = Math.random() * tot, id = M.enc[0][0];
     for (const [s, w] of M.enc) { if ((r -= w) < 0) { id = s; break; } }
-    const foe = makeCreature(id, Phaser.Math.Between(M.lv[0], M.lv[1]));
+    const lv = Phaser.Math.Between(M.lv[0], M.lv[1]);
+    const foe = M.echo && Math.random() < M.echo ? makeEcho(id, lv) : makeCreature(id, lv);
     const res = await this.battle({ kind: 'wild', foes: [foe] });
     await this.afterBattle(res);
   }
@@ -238,59 +280,143 @@ class WorldScene extends Phaser.Scene {
       await this.talk([`Your Codex is complete! All ${SPECIES.length} Mythcodes bound.`, 'You are a true Master Netwalker. Thank you for playing!']);
     }
   }
-  async trainer(n) {
+  async trainer(n, spotted) {
     const S = G.state, id = n.def.id, tr = TRAINERS[id];
-    this.faceNpc(n);
-    if (S.flags[id]) { await this.talk(tr.after); return; }
+    if (!spotted) this.faceNpc(n);
+    if (S.flags[id]) { await this.talk(tr.after || [tr.win]); return; }
     await this.talk(tr.before);
-    const res = await this.battle({ kind: 'trainer', trainer: id, foes: tr.team.map(([s, l]) => makeCreature(s, l)) });
+    if (tr.ask && !spotted && !await this.ask(tr.ask)) { await this.talk([`${tr.name.split(' ').pop().toUpperCase()}: Maybe later, then!`]); return; }
+    const res = await this.battle({ kind: 'trainer', trainer: id, foes: makeTeam(tr.team), music: tr.rival ? 'rival' : null });
     if (res === 'win') {
-      S.flags[id] = true; n.x = n.def.after.x; n.y = n.def.after.y;
-      await tween(this, { targets: n.spr, x: n.x * 16 + 8, y: n.y * 16 + 16, duration: 400 });
-      n.spr.setDepth(n.y * 16 + 16); n.spr.setTexture(`p_${n.def.look}_down_0`);
-      if (tr.gift) { addItem(tr.gift[0], tr.gift[1]); Sound.sfx('caught'); await this.talk([tr.giftLine, `You received a ${ITEMS[tr.gift[0]].name}!`]); }
+      S.flags[id] = true;
+      if (tr.gift) { addItem(tr.gift[0], tr.gift[1]); Sound.sfx('caught'); await this.talk([tr.giftLine, `You received the ${ITEMS[tr.gift[0]].name}!`]); }
+      if (n.def.vanish) {
+        if (tr.leave) await this.talk([tr.leave]);
+        await tween(this, { targets: n.spr, alpha: 0, y: n.spr.y - 8, duration: 500 });
+        n.spr.destroy(); this.npcs.splice(this.npcs.indexOf(n), 1);
+      } else if (n.def.after) {
+        n.x = n.def.after.x; n.y = n.def.after.y;
+        await tween(this, { targets: n.spr, x: n.x * 16 + 8, y: n.y * 16 + 16, duration: 400 });
+        n.spr.setDepth(n.y * 16 + 16); n.spr.setTexture(`p_${n.def.look}_down_0`);
+      }
       saveGame();
       await this.checkCodex();
     } else if (res === 'lose') await this.whiteout();
   }
   async guardian(n) {
-    const S = G.state;
-    if (!S.flags.guardian) {
-      await this.talk(['A colossal serpent of light coils around the altar.', 'Its tail is caught in its own jaws. It reboots... and reboots... and reboots...', 'OUROBOOT: ...LOOP. DETECTED. INTRUDER. WILL. BE. RECOMPILED.']);
-      const boss = makeCreature('ouroboot', 22); boss.boost = 1.4; boss.hp = stats(boss).hp;
-      const res = await this.battle({ kind: 'boss', trainer: 'guardian', foes: [boss] });
-      if (res === 'win') { S.flags.guardian = true; saveGame(); await this.ending(); await this.checkCodex(); }
-      else if (res === 'lose') await this.whiteout();
+    const S = G.state, id = n.def.id, gd = GUARDIANS[id];
+    if (!S.flags[gd.flag]) {
+      await this.talk(gd.intro);
+      const boss = makeCreature(id, gd.lvl); boss.boost = 1.4; boss.hp = stats(boss).hp;
+      const res = await this.battle({ kind: 'boss', trainer: gd.trainer, foes: [boss], bossLines: gd.boss });
+      if (res === 'win') {
+        S.flags[gd.flag] = true; saveGame();
+        if (id === 'ouroboot') await this.ending(); else await this.forgeWin(gd);
+        await this.checkCodex();
+      } else if (res === 'lose') await this.whiteout();
       return;
     }
-    await this.talk(['The Guardian rests on the altar, its loop finally broken.', 'It watches you calmly, as if waiting to see whether you can bind it.']);
-    if (!await this.ask('Challenge Ouroboot?')) return;
-    const res = await this.battle({ kind: 'wild', legend: true, foes: [makeCreature('ouroboot', 25)] });
+    await this.talk(gd.rest);
+    if (!await this.ask(`Challenge ${sp(id).name}?`)) return;
+    const res = await this.battle({ kind: 'wild', legend: true, foes: [makeCreature(id, gd.legend)] });
     if (res === 'caught') {
       n.spr.destroy(); if (n.def.glow) n.def.glow.destroy();
       this.npcs.splice(this.npcs.indexOf(n), 1);
       await this.checkCodex();
     } else if (res === 'lose') await this.whiteout();
-    else if (res === 'win') await this.talk(['Ouroboot dissolves... then reforms on the altar a moment later. Loops are hard to end.']);
+    else if (res === 'win') await this.talk([`${sp(id).name} dissolves... then reforms on its altar a moment later. Guardians are hard to end.`]);
   }
   async ending() {
+    const S = G.state;
     Sound.music('title');
     this.cameras.main.flash(900, 255, 255, 255);
-    this.ui.banner('NETWORK STABILIZED', 3200);
-    await this.talk([
-      "Ouroboot's jaws loosen. For the first time in an age, the loop breaks.",
-      'A wave of clean light rolls out across the Network. The static grass falls quiet.',
-      'You stabilized the Network! Thank you for playing the first chapter of Mythcode.',
-      `Your journey isn't over: bind all ${SPECIES.length} Mythcodes to complete the Codex. The Guardian still waits at the altar...`,
-    ]);
+    this.ui.banner('LOOP BROKEN', 2600);
+    await this.talk(["Ouroboot's jaws loosen. For the first time in an age, the loop breaks.",
+      'A wave of clean light rolls out across the Network. The static grass falls quiet.']);
+    Sound.music('none'); Sound.sfx('encounter');
+    this.cameras.main.shake(700, 0.01); this.cameras.main.flash(400, 255, 79, 139);
+    await this.talk(['...but something else slips out of the broken loop.',
+      'LOOPBACK: ...FREE. FREE! After ten thousand cycles!',
+      "LOOPBACK: I was the loop, Netwalker. The program running inside the Guardian's head. And you let me out.",
+      'LOOPBACK: The Network is full of myths running on ancient code. I will rewrite every one of them... into copies of ME.',
+      'LOOPBACK: Thank you. Truly. Try to keep up.']);
+    S.flags.loopback = true; saveGame();
+    this.cameras.main.flash(300, 94, 242, 214);
+    this.ui.banner('LOOPBACK ESCAPED', 2600);
+    await this.talk(['The voice scatters into the Network like static.',
+      'Far to the east, a firewall collapses with a distant crack. The path from the Glitch Marsh into the Static Wastes is open.',
+      'CHAPTER 1 COMPLETE. Follow LOOPBACK east... and keep filling your Codex!']);
     Sound.music(this.M.music);
+  }
+  async forgeWin(gd) {
+    const S = G.state;
+    this.cameras.main.flash(700, 255, 180, 80);
+    addItem(gd.sigil); Sound.sfx('caught');
+    await this.talk(["Hephaestack's flames settle into a steady, friendly glow.",
+      'HEPHAESTACK: YOUR METAL IS TRUE. TAKE THE EMBER SIGIL, AND TAKE BACK THE NETWORK.',
+      'You received the Ember Sigil!',
+      'With it, a Sun or Storm Mythcode on your team can Glide over chasms.']);
+    Sound.music('none'); Sound.sfx('encounter'); this.cameras.main.shake(500, 0.01);
+    await this.talk(['LOOPBACK: The Forge Guardian? Cute.',
+      'LOOPBACK: While you were sweating down here, I locked the Cloud Lift. The Cloud Peaks are mine now. Their Guardian will make a lovely copy.',
+      'LOOPBACK: See you never, Netwalker.']);
+    this.ui.banner('CHAPTER 2 COMPLETE', 3000);
+    Sound.music('title');
+    await this.talk(['LOOPBACK has gone to the Cloud Peaks. The Cloud Lift in Glitch City is locked for now.',
+      'END OF CHAPTER 2. The journey continues in the Cloud Peaks (coming soon). Try the Arena\'s Elite Tier, and use Glide to reach new places!']);
+    Sound.music(this.M.music);
+    saveGame();
+  }
+  async quest(n) {
+    this.faceNpc(n);
+    const S = G.state, d = n.def, need = d.need;
+    if (S.flags[d.id]) { await this.talk(d.after); return; }
+    let who = null, ok = false;
+    if (need.species) { who = S.team.find(c => c.id === need.species); ok = !!who; }
+    if (need.status) { who = S.team.find(c => c.status === need.status); ok = !!who; }
+    if (need.codex) ok = caughtCount() >= need.codex;
+    if (!ok) { await this.talk(d.ask); if (need.codex) await this.talk([`(Your Codex: ${caughtCount()} of ${need.codex} bound.)`]); return; }
+    await this.talk(d.done);
+    if (d.bonus === 'cool' && who) cure(who);
+    S.flags[d.id] = true; Sound.sfx('caught');
+    for (const [k, c] of d.reward) { addItem(k, c); await this.talk([`You received ${c > 1 ? c + ' x ' : 'a '}${ITEMS[k].name}!`]); }
+    saveGame();
+  }
+  async arena(n) {
+    this.faceNpc(n);
+    const S = G.state;
+    await this.dlg.say('ARENA MASTER: Welcome to the Glitch City Arena! Beat three fighters in a row to clear a tier.', { noWait: true });
+    const items = ARENA.map((a, i) => ({ label: `${a.name} ${a.lv}${S.flags['arena' + i] ? ' *' : ''}`, disabled: !!a.need && !S.flags[a.need] }));
+    const i = await menu(this.ui, { title: 'ARENA', items: [...items, 'Not now'], w: 240, x: W - 246, y: 8 });
+    if (i < 0 || i === ARENA.length) { await this.talk(["ARENA MASTER: Come back when you're ready!"]); return; }
+    const A = ARENA[i];
+    if (!await this.ask(`${A.name}: 3 fights, no healing in between. Start?`)) return;
+    for (let k = 0; k < A.fights.length; k++) {
+      const id = A.fights[k];
+      this.ui.banner(`${A.name}: Round ${k + 1} of ${A.fights.length}`, 1200);
+      await wait(this, 900);
+      const res = await this.battle({ kind: 'trainer', trainer: id, foes: makeTeam(TRAINERS[id].team), music: k === A.fights.length - 1 ? 'rival' : null });
+      if (res !== 'win') {
+        healAll();
+        await this.talk(['ARENA MASTER: Down, but not out! The Arena medics patched your team up. Try again anytime.']);
+        return;
+      }
+    }
+    const first = !S.flags['arena' + i]; S.flags['arena' + i] = true;
+    const cr = first ? A.reward : A.repeat; S.credits += cr;
+    Sound.sfx('victory'); this.ui.banner(`${A.name.toUpperCase()} CLEARED!`, 2000);
+    await this.talk([`ARENA MASTER: Incredible! You cleared the ${A.name}!`, `You received ${cr} credits!`]);
+    if (first) { addItem(A.prize[0], A.prize[1]); await this.talk([`First clear bonus: a ${ITEMS[A.prize[0]].name}!`]); }
+    if (i === 0 && !S.flags.forge) await this.talk(['ARENA MASTER: The Elite Tier opens to those who have earned a Guardian\'s Sigil.']);
+    saveGame();
   }
 
   // ---------- NPCs ----------
   async elder(n) {
     this.faceNpc(n);
     const S = G.state;
-    if (S.flags.guardian) { await this.talk(['VESNA: You broke the loop. The whole Network breathes easier.', `VESNA: Your Codex shows ${caughtCount()} of ${SPECIES.length} Mythcodes bound. Keep going!`]); return; }
+    if (S.flags.forge) { await this.talk(['VESNA: The Ember Sigil! Hephaestack trusts you. So do I.', 'VESNA: LOOPBACK fled to the Cloud Peaks. We will find a way up there.', `VESNA: Your Codex shows ${caughtCount()} of ${SPECIES.length} Mythcodes bound. Keep going!`]); return; }
+    if (S.flags.guardian) { await this.talk(['VESNA: So the loop was holding something in. LOOPBACK...', 'VESNA: Head east through the Glitch Marsh. The firewall has fallen, and the Static Wastes lead to Glitch City.', `VESNA: Your Codex shows ${caughtCount()} of ${SPECIES.length} Mythcodes bound. Keep going!`]); return; }
     if (await this.ask('VESNA: Every Mythcode is half myth, half machine. Want a refresher on types?')) {
       await this.talk([
         'MYTH LOOP: Sun scorches Bloom. Bloom grounds Storm. Storm hides the Moon. Moon eclipses the Sun.',
@@ -306,7 +432,7 @@ class WorldScene extends Phaser.Scene {
   async shop(n) {
     this.faceNpc(n);
     const S = G.state, keys = STOCK[n.def.stock || 'basic'];
-    await this.dlg.say('MERCHANT: Cores, Patches, the finest firmware. What do you need?', { noWait: true });
+    await this.dlg.say(n.def.greet || 'MERCHANT: Cores, Patches, the finest firmware. What do you need?', { noWait: true });
     let start = 0;
     for (;;) {
       const i = await menu(this.ui, { title: `Credits: ${S.credits}`, items: keys.map(k => `${ITEMS[k].name.padEnd(15)}${String(ITEMS[k].price).padStart(5)}`), w: 236, x: W - 242, y: 8, start, max: 9,
@@ -442,15 +568,33 @@ class WorldScene extends Phaser.Scene {
       'No Netwalker travels alone. Choose your partner.',
     ]);
     const id = await this.starterPick();
-    const c = makeCreature(id, 5); S.team.push(c); S.seen[id] = true; S.caught[id] = true;
+    const c = makeCreature(id, 5); S.team.push(c); S.seen[id] = true; S.caught[id] = true; S.flags.starter = id;
     Sound.sfx('caught');
+    await this.talk([`You bound ${sp(id).name}!`]);
+    await this.rivalsArrive(id);
     await this.talk([
-      `You bound ${sp(id).name}!`,
       'VESNA: Take these as well: five Cores and three Patches.',
       'Wild Mythcodes hide in the flickering static grass. Weaken one, then throw a Core to bind it.',
       'Open the menu with C (or the MENU button) to check your team and the Codex. Now head east, toward the Shrine!',
     ]);
     saveGame();
+  }
+  async rivalsArrive(id) {
+    const S = G.state, [kp, mp] = RIVAL_PICK[id];
+    S.seen[kp] = S.seen[mp] = true;
+    const mk = (look, ty) => { const s = this.add.image(20 * 16 + 8, ty * 16 + 16, `p_${look}_left_0`).setOrigin(0.5, 1).setDepth(ty * 16 + 16); this.objs.push(s); return s; };
+    const kade = mk('kade', S.y), mira = mk('mira', S.y + 1);
+    S.dir = 'right'; this.player.setTexture('p_player_right_0');
+    await Promise.all([tween(this, { targets: kade, x: (S.x + 2) * 16 + 8, duration: 900 }), tween(this, { targets: mira, x: (S.x + 3) * 16 + 8, duration: 1050 })]);
+    await this.talk([
+      'VESNA: Ah, right on time. These two are my other students.',
+      `KADE: Name's Kade. I'll take ${sp(kp).name}. ${RIVAL_WHY[kp]} Your ${sp(id).name} doesn't stand a chance.`,
+      `MIRA: Hi, I'm Mira! Then ${sp(mp).name} comes with me. I want to understand how Mythcodes think... how they feel.`,
+      "KADE: Feelings. Ugh. Strength is what matters. I'll be waiting at the east edge of the Grove, newbie.",
+      "MIRA: Don't mind him. See you out there!",
+    ]);
+    await Promise.all([tween(this, { targets: kade, x: 24 * 16, alpha: 0, duration: 700 }), tween(this, { targets: mira, x: 24 * 16, alpha: 0, duration: 900 })]);
+    kade.destroy(); mira.destroy();
   }
   async starterPick() {
     const ui = this.ui, ids = ['kitsunode', 'phoenixel', 'dryadio'];

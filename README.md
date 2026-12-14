@@ -24,9 +24,23 @@ Then open http://localhost:8000. Phaser loads from cdnjs.
 
 ## What's in the game
 
-- 23 species. Each starter has a three-stage line (evolving at Lv 16 and Lv 34). There are also level-up lines, two Shard evolutions (Wispwire and Golemframe) and a legendary Guardian.
+**Story so far (Chapters 1 and 2).** Vesna gives you a starter. Your two rivals take the other two:
+
+- **Kade** is power-driven and always picks the starter that beats yours. You face him three times.
+- **Mira** is friendly and curious. After you beat her, she gives you the EXP Share, a Sun Shard and hints.
+
+Breaking Guardian Ouroboot's loop releases **LOOPBACK**, a rogue AI that was trapped inside it. LOOPBACK flees east and starts possessing Netwalkers and copying Mythcodes as corrupted **Echoes**. You follow it through the Static Wastes to Glitch City and down into the Firewall Volcano. There, Guardian Hephaestack gives you the Ember Sigil (Glide). Chapter 2 ends with LOOPBACK locking the Cloud Lift to the Cloud Peaks.
+
+- **36 species.** Each starter has a three-stage line (evolving at Lv 16 and Lv 34). Other lines evolve by level or with Shards (Storm, Chrome, Sun, Moon and Code). There are two Guardians.
+- **Echoes** are glitched copies of Mythcodes. They appear in Phase 2 zones and in the teams of possessed Echo Netwalkers. They have more HP, know Echo Shriek and give more EXP, but they can't be bound.
+- **6 zones:** Circuit Grove, Glitch Marsh, Server Shrine, Static Wastes, Glitch City and Firewall Volcano.
+- **Glitch City** is the hub. It has:
+  - a general shop and a held-item boutique;
+  - four side quests: show a Voltwraith, show a Colossync, bind 20 species, and bring an Overheated Mythcode;
+  - an **Arena** with two tiers. Each tier is three fights in a row with no healing in between. The Elite Tier opens after the Ember Sigil.
+- Trainers spot you when you walk into their line of sight. Rival battles have their own music.
 - 8 types: Moon, Sun, Storm and Bloom on the myth side; Code, Virus, Chrome and Pulse on the tech side. Super-effective hits do ×1.6 and resisted hits do ×0.625. Moves that match the user's type get ×1.5.
-- 4 status conditions, each with its own cure:
+- 4 status conditions:
 
   | Status     | Effect                                             | Immune type | Cure      |
   |------------|----------------------------------------------------|-------------|-----------|
@@ -36,24 +50,29 @@ Then open http://localhost:8000. Phaser loads from cdnjs.
   | Corrupted  | 40% chance to use a different move, for 2–5 turns  | Virus       | Antivirus |
 
   Sys Restore and Restore Terminals cure any status.
-- Items are sorted into Bag pockets:
-  - **Cores:** Core, Super Core and Hyper Core.
-  - **Medicine:** heals, cures and Reboot (revives a fainted Mythcode).
-  - **Battle:** ATK, DEF and SPD Chips, and the Escape Key.
-  - **Held:** eight type amplifiers (+20% to one type), Regen Cache, Failsafe and Lucky Bit. Give or take them from the Team menu.
-  - **Shards:** evolution items.
-  - **Key items:** the EXP Share (toggle it ON/OFF in the Bag) and three Sigils.
-- Field abilities. Each needs its Sigil plus a Mythcode of a matching type on the team:
-  - **Glide** (`^` chasms): Ember Sigil plus a Sun or Storm Mythcode.
-  - **Surf** (`w` data-sea): Tempest Sigil plus a Code or Pulse Mythcode.
-  - **Decrypt** (`%` sealed gates): Root Sigil plus a Code or Virus Mythcode.
+- **Bag pockets:**
+  - **Cores**
+  - **Medicine:** heals, cures and Reboot.
+  - **Battle:** stat Chips and the Escape Key.
+  - **Held:** 8 type amplifiers, Regen Cache, Failsafe and Lucky Bit. Give or take them from the Team menu.
+  - **Shards**
+  - **Key items:** the EXP Share toggle and the Sigils.
+- **Field abilities** need a Sigil plus a Mythcode of a matching type:
+  - **Glide** (`^` chasms): Sun or Storm.
+  - **Surf** (`w` data-sea): Code or Pulse.
+  - **Decrypt** (`%` sealed gates): Code or Virus.
 
-  The Sigils come from Guardians in later zones. For now you can get them from the dev menu.
-- 3 zones: Circuit Grove, Glitch Marsh and Server Shrine. They have static-grass encounters, Restore Terminals, Cloud storage, shops with different stock, and hidden data caches.
-- Two trainers who block the path (each gives a Shard when beaten), and the Guardian boss Ouroboot.
-- A developer menu (backtick key, or DEV in the start menu). It can edit creatures (level, species, moves, status, held item), give credits, items or all key items, teleport, start battles, set story flags, and toggle the encounter rate, sure catch and one-hit KO.
+  The Ember Sigil (Glide) is earned in the volcano. The Tempest Sigil (Surf) and the Root Sigil (Decrypt) come in the next chapter.
+- Data caches are hidden around every zone.
+- A developer menu (backtick key, or DEV in the start menu). It can:
+  - edit creatures (level, species, moves, status, held item);
+  - give credits, items or all key items;
+  - teleport to every zone;
+  - start a battle with any species, Echo, trainer, rival or Guardian;
+  - toggle story flags;
+  - set the encounter rate, sure catch and one-hit KO.
 
-Saves are stored in the browser under the key `mythcode-save-v2`. Saves from the first slice are not carried over.
+Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map
 
