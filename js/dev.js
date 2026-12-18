@@ -31,7 +31,7 @@ async function devMenu(w) {
   for (;;) {
     dlg.show(`DEV · ${S.credits} credits · team ${S.team.length} · cloud ${S.cloud.length} · Codex ${caughtCount()}/${SPECIES.length}`);
     const items = ['Edit creature', 'Add creature', 'Heal whole team', 'Credits +1000', 'Items +10 each', 'Key items: give all', 'Teleport', 'Start battle',
-      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', `Glitched wilds: ${onOff(DEV.glitch)}`, 'Phase 6 tools', 'Close'];
+      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', `Glitched wilds: ${onOff(DEV.glitch)}`, 'Phase 6 tools', 'Phase 7 tools', 'Close'];
     const i = await menu(ui, { title: 'DEV MENU', items, w: 210, x: 8, y: 8, max: 9, start, depth: 1250 });
     if (i < 0 || i === items.length - 1) break;
     start = i;
@@ -46,7 +46,7 @@ async function devMenu(w) {
     if (i === 2) { healAll(); Sound.sfx('heal'); }
     if (i === 3) { S.credits += 1000; Sound.sfx('buy'); }
     if (i === 4) { for (const k in ITEMS) if (ITEMS[k].cat !== 'key') addItem(k, 10); Sound.sfx('buy'); }
-    if (i === 5) { for (const k in ITEMS) if (ITEMS[k].cat === 'key') addItem(k); S.expShare = true; Sound.sfx('save'); dlg.show('Gave the EXP Share (ON) and all three Sigils.'); await wait(ui, 900); }
+    if (i === 5) { for (const k in ITEMS) if (ITEMS[k].cat === 'key' && !ITEMS[k].story) addItem(k); S.expShare = true; Sound.sfx('save'); dlg.show('Gave the EXP Share (ON) and all three Sigils.'); await wait(ui, 900); }
     if (i === 6) { if (await devTeleport(w)) break; }
     if (i === 7) { if (await devBattle(w)) break; }
     if (i === 8) { SPECIES.forEach(s => { S.seen[s.id] = S.caught[s.id] = true; }); Sound.sfx('save'); }
@@ -58,6 +58,7 @@ async function devMenu(w) {
     if (i === 14) await devTime(w);
     if (i === 15) DEV.glitch = !DEV.glitch;
     if (i === 16) { if (await devPhase6(w)) break; }
+    if (i === 17) { if (await devPhase7(w)) break; }
   }
   dlg.hide();
 }
@@ -249,5 +250,31 @@ async function devPhase6(w) {
     if (i === 6) S.ach = {};
     if (i === 7 && S.team[0]) await showCode(ui, encodeTrade(S.team[0]), 'DEV: LEAD AS TRADE CODE');
     Sound.sfx('select');
+  }
+}
+
+async function devPhase7(w) {
+  const S = G.state, ui = w.ui, dlg = w.dlg;
+  for (;;) {
+    dlg.show(`DEV · rep ROOT ${repOf('root')} UNB ${repOf('unbound')} SYN ${repOf('syndicate')} · ch5 ${onOff(S.flags.ch5)} · ch5 done ${onOff(S.flags.ch5done)} · ch6 ${onOff(S.flags.ch6)}`);
+    const items = ['Start chapter 5 (open hatch)', 'Finish chapter 5 (open Citadel)', 'Go: Deprecated Fields', 'Go: Patch Bazaar', 'Go: Fragment Woods', 'Go: Rollback Citadel',
+      'Give 3 Backup Shards', 'Rep +2 all factions', 'Rep reset', 'Double battle test (LOOPBACK)', 'Double battle test (solo)', 'Quest log', 'Back'];
+    const i = await menu(ui, { title: 'PHASE 7', items, w: 270, x: 8, y: 8, max: 9, depth: 1260 });
+    if (i < 0 || i === items.length - 1) return;
+    if (i === 0) { Object.assign(S.flags, { kernel: true, ch5: true }); S.quests = S.quests || {}; if (!S.quests.main5) S.quests.main5 = { stage: 0, end: null }; }
+    if (i === 1) { Object.assign(S.flags, { kernel: true, ch5: true, purgeReady: true, ch5done: true }); S.quests = S.quests || {}; S.quests.main5 = { stage: 2, end: 'done' }; if (!S.quests.main6) S.quests.main6 = { stage: 0, end: null }; }
+    const go = { 2: ['fields', 12, 20], 3: ['bazaar', 14, 5], 4: ['woods', 14, 11], 5: ['citadel', 11, 19] }[i];
+    if (go) { w.enter(go[0], go[1], go[2], 'up'); dlg.hide(); return 'warped'; }
+    if (i === 6) S.bag.backupshard = 3;
+    if (i === 7) { S.rep = S.rep || {}; for (const f of ['root', 'unbound', 'syndicate']) S.rep[f] = (S.rep[f] || 0) + 2; }
+    if (i === 8) S.rep = { root: 0, unbound: 0, syndicate: 0 };
+    if (i === 9 || i === 10) {
+      dlg.hide();
+      const cfg = { kind: 'trainer', trainer: 'wardens1', foes: makeTeam(TRAINERS.wardens1.team), double: true };
+      if (i === 9) cfg.ally = allyFor('loopback');
+      const r = await w.battle(cfg); if (r === 'lose') healAll();
+      return 'warped';
+    }
+    if (i === 11) await questScreen(ui);
   }
 }

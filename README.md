@@ -38,7 +38,7 @@ In Chapter 4, the three Sigils open a hatch behind Ouroboot's altar that leads d
 2. Its true form, Loopback.
 
 After the credits roll, the post-game opens:
-- Loopback can be bound in the Core, which completes the 52-species Codex.
+- Loopback can be bound in the Core.
 - The Arena's **Champion Tier** opens, ending with Champion Vega.
 - Kade and Mira wait in Glitch City for rematches you can repeat.
 - Wild Echoes are gone for good.
@@ -85,7 +85,8 @@ After the credits roll, the post-game opens:
   - toggle story flags;
   - set the encounter rate, sure catch and one-hit KO;
   - set the time of day and the weather, and raise or lower friendship;
-  - force Glitched wild encounters, give the ride items, add a random Splice, and unlock achievements.
+  - force Glitched wild encounters, give the ride items, add a random Splice, and unlock achievements;
+  - (Phase 7 tools) start or finish Chapter 5, jump to the Legacy Net zones, give Backup Shards, change faction trust, and start a test double battle.
 
 **Living world (Phase 5).**
 
@@ -111,6 +112,18 @@ After the credits roll, the post-game opens:
 - **Achievements.** 22 of them, some with rewards. See them on the trophy shelf or the Netwalker card, which now shows your trainer ID.
 - **Gift and trade codes.** Redeem gift codes at the Gift Terminal (try HELLOWORLD). SEND TRADE turns a Mythcode into a short code and removes it from your save; RECEIVE TRADE in another save brings it in. Codes can be pasted.
 
+**Act 2: the Legacy Net (Phase 7).**
+
+After the credits, talk to LOOPBACK in the Kernel (it now stands near the west wall). It explains that ROOTKEEPER, the Architect's backup, has woken up and wants to roll the Network back to its first design. A hatch in the Kernel's west wall opens into the Legacy Net.
+
+- **Chapter 5: Deprecated.** Four new zones at Lv 52 to 62: the Deprecated Fields, the Patch Bazaar (a town), the Fragment Woods (the Unbound camp) and the Rollback Citadel.
+- **Three factions.** ROOTKEEPER, the Unbound (badly uploaded myths) and the Patchwork Syndicate (humans who sell upload bugs). Your choices raise or lower your trust with each one. Trust changes their dialogue, and Syndicate trust changes prices at the Bazaar shop. The Netwalker card shows your trust, and QUESTS in the start menu opens the quest log.
+- **Quest chains.** Deliver Sable's crate of glitched Cores to Grub, or give it to the Unbound. Find the lost Wailbit and defend the Unbound camp. Collect three Backup Shards for ROOTKEEPER, then give them, destroy them or sell them to Sable. Finishing two of the three starts the Purge.
+- **Double battles.** Two Mythcodes a side. You pick a move and a target for each of yours; an ally Netwalker (LOOPBACK or Mira) can fight beside you. If the ally runs out, you cover both slots. The Wardens, the Hunter Pack and the Purge are double battles.
+- **Chapter 6: Rollback.** Climb the Citadel, answer the Sphinxcode's three riddles, beat Warden Prime and learn who ROOTKEEPER really is.
+- **30 new species**, including Baku, griffin, banshee, minotaur, Anansi, tsukumogami, kelpie, leshy, thunderbird, sphinx and wendigo lines, plus Wardroid and the Syndicate's stitched-together Chimerax. The Codex now has 82 species. Kade fights with a Splice now.
+- 4 new Architect logs, 13 new moves, 4 new music tracks and 5 new achievements.
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map
@@ -123,7 +136,9 @@ Saves are stored in the browser under the key `mythcode-save-v2`.
 | `js/state.js`  | Save data, stat formulas and creature creation. |
 | `js/ui.js`     | Input (keyboard and touch), dialog, menus, and the Team, Summary and Codex screens. |
 | `js/battle.js` | The battle scene. |
+| `js/double.js` | Double battles (extends the battle scene). |
 | `js/world.js`  | The overworld, the UI overlay, the title and boot scenes, and game setup. |
+| `js/story.js`  | Act 2: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
 
 ## How to extend it
 

@@ -729,6 +729,197 @@ const Art = (() => {
     return p;
   }
 
+
+  // ---------- Phase 7: Legacy Net Mythcodes ----------
+  // Baku: tapir dream-eater (Moon/Code)
+  function baku(p, s) {
+    const body = ['#9a8ad8', '#6f5fc0', '#3a2f7a'][s], belly = '#efe6ff', star = '#ffe14d', cab = '#5ef2d6';
+    if (s === 2) p.ring(16, 15, 14, '#b7a6ff', a => a > 0.3 && a < 2.8);
+    p.layer(l => { l.ell(18, 20, s ? 10 : 8, s ? 7 : 6, body); l.rect(11, 24, 4, 7, body); l.rect(23, 24, 4, 7, body); if (s) { l.rect(16, 25, 3, 6, body); } });
+    p.layer(l => l.ell(17, 21, 6, 3, belly));
+    p.layer(l => { l.ell(9, 14, 6, 5, body); l.path([[4, 16], [2, 20], [3, 23], [5, 24]], body, 3); l.ell(12, 9, 2, 2, body); });
+    p.set(5, 24, '#ff8fc8');
+    eye(p, 7, 12, s === 2 ? star : cab, '#ffffff');
+    for (let i = 0; i < 3 + s * 2; i++) { const x = 14 + i * 3, y = 15 + (i % 2) * 2; p.set(x, y, star); }
+    p.path([[19, 18], [23, 18], [23, 21], [27, 21]], cab);
+    if (s) { p.layer(l => l.ell(25, 11, 4, 3, '#d8d0ff'), { edge: false }); p.layer(l => l.ell(29, 7, 2, 2, '#d8d0ff'), { edge: false }); p.set(25, 11, star); }
+    if (s === 2) { p.rect(8, 3, 1, 3, star); p.rect(11, 2, 1, 3, star); p.rect(14, 3, 1, 3, star); p.rect(7, 5, 9, 1, star); }
+    p.outline();
+  }
+  // Griffin: eagle head, lion body (Storm/Chrome)
+  function griffin(p, s) {
+    const fur = ['#d8b070', '#c8964a', '#a8742a'][s], head = '#f4f0e8', wing = ['#8fa8c8', '#6f8fb8', '#c3ccd4'][s], beak = '#ffd34d', chrome = '#c3ccd4';
+    p.layer(l => l.poly(s ? [[14, 14], [24, 0], [31, 2], [30, 10], [24, 16]] : [[15, 15], [22, 5], [27, 8], [24, 16]], wing));
+    for (let i = 0; i < 3 + s; i++) p.line(17 + i * 2, 14, 22 + i * 3, 4 + i, chrome);
+    p.layer(l => l.path([[24, 22], [29, 24], [31, 19]], fur, 2)); p.rect(29, 17, 2, 3, wing);
+    p.layer(l => { l.ell(19, 21, s ? 9 : 7, s ? 6 : 5, fur); l.rect(11, 24, 3, 7, fur); l.rect(15, 25, 3, 6, fur); l.rect(22, 25, 3, 6, fur); l.rect(25, 24, 3, 7, fur); });
+    p.layer(l => { l.ell(10, 13, s ? 6 : 5, s ? 6 : 5, head); l.poly([[13, 8], [16, 5], [15, 11]], head); });
+    p.layer(l => l.poly([[5, 12], [1, 15], [5, 17]], beak)); p.set(2, 15, '#b8860b');
+    eye(p, 7, 11, '#6fb7ff', '#ffffff');
+    p.path([[13, 19], [17, 19], [17, 22], [21, 22]], '#6fb7ff');
+    if (s === 2) { p.rect(6, 5, 8, 2, chrome); p.set(8, 4, '#6fb7ff'); p.set(12, 4, '#6fb7ff'); p.path([[3, 26], [6, 23]], '#6fb7ff'); }
+    p.outline();
+  }
+  // Banshee: wailing spirit (Moon/Virus)
+  function banshee(p, s) {
+    const robe = s ? '#3a3a6a' : '#6a6aa0', hair = s ? '#e8e4f4' : '#b7a6ff', face = '#d8e8f4', glow = '#ff4f8b';
+    p.layer(l => l.poly([[9, 12], [21, 12], [s ? 27 : 24, 30], [20, 27], [16, 31], [12, 27], [s ? 6 : 8, 30]], robe));
+    p.layer(l => { l.ell(15, 10, 6, 7, hair); l.poly([[9, 9], [5, s ? 28 : 22], [11, 15]], hair); l.poly([[21, 9], [26, s ? 26 : 20], [19, 15]], hair); });
+    p.layer(l => l.ell(14, 11, 4, 5, face));
+    p.rect(11, 9, 2, 2, INK); p.rect(15, 9, 2, 2, INK); p.set(11, 9, glow); p.set(15, 9, glow);
+    p.ell(13, 14, 1, 2, INK);
+    for (let i = 0; i < (s ? 3 : 2); i++) p.ring(13, 14, 5 + i * 3, i % 2 ? '#ff4f8b' : '#b7a6ff', a => a < 2.4 || a > 4);
+    p.path([[12, 20], [15, 20], [15, 24], [18, 24]], glow);
+    p.outline();
+  }
+  // Minotaur: bull of the maze (Chrome/Sun)
+  function minotaur(p, s) {
+    const fur = ['#a8744a', '#8a5a3a', '#6a3a2a'][s], horn = '#fff4d0', metal = '#c3ccd4', ring = '#ffd34d', glow = '#ffb03a';
+    const big = s > 0;
+    p.layer(l => { l.rect(big ? 10 : 12, 22, 4, 9, fur); l.rect(big ? 18 : 17, 22, 4, 9, fur); });
+    p.rect(big ? 10 : 12, 29, 4, 2, metal); p.rect(big ? 18 : 17, 29, 4, 2, metal);
+    p.layer(l => { l.ell(16, 17, big ? 8 : 6, big ? 7 : 6, fur); l.rect(big ? 6 : 9, 14, 3, 8, fur); l.rect(big ? 23 : 21, 14, 3, 8, fur); });
+    p.layer(l => l.rect(12, 18, 8, 4, metal)); p.path([[13, 20], [19, 20]], glow);
+    if (s === 2) { p.layer(l => { l.rect(25, 2, 2, 22, '#5a4a4a'); l.poly([[22, 3], [31, 1], [31, 10], [22, 8]], metal); }); p.set(26, 5, glow); }
+    p.layer(l => { l.ell(15, 9, 5, 5, fur); l.ell(13, 12, 4, 3, '#d8a878'); });
+    p.layer(l => { l.path([[10, 7], [6, 6], [4, 2]], horn, 2); l.path([[20, 7], [24, 6], [26, 2]], horn, 2); });
+    eye(p, 12, 8, glow, '#ffffff'); eye(p, 17, 8, glow, '#ffffff');
+    p.ring(13, 13, 2, ring, a => a > 0.5 && a < 2.6);
+    p.outline();
+  }
+  // Anansi: storyteller spider (Code/Virus)
+  function spider(p, s) {
+    const body = ['#4a3a6a', '#3a2a5a', '#2a1a4a'][s], mark = '#3ee0c8', mark2 = '#ff4f8b', legC = ['#6a5a8a', '#5a4a7a', '#4a3a6a'][s];
+    if (s) { for (let i = 0; i < 4; i++) p.ring(16, 14, 5 + i * 4, i % 2 ? '#3a6a72' : '#8a80a8', a => (Math.floor(a * 3) % 2) === 0); }
+    p.layer(l => { [[-1, 0], [1, 0]].forEach(([d]) => { for (let k = 0; k < 4; k++) { const y = 16 + k * 3; l.path([[16, y], [16 + d * 9, y - 5], [16 + d * (12 + k), y + 6 + k]], legC, 2); } }); });
+    p.layer(l => l.ell(16, 21, s ? 7 : 6, s ? 6 : 5, body));
+    p.layer(l => l.ell(16, 13, s ? 5 : 4, 4, body));
+    p.path([[13, 19], [16, 22], [19, 19]], mark); p.set(16, 24, mark2);
+    for (let i = 0; i < (s ? 6 : 4); i++) p.set(13 + (i % 3) * 3, 11 + Math.floor(i / 3) * 2, i < 2 ? mark2 : mark);
+    if (s === 2) { p.rect(12, 6, 9, 2, '#ffd34d'); p.set(14, 5, mark2); p.set(18, 5, mark2); }
+    p.outline();
+  }
+  // Tsukumogami: old tools that came alive (Chrome/Moon)
+  function tsukumo(p, s) {
+    const paper = '#f4e8c8', red = '#d83a4a', wood = '#8a5a3a', metal = '#c3ccd4', glow = '#b7a6ff';
+    if (s === 0) { // umbrella with one eye, one leg
+      p.layer(l => l.poly([[16, 2], [29, 14], [3, 14]], red));
+      for (let i = 0; i < 4; i++) p.line(16, 3, 5 + i * 8, 14, '#a82a3a');
+      p.layer(l => { l.rect(15, 14, 2, 12, wood); l.ell(16, 28, 3, 2, '#e8c8a0'); });
+      p.rect(13, 7, 6, 4, paper); eye(p, 15, 8, INK, glow); p.path([[10, 12], [14, 12]], paper);
+      p.ell(23, 12, 3, 1, '#ff8fc8');
+    } else if (s === 1) { // paper lantern with a grin
+      p.layer(l => { l.rect(12, 2, 8, 3, wood); l.ell(16, 16, 10, 11, paper); l.rect(12, 27, 8, 3, wood); });
+      for (let y = 9; y < 26; y += 4) p.line(7, y, 25, y, '#d8c8a0');
+      p.rect(10, 12, 4, 3, INK); p.set(11, 13, glow); p.rect(18, 12, 4, 3, INK); p.set(19, 13, glow);
+      p.layer(l => l.poly([[9, 19], [23, 19], [20, 24], [12, 24]], red));
+      p.line(10, 19, 22, 19, '#ffffff'); p.ell(16, 4, 1, 1, '#ffd34d');
+    } else { // a walking pile of old tools
+      p.layer(l => { l.rect(9, 22, 4, 9, wood); l.rect(19, 22, 4, 9, wood); });
+      p.layer(l => { l.rect(7, 12, 18, 12, metal); l.rect(4, 13, 3, 9, wood); l.rect(25, 13, 3, 9, wood); });
+      p.rect(9, 15, 14, 6, '#2a2440'); for (let i = 0; i < 3; i++) p.rect(10 + i * 4, 16, 3, 4, i === 1 ? glow : '#5ef2d6');
+      p.layer(l => { l.poly([[8, 12], [16, 3], [24, 12]], red); l.rect(15, 0, 2, 4, wood); });
+      eye(p, 12, 8, INK, glow); eye(p, 18, 8, INK, glow);
+      p.layer(l => l.ell(29, 6, 2, 4, paper)); p.set(29, 6, '#ffd34d');
+    }
+    p.outline();
+  }
+  // Kelpie: water horse with a kelp mane (Storm/Moon)
+  function kelpie(p, s) {
+    const body = s ? '#2a5a8a' : '#4a7aa8', mane = s ? '#2a8a6a' : '#4aa87a', water = '#9fe8ff', glow = '#b7a6ff';
+    p.layer(l => l.path([[24, 20], [29, 22], [31, 28], [27, 30]], mane, 3));
+    p.layer(l => { l.rect(10, 21, 3, 9, body); l.rect(14, 22, 3, 8, body); l.rect(20, 22, 3, 8, body); l.rect(24, 21, 3, 9, body); });
+    [[10, 28], [14, 28], [20, 28], [24, 28]].forEach(([x, y]) => p.rect(x - 1, y + 1, 5, 2, water));
+    p.layer(l => l.ell(18, 19, 10, 5, body));
+    p.layer(l => l.poly([[7, 19], [11, 9], [15, 12], [12, 20]], body));
+    p.layer(l => { l.ell(6, 9, 5, 3, body); l.poly([[8, 6], [10, 2], [11, 7]], body); });
+    p.layer(l => l.path([[11, 5], [14, 9], [16, 14], [18, 15]], mane, 3));
+    eye(p, 4, 8, glow, '#ffffff'); p.set(1, 10, INK);
+    for (let i = 0; i < 4; i++) p.set(14 + i * 4, 23 - (i % 2), water);
+    if (s) { p.ring(18, 19, 12, '#5ef2d6', a => a > 3.4 && a < 4.6); p.path([[13, 16], [18, 16], [18, 19], [22, 19]], glow); }
+    p.outline();
+  }
+  // Leshy: forest guardian with antlers (Bloom/Virus)
+  function leshy(p, s) {
+    const bark = ['#7a5a3a', '#5a4030', '#3a2a22'][s], moss = ['#72d66a', '#4fb85a', '#2f8150'][s], glow = s === 2 ? '#ff4f8b' : '#ffe14d', ant = '#d8c8a0';
+    const h = [0, 2, 4][s];
+    p.layer(l => { l.rect(11, 23, 4, 8, bark); l.rect(18, 23, 4, 8, bark); l.path([[11, 30], [8, 31]], bark, 2); l.path([[22, 30], [25, 31]], bark, 2); });
+    p.layer(l => { l.ell(16, 18 - h / 2, 7 + s, 7 + h / 2, bark); l.path([[10, 15], [5, 20], [4, 25]], bark, 2); l.path([[22, 15], [27, 20], [28, 25]], bark, 2); });
+    p.layer(l => { l.ell(16, 14 - h, 7 + s, 4, moss); l.ell(12, 22, 2, 2, moss); });
+    p.layer(l => l.ell(15, 9 - h, 5, 5, bark));
+    p.layer(l => { l.path([[12, 6 - h], [9, 2 - h], [6, 2 - h]], ant, 1); l.path([[10, 3 - h], [9, 0]], ant); l.path([[18, 6 - h], [21, 2 - h], [24, 2 - h]], ant); l.path([[22, 3 - h], [23, 0]], ant); if (s) { l.path([[7, 2 - h], [4, 0]], ant); l.path([[24, 2 - h], [27, 0]], ant); } }, { shade: false });
+    p.rect(12, 8 - h, 2, 2, glow); p.rect(17, 8 - h, 2, 2, glow);
+    for (let i = 0; i < 3 + s; i++) p.set(11 + i * 3, 19 - h / 2 + (i % 2) * 3, s === 2 ? '#ff4f8b' : '#5ef2d6');
+    if (s === 2) p.glitch(20, 21, 2);
+    p.outline();
+  }
+  // Thunderbird: storm eagle (Storm/Sun)
+  function thunderbird(p, s) {
+    const body = s ? '#2a3a7a' : '#4a5aa8', wing = s ? '#1a2a5a' : '#6f8fc8', gold = '#ffd34d', bolt = '#ffe14d', beak = '#ffb03a';
+    p.layer(l => { l.poly(s ? [[14, 12], [2, 0], [4, 9], [0, 12], [12, 20]] : [[14, 14], [5, 6], [6, 13], [12, 19]], wing); l.poly(s ? [[18, 12], [31, 1], [29, 10], [31, 14], [20, 20]] : [[18, 14], [27, 7], [26, 14], [20, 19]], wing); });
+    if (s) { p.path([[4, 3], [8, 8], [6, 9], [10, 14]], bolt); p.path([[28, 3], [24, 8], [26, 9], [22, 14]], bolt); }
+    p.layer(l => { l.ell(16, 19, s ? 6 : 5, s ? 7 : 6, body); l.poly([[13, 25], [16, 31], [19, 25]], wing); });
+    p.layer(l => l.ell(15, 10, s ? 5 : 4, 4, body));
+    p.layer(l => l.poly([[11, 10], [7, 12], [11, 13]], beak));
+    eye(p, 13, 8, gold, '#ffffff');
+    p.path([[14, 16], [17, 19], [15, 21], [18, 24]], bolt);
+    if (s) { p.rect(12, 4, 7, 2, gold); p.set(13, 3, '#ff5fa2'); p.set(17, 3, '#ff5fa2'); }
+    p.layer(l => { l.rect(13, 25, 2, 3, beak); l.rect(17, 25, 2, 3, beak); });
+    p.outline();
+  }
+  // Sphinx: riddling lion (Code/Sun)
+  function sphinx(p, s) {
+    const fur = s ? '#e8b860' : '#f0d090', head = '#3ee0c8', gold = '#ffd34d', blue = '#2a5aa8', face = '#d8a878';
+    if (s) p.layer(l => l.poly([[18, 14], [28, 2], [31, 6], [26, 16]], '#f4e8c8'));
+    p.layer(l => l.path([[24, 24], [29, 22], [30, 16]], fur, 2)); p.rect(29, 14, 2, 3, blue);
+    p.layer(l => { l.ell(19, 23, s ? 9 : 7, 5, fur); l.rect(6, 26, s ? 12 : 10, 4, fur); l.rect(22, 26, 5, 4, fur); });
+    p.layer(l => { l.poly([[5, 8], [14, 8], [16, 20], [3, 20]], head); });
+    for (let y = 10; y < 20; y += 3) p.line(4, y, 15, y, blue);
+    p.layer(l => l.ell(9, 12, 4, 5, face));
+    eye(p, 6, 11, INK, gold); eye(p, 10, 11, INK, gold);
+    p.rect(8, 15, 2, 1, INK);
+    p.rect(5, 6, 10, 2, gold); if (s) { p.set(9, 4, gold); p.set(9, 5, gold); p.set(9, 3, '#ff5fa2'); }
+    p.path([[17, 21], [21, 21], [21, 24], [25, 24]], head);
+    p.outline();
+  }
+  // Wendigo: antlered skull, all hunger (Virus/Moon)
+  function wendigo(p, s) {
+    const body = s ? '#2a2236' : '#4a4256', bone = '#e8e0d0', glow = '#ff4f8b', ant = '#a89880';
+    p.layer(l => { l.rect(11, 22, 3, 9, body); l.rect(18, 22, 3, 9, body); l.path([[9, 13], [4, 20], [3, s ? 28 : 24]], body, 2); l.path([[23, 13], [28, 20], [29, s ? 28 : 24]], body, 2); });
+    p.layer(l => l.poly([[10, 11], [22, 11], [21, 24], [11, 24]], body));
+    for (let y = 14; y < 22; y += 2) p.line(12, y, 20, y, '#3a3246');
+    p.layer(l => l.ell(16, 8, 5, 5, bone));
+    p.layer(l => { l.path([[12, 5], [8, 1], [5, 2]], ant); l.path([[9, 2], [8, 0]], ant); l.path([[20, 5], [24, 1], [27, 2]], ant); l.path([[23, 2], [24, 0]], ant); if (s) { l.path([[6, 2], [3, 0]], ant); l.path([[26, 2], [29, 0]], ant); } }, { shade: false });
+    p.rect(13, 7, 2, 2, INK); p.rect(17, 7, 2, 2, INK); p.set(13, 7, glow); p.set(18, 7, glow);
+    p.line(14, 11, 18, 11, INK); p.set(15, 12, bone); p.set(17, 12, bone);
+    if (s) { p.glitch(17, 18, 2); p.glitch(25, 25, -1); p.set(2, 28, glow); p.set(29, 28, glow); }
+    p.outline();
+  }
+  // Wardroid: ROOTKEEPER's white sentinel (Chrome/Code)
+  function wardroid(p) {
+    const white = '#f4f0f8', grey = '#c8c4d4', glow = '#5ef2d6';
+    p.layer(l => { l.rect(10, 22, 4, 9, grey); l.rect(18, 22, 4, 9, grey); });
+    p.layer(l => { l.poly([[7, 12], [25, 12], [23, 24], [9, 24]], white); l.rect(3, 13, 4, 11, grey); l.rect(25, 13, 4, 11, grey); });
+    p.layer(l => l.poly([[2, 8], [7, 12], [7, 25], [2, 22]], '#e0dcec'));
+    p.ring(16, 18, 3, glow); p.set(16, 18, '#ffffff');
+    p.layer(l => l.rect(11, 3, 10, 8, white));
+    p.rect(12, 6, 8, 2, '#2a2440'); p.rect(13, 6, 6, 2, glow);
+    p.rect(15, 0, 2, 3, grey); p.set(15, 0, glow);
+    p.outline();
+  }
+  // Chimerax: the Syndicate's stitched chimera (Virus/Chrome)
+  function chimera(p) {
+    const lion = '#c8964a', goat = '#e8e0d0', snake = '#4fb85a', stitch = '#ff4f8b', metal = '#c3ccd4';
+    p.layer(l => l.path([[24, 22], [29, 18], [31, 12], [28, 9]], snake, 3)); p.layer(l => l.ell(27, 8, 3, 2, snake)); p.set(26, 7, '#ffe14d');
+    p.layer(l => { l.ell(18, 21, 9, 6, lion); l.rect(10, 24, 4, 7, lion); l.rect(15, 25, 3, 6, metal); l.rect(21, 25, 3, 6, lion); l.rect(24, 24, 3, 7, metal); });
+    p.layer(l => { l.ell(19, 12, 4, 4, goat); l.path([[18, 9], [20, 4], [24, 3]], '#a89880', 2); });
+    eye(p, 18, 11, INK, '#ffe14d');
+    p.layer(l => { l.ell(9, 15, 6, 6, '#a8742a'); l.ell(8, 16, 4, 4, lion); });
+    eye(p, 5, 14, INK, '#ffffff'); p.set(3, 18, INK); p.line(4, 19, 7, 19, '#ffffff');
+    for (let y = 14; y < 28; y += 2) { p.set(14, y, stitch); p.set(13, y + 1, stitch); }
+    for (let x = 19; x < 25; x += 2) p.set(x, 17, stitch);
+    p.outline();
+  }
   const CREATURES = {
     kitsunode: p => kitsune(p, 0), kyubyte: p => kitsune(p, 1), kitsunexus: p => kitsune(p, 2),
     phoenixel: p => phoenix(p, 0), helioframe: p => phoenix(p, 1), heliarch: p => phoenix(p, 2),
@@ -746,6 +937,18 @@ const Art = (() => {
     cirrowl: p => owl(p, 0), stratowl: p => owl(p, 1), yetinet: yeti, pegasync: pegasus, tenguard: tengu, qilink: qilin,
     kappacitor: p => kappa(p, 0), kappatron: p => kappa(p, 1), sealkie: seal, bookwyrm: p => bookwyrm(p, 0), grimwyrm: p => bookwyrm(p, 1),
     mimicache: mimic, medusync: jelly, raijinet: raijin, akashroot: akash, loopback: loopbackArt,
+    bakubit: p => baku(p, 0), bakudream: p => baku(p, 1), bakunox: p => baku(p, 2),
+    gryphlet: p => griffin(p, 0), gryphware: p => griffin(p, 1), gryphonix: p => griffin(p, 2),
+    wailbit: p => banshee(p, 0), banshriek: p => banshee(p, 1),
+    minibull: p => minotaur(p, 0), minotaurbo: p => minotaur(p, 1), labyrinthor: p => minotaur(p, 2),
+    spindlebyte: p => spider(p, 0), anansinet: p => spider(p, 1), webmatron: p => spider(p, 2),
+    kasabyte: p => tsukumo(p, 0), chochinode: p => tsukumo(p, 1), tsukumogear: p => tsukumo(p, 2),
+    kelpix: p => kelpie(p, 0), kelpiewave: p => kelpie(p, 1),
+    leshling: p => leshy(p, 0), leshygrove: p => leshy(p, 1), leshyroot: p => leshy(p, 2),
+    thunderchick: p => thunderbird(p, 0), thunderbyrd: p => thunderbird(p, 1),
+    riddlecat: p => sphinx(p, 0), sphinxcode: p => sphinx(p, 1),
+    wendibyte: p => wendigo(p, 0), wendigrim: p => wendigo(p, 1),
+    wardroid, chimerax: chimera,
   };
 
   // ---------- People (16x16) ----------
@@ -764,6 +967,12 @@ const Art = (() => {
     loopback: { hood: '#140a1a', coat: '#2a0a1e', skin: '#3a1030', visor: '#ff2a5a', trim: '#5ef2d6' },
     vega:     { hood: '#f4f0ff', coat: '#3a2a6a', skin: '#e8bfa0', visor: '#ffd34d', trim: '#ffd34d' },
     echo:     { hood: '#4a4a5a', coat: '#26222f', skin: '#b8a8b8', visor: '#ff4f8b', trim: '#ff4f8b' },
+    warden:   { hood: '#e8eef6', coat: '#8a96a8', skin: '#c9d3dc', visor: '#5ef2d6', trim: '#5ef2d6' },
+    prime:    { hood: '#ffffff', coat: '#3a4a66', skin: '#c9d3dc', visor: '#ffd34d', trim: '#ffd34d' },
+    rootkeeper:{ hood: '#d8f6ff', coat: '#5ab8d8', skin: '#e8fbff', visor: '#ffffff', trim: '#ffffff' },
+    sable:    { hood: '#3a2a4a', coat: '#141018', skin: '#d8a682', visor: '#ffd34d', trim: '#ffd34d' },
+    syndicate:{ hood: '#5a5660', coat: '#2a2630', skin: '#c99272', visor: '#ffb03a', trim: '#ffb03a' },
+    unbound:  { hood: '#8a6aa8', coat: '#3a2f4a', skin: '#c8a0e0', visor: null, trim: '#ff4f8b' },
   };
   function person(o, dir, f) {
     const p = new PX(16, 16), side = dir === 'left' || dir === 'right', lc = '#231d33';
@@ -918,13 +1127,17 @@ const Art = (() => {
     archive:{ g: '#1f4a52', g2: '#1a4048', g3: '#27565f', path: '#7a3a4a', path2: '#5e2c3a', tree: '#3a2a22', trunk: '#2a1e18', circ: '#5ef2d6', tall: '#2f6e5a', tall2: '#1f5444', water: '#0a2a4a', water2: '#123a5e', bits: '#5ef2d6' },
     kernel: { g: '#2e1834', g2: '#24122a', g3: '#3e2446', path: '#3a0a1a', path2: '#ff2a5a', tree: '#0a0a12', trunk: '#1a0a14', circ: '#ff2a5a', tall: '#3a1030', tall2: '#260a20', water: '#050208', water2: '#120614', bits: '#5ef2d6' },
     home:   { g: '#7a5440', g2: '#6a4636', g3: '#8a6450', path: '#a8746a', path2: '#7a3a5a', tree: '#3a2f4a', trunk: '#2a2236', circ: '#5ef2d6', tall: '#4f9e5f', tall2: '#3f8050', water: '#2b5fa8', water2: '#3a74c4', bits: '#9fe8ff' },
+    fields: { g: '#a8936c', g2: '#9a8560', g3: '#b8a37c', path: '#7a6a52', path2: '#6a5a44', tree: '#6a5a40', trunk: '#4a3a2a', circ: '#d8c08a', tall: '#8a7a50', tall2: '#6e6040', water: '#5a6a6a', water2: '#7a8a84', bits: '#e8dcc0' },
+    bazaar: { g: '#4a3a3a', g2: '#3e3030', g3: '#5a4646', path: '#2e2626', path2: '#ffb03a', tree: '#241c20', trunk: '#3a2a2a', circ: '#ffb03a', tall: '#5a4a3a', tall2: '#40342a', water: '#1d3b63', water2: '#2a5288', bits: '#ffd34d' },
+    woods:  { g: '#2a3a34', g2: '#22302a', g3: '#34463e', path: '#4a3a4a', path2: '#3a2c3a', tree: '#1e3a32', trunk: '#3a2a3a', circ: '#ff4f8b', tall: '#3a2a4a', tall2: '#2a1e38', water: '#1a1430', water2: '#2b2440', bits: '#ff4f8b' },
+    citadel:{ g: '#c9d3dc', g2: '#b4c0cc', g3: '#e2e8f0', path: '#8a96a8', path2: '#5ef2d6', tree: '#e8eef6', trunk: '#6a7688', circ: '#5ef2d6', tall: '#9ab0c8', tall2: '#7a90a8', water: '#0a1a2a', water2: '#5ef2d6', bits: '#5ef2d6' },
     shrine: { g: '#3d3654', g2: '#322c46', g3: '#4a4266', path: '#c9a04a', path2: '#9c7a34', tree: '#262b3a', trunk: '#2b3042', circ: '#5ef2d6', tall: '#5a2f73', tall2: '#40215a', water: '#0d0b1a', water2: '#1a1533', bits: '#b7a6ff' },
   };
   function rnd(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
 
   function groundTile(T, theme, x, y) {
     const p = new PX(16, 16); p.rect(0, 0, 16, 16, T.g);
-    if (theme === 'shrine' || theme === 'city' || theme === 'archive' || theme === 'kernel') {
+    if (theme === 'shrine' || theme === 'city' || theme === 'archive' || theme === 'kernel' || theme === 'citadel' || theme === 'bazaar') {
       p.rect(0, 15, 16, 1, T.g2); p.rect(15, 0, 1, 16, T.g2); p.rect(0, 0, 16, 1, T.g3); p.rect(0, 0, 1, 16, T.g3);
       if (rnd(x, y, 9) < 0.2) { p.path([[3, 8], [8, 8], [8, 4], [12, 4]], mix(T.g, T.circ, 0.35)); p.set(12, 4, mix(T.g, T.circ, 0.7)); }
     } else {
@@ -991,6 +1204,30 @@ const Art = (() => {
           p.set(4, 7, '#9fe8ff'); if (rnd(x, y, 9) < 0.5) p.path([[5, 8], [8, 10], [10, 8]], '#c9d3dc');
           p.rect(11, 13, 2, 1, '#ff5f6b');
         } else p.layer(l => l.poly([[0, 15], [2, 5], [7, 2], [12, 4], [15, 9], [15, 15]], '#8a6a50'));
+        p.outline();
+        const g = groundTile(T, theme, x, y); g.p = g.p.map((c, i) => p.p[i] || c); return g;
+      }
+      if (theme === 'citadel') {
+        const p = new PX(16, 16), face = (CUR_ROWS && CUR_ROWS[y + 1] || '')[x] !== '#';
+        p.rect(0, 0, 16, 16, face ? '#9aa6b8' : '#6a7688'); p.rect(0, 0, 16, 1, face ? '#c9d3dc' : '#8a96a8'); p.rect(0, 15, 16, 1, '#4a5466');
+        p.rect(0, 7, 16, 1, face ? '#7a8698' : '#5a6476'); p.rect((y % 2) * 8 + 3, 0, 1, 7, face ? '#7a8698' : '#5a6476'); p.rect(((y + 1) % 2) * 8 + 3, 8, 1, 7, face ? '#7a8698' : '#5a6476');
+        if (face) { p.rect(0, 11, 16, 1, '#5ef2d6'); if (rnd(x, y, 3) < 0.3) p.rect(6, 3, 4, 2, '#5ef2d6'); }
+        return p;
+      }
+      if (theme === 'bazaar') {
+        const p = new PX(16, 16), r = rnd(x, y, 2), aw = ['#d8402f', '#ffb03a', '#5ef2d6', '#b7a6ff'][Math.floor(rnd(x, y, 5) * 4)];
+        p.rect(0, 0, 16, 16, '#2a2028'); p.rect(0, 0, 16, 1, '#3a2e36');
+        if (r < 0.55) { p.rect(0, 2, 16, 5, aw); for (let i = 0; i < 16; i += 4) p.rect(i, 2, 2, 5, lt(aw, 0.35)); p.rect(0, 7, 16, 1, dk(aw, 0.4));
+          p.rect(2, 10, 12, 5, '#4a3a2a'); p.set(4, 11, '#ffd34d'); p.set(8, 12, '#5ef2d6'); p.set(11, 11, '#ff5fa2'); }
+        else { for (let j = 2; j < 15; j += 4) for (let i = 1; i < 15; i += 5) p.rect(i, j, 3, 2, rnd(x, y, i + j * 3) < 0.4 ? '#ffd34d' : '#1a1418'); }
+        return p;
+      }
+      if (theme === 'woods') {
+        const p = groundTile(T, theme, x, y);
+        p.rect(3, 14, 11, 2, mix(T.g, '#000', 0.3));
+        p.layer(l => l.rect(7, 10, 3, 5, T.trunk));
+        p.layer(l => { l.ell(8, 7, 7, 6.5, T.tree); });
+        if (rnd(x, y, 4) < 0.6) { const gx = Math.floor(rnd(x, y, 5) * 9) + 2, gy = Math.floor(rnd(x, y, 6) * 6) + 2; p.rect(gx, gy, 4, 2, rnd(x, y, 7) < 0.5 ? '#ff4f8b' : '#5ef2d6'); p.rect(gx + 2, gy + 2, 3, 1, '#2a1e38'); }
         p.outline();
         const g = groundTile(T, theme, x, y); g.p = g.p.map((c, i) => p.p[i] || c); return g;
       }

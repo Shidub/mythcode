@@ -9,10 +9,10 @@ function newState() {
     bag: { core: 5, patch: 3 }, credits: 300, expShare: false,
     seen: {}, caught: {}, flags: {}, respawn: { map: 'grove', x: m.respawn.x, y: m.respawn.y }, uid: 1,
     name: '', look: { hood: 0, skin: 0, visor: 1 }, outfit: 'netwalker', clock: 8 * 60, steps: 0, wx: {}, logs: {},
-    visited: {}, splices: {}, glitched: {}, gifts: {}, recv: {}, ach: {}, stats: {}, tid: 10000 + Math.floor(Math.random() * 90000) };
+    visited: {}, splices: {}, glitched: {}, gifts: {}, recv: {}, ach: {}, stats: {}, rep: { root: 0, unbound: 0, syndicate: 0 }, quests: {}, tid: 10000 + Math.floor(Math.random() * 90000) };
 }
 const has = k => (G.state.bag[k] || 0) > 0;
-function addItem(k, n = 1) { const b = G.state.bag; b[k] = (b[k] || 0) + n; if (ITEMS[k].cat === 'key') b[k] = Math.min(1, b[k]); }
+function addItem(k, n = 1) { const b = G.state.bag; b[k] = (b[k] || 0) + n; if (ITEMS[k].cat === 'key' && !ITEMS[k].stack) b[k] = Math.min(1, b[k]); }
 // can this creature receive status st? (one status at a time, and some types are immune)
 const PASSIVE_IMMUNE = { firewall: ['virus'], heatsink: ['heat'], forgeheart: ['heat'], thunderlord: ['jam'], worldmemory: ['heat', 'dorm', 'jam', 'virus'] };
 function canInflict(c, st) {
@@ -226,4 +226,12 @@ function decodeTrade(code) {
   if (gl === 'G') c.gl = true;
   c.ot = ot || 'NET';
   return c;
+}
+
+// an ally Netwalker's team, levelled to keep pace with the player
+function allyFor(id) {
+  const A = ALLIES[id]; if (!A) return null;
+  const top = Math.max(1, ...G.state.team.map(c => c.lvl));
+  const team = A.team.map(([s, d, min]) => { const l = Math.min(100, Math.max(min, top + d)); return makeCreature(teamId(s, l), l); });
+  return { name: A.name, look: A.look, team };
 }

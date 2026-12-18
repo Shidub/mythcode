@@ -252,11 +252,19 @@ class WorldScene extends Phaser.Scene {
     if (def.kind === 'guardian' && S.caught[def.id]) return;
     if (def.kind === 'quest' && S.flags[def.id] && def.leave) return;
     if (def.kind === 'cache' && S.flags[def.id]) return;
+    if (def.kind === 'story' && STORY[def.id] && STORY[def.id].hide && STORY[def.id].hide(S)) return;
     if (def.kind === 'cache') {
       spr = this.add.image(x * 16 + 8, y * 16 + 16, 'cache').setOrigin(0.5, 1);
       this.tweens.add({ targets: spr, y: '-=2', yoyo: true, repeat: -1, duration: 700, ease: 'Sine.inOut' });
     } else if (['heal', 'cloud', 'bed', 'splicer', 'gift', 'trophies'].includes(def.kind)) spr = this.add.image(x * 16 + 8, y * 16 + 16, def.kind).setOrigin(0.5, 1);
-    else if (def.kind === 'guardian') {
+    else if (def.mon === 'shard') {
+      spr = this.add.image(x * 16 + 8, y * 16 + 14, 'core').setOrigin(0.5, 1).setTint(0x9fe8ff);
+      this.tweens.add({ targets: spr, y: '-=3', alpha: 0.6, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.inOut' });
+    } else if (def.mon) {
+      spr = this.add.image(x * 16 + 8, y * 16 + 16, Art.tex({ id: def.mon }, def.mon === 'sphinxcode' ? undefined : 'm')).setOrigin(0.5, 1);
+      if (def.mon === 'sphinxcode') spr.setScale(0.5);
+      this.tweens.add({ targets: spr, y: '-=2', yoyo: true, repeat: -1, duration: 900, ease: 'Sine.inOut' });
+    } else if (def.kind === 'guardian') {
       const gd = GUARDIANS[def.id], corrupt = gd.echo && !S.flags[gd.flag];
       const glow = this.add.ellipse(x * 16 + 8, y * 16, 44, 44, corrupt ? 0xff4f8b : gd.glow || (def.id === 'hephaestack' ? 0xff7a3c : 0xff5fa2), 0.2); this.objs.push(glow);
       this.tweens.add({ targets: glow, scale: 1.3, alpha: 0.05, yoyo: true, repeat: -1, duration: 900 });
@@ -355,6 +363,7 @@ class WorldScene extends Phaser.Scene {
     this.cameras.main.fadeIn(260);
     saveGame();
     if (w.to === 'city' && !G.state.flags.cityIntro) { await wait(this, 900); await this.cityIntro(); }
+    if (STORY_ENTER[w.to]) { await wait(this, 500); await STORY_ENTER[w.to](this); saveGame(); }
   }
   async blocked(w) {
     const S = G.state, [dx, dy] = DIRS[S.dir];
@@ -605,6 +614,7 @@ class WorldScene extends Phaser.Scene {
     this.cameras.main.flash(250, 255, 255, 255); await wait(this, 300);
     this.cameras.main.fadeOut(300); await wait(this, 320);
     bump('flights'); this.enter(m, r.x, r.y, 'down'); this.cameras.main.fadeIn(300); saveGame();
+    if (STORY_ENTER[m]) { await wait(this, 500); await STORY_ENTER[m](this); saveGame(); }
   }
   // ---------- conversation helpers ----------
   async talk(lines) { for (const l of lines) await this.dlg.say(l); this.dlg.hide(); }
@@ -636,6 +646,7 @@ class WorldScene extends Phaser.Scene {
     else if (k === 'gift') await this.giftTerminal();
     else if (k === 'trophies') await trophyScreen(this.ui);
     else if (k === 'homebot') await this.homebot(n);
+    else if (k === 'story') await this.story(n);
   }
 
   // ---------- field abilities & caches ----------
@@ -667,9 +678,9 @@ class WorldScene extends Phaser.Scene {
     this.cameras.main.shake(200, 0.006);
     await this.ui.transition();
     return new Promise(res => {
-      const env = MAP_ENV[G.state.map] || {};
-      this.scene.launch('Battle', Object.assign({ theme: this.M.theme, map: G.state.map, weather: env.indoor ? 'clear' : this.wx, tod: timeOfDay(), indoor: !!env.indoor }, cfg, { onEnd: r => {
-        this.scene.stop('Battle'); this.scene.resume('World');
+      const env = MAP_ENV[G.state.map] || {}, key = cfg.double ? 'Double' : 'Battle';
+      this.scene.launch(key, Object.assign({ theme: this.M.theme, map: G.state.map, weather: env.indoor ? 'clear' : this.wx, tod: timeOfDay(), indoor: !!env.indoor }, cfg, { onEnd: r => {
+        this.scene.stop(key); this.scene.resume('World');
         this.cameras.main.fadeIn(250);
         Sound.music(this.M.music); saveGame(); res(r);
       } }));
@@ -715,20 +726,25 @@ class WorldScene extends Phaser.Scene {
       await this.talk([`Your Codex is complete! All ${SPECIES.length} Mythcodes bound.`, 'You are a true Master Netwalker. Thank you for playing!']);
     }
   }
+  trainerCfg(id) {
+    const tr = TRAINERS[id], cfg = { kind: 'trainer', trainer: id, foes: makeTeam(tr.team), music: tr.music || (tr.rival ? 'rival' : null) };
+    if (tr.double) { cfg.double = true; const al = tr.ally && allyFor(tr.ally); if (al) cfg.ally = al; }
+    return cfg;
+  }
   async trainer(n, spotted) {
     const S = G.state, id = n.def.id, tr = TRAINERS[id];
     if (!spotted) this.faceNpc(n);
     if (S.flags[id] && tr.repeat) {
       await this.talk(tr.after || [tr.win]);
       if (!await this.ask(tr.ask || 'Rematch?')) return;
-      const res = await this.battle({ kind: 'trainer', trainer: id, foes: makeTeam(tr.team), music: tr.rival ? 'rival' : null });
+      const res = await this.battle(this.trainerCfg(id));
       if (res === 'lose') await this.whiteout(); else saveGame();
       return;
     }
     if (S.flags[id]) { await this.talk(tr.after || [tr.win]); return; }
     await this.talk(tr.before);
     if (tr.ask && !spotted && !await this.ask(tr.ask)) { await this.talk([`${tr.name.split(' ').pop().toUpperCase()}: Maybe later, then!`]); return; }
-    const res = await this.battle({ kind: 'trainer', trainer: id, foes: makeTeam(tr.team), music: tr.rival ? 'rival' : null });
+    const res = await this.battle(this.trainerCfg(id));
     if (res === 'win') {
       S.flags[id] = true;
       if (tr.gift) { addItem(tr.gift[0], tr.gift[1]); Sound.sfx('caught'); await this.talk([tr.giftLine, `You received the ${ITEMS[tr.gift[0]].name}!`]); }
@@ -945,13 +961,13 @@ class WorldScene extends Phaser.Scene {
     await this.dlg.say(n.def.greet || 'MERCHANT: Cores, Patches, the finest firmware. What do you need?', { noWait: true });
     let start = 0;
     for (;;) {
-      const i = await menu(this.ui, { title: `Credits: ${S.credits}`, items: keys.map(k => `${ITEMS[k].name.padEnd(15)}${String(ITEMS[k].price).padStart(5)}`), w: 236, x: W - 242, y: 8, start, max: 9,
+      const i = await menu(this.ui, { title: `Credits: ${S.credits}`, items: keys.map(k => `${ITEMS[k].name.padEnd(15)}${String(Math.round(ITEMS[k].price * priceMul())).padStart(5)}`), w: 236, x: W - 242, y: 8, start, max: 9,
         onMove: k => this.dlg.show(`${ITEMS[keys[k]].desc} You have ${S.bag[keys[k]] || 0}.`) });
       if (i < 0) break;
       start = i;
       const k = keys[i], it = ITEMS[k];
-      if (S.credits < it.price) { Sound.sfx('bump'); this.dlg.show("MERCHANT: You're short on credits, friend."); await wait(this.ui, 900); continue; }
-      S.credits -= it.price; addItem(k); Sound.sfx('buy');
+      if (S.credits < Math.round(it.price * priceMul())) { Sound.sfx('bump'); this.dlg.show("MERCHANT: You're short on credits, friend."); await wait(this.ui, 900); continue; }
+      S.credits -= Math.round(it.price * priceMul()); addItem(k); Sound.sfx('buy');
       this.dlg.show(`Bought a ${it.name}. You have ${S.bag[k]}.`);
     }
     await this.dlg.say('MERCHANT: Safe travels, Netwalker.');
@@ -992,6 +1008,7 @@ class WorldScene extends Phaser.Scene {
       if (S.riding) E.push(['ride', { label: 'DISMOUNT', color: '#ffd34d' }]);
       else if (this.canRide()) E.push(['ride', { label: 'RIDE', color: '#ffd34d' }]);
       if (this.skyUser()) E.push(['fly', { label: 'FLY', color: '#ffd34d' }]);
+      if (S.quests && Object.keys(S.quests).length) E.push(['quests', 'QUESTS']);
       E.push(['save', 'SAVE'], ['sound', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON'], ['dev', { label: 'DEV', color: COL.pink }], ['close', 'CLOSE']);
       const i = await menu(this.ui, { title: `${S.credits} credits`, items: E.map(e => e[1]), w: 140, x: W - 146, y: 8, start: Math.min(start, E.length - 1) });
       const k = i < 0 ? 'close' : E[i][0];
@@ -1004,6 +1021,7 @@ class WorldScene extends Phaser.Scene {
       if (k === 'card') await this.netwalkerMenu();
       if (k === 'ride') { await this.toggleRide(); return; }
       if (k === 'fly') { await this.fly(); return; }
+      if (k === 'quests') await questScreen(this.ui);
       if (k === 'save') { const ok = saveGame(); Sound.sfx('save'); await this.dlg.say(ok ? 'Progress saved in this browser.' : 'Saving is not available in this browser.'); this.dlg.hide(); }
       if (k === 'sound') Sound.toggle();
     }
@@ -1018,7 +1036,7 @@ class WorldScene extends Phaser.Scene {
       const sig = ['forge', 'tempest', 'rootg', 'kernel', 'champion'].filter(f => S.flags[f]).length;
       const rows = [['NAME', `${S.name || '???'}  ·  ID ${S.tid || '-----'}`], ['TIME', clockStr()], ['CREDITS', String(S.credits)], ['CODEX', `${caughtCount()} bound · ${seenCount()} seen`],
         ['MILESTONES', `${sig} / 5`], ['ACHIEVEMENTS', `${achCount()} / ${ACHIEVEMENTS.length}`], ['ARCHITECT LOGS', `${logCount()} / ${Object.keys(LOGS).length}`],
-        ['SPLICES', `${Object.keys(S.splices || {}).length} made · ${Object.keys(S.glitched || {}).length} ◆ found`], ['STEPS', String(S.steps || 0)]];
+        ['SPLICES', `${Object.keys(S.splices || {}).length} made · ${Object.keys(S.glitched || {}).length} ◆ found`], S.flags.ch5 ? ['FACTIONS', `ROOT ${repOf('root')} · UNBOUND ${repOf('unbound')} · SYND ${repOf('syndicate')}`] : ['STEPS', String(S.steps || 0)]];
       rows.forEach(([k, v], j) => { c.add(txt(ui, 140, 36 + j * 20, k, { size: 15, color: COL.dim })); c.add(txt(ui, 300, 36 + j * 20, v, { size: 16 })); });
       const stars = achCount(); c.add(txt(ui, 70, 160, '★'.repeat(Math.min(5, Math.floor(stars / 4))) || '☆', { size: 16, color: '#ffd34d', ox: 0.5 }));
       if (S.team[0]) { c.add(ui.add.image(70, 230, Art.tex(S.team[0], 'm')).setScale(3)); c.add(txt(ui, 70, 262, `${sp(S.team[0].id).name} ${'♥'.repeat(hearts(S.team[0]))}`, { size: 14, color: COL.pink, ox: 0.5 })); }
@@ -1309,7 +1327,7 @@ window.game = new Phaser.Game({
   type: Phaser.AUTO, parent: 'game', width: W, height: H, pixelArt: true, backgroundColor: '#140f22',
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
   input: { keyboard: false, activePointers: 3 },
-  scene: [BootScene, TitleScene, WorldScene, UIScene, BattleScene],
+  scene: [BootScene, TitleScene, WorldScene, UIScene, BattleScene, DoubleScene],
 });
 game.events.on('poststep', () => Input.clear());
 bindTouchPad();

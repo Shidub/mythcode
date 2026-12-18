@@ -9,6 +9,10 @@ const BTHEME = {
   peaks:  { sky: [0x6fa8dc, 0xe8f0ff], ground: 0xdfe8f4, grid: 0x6fb7ff, orb: 0xffffff, plat: 0xc0d0e4, hills: 0x9ab0c8 },
   archive:{ sky: [0x04101e, 0x0e3a4a], ground: 0x163a42, grid: 0x5ef2d6, orb: 0x9fe8ff, plat: 0x1f4a52, hills: 0x0a2230 },
   kernel: { sky: [0x000000, 0x2a0614], ground: 0x12060c, grid: 0xff2a5a, orb: 0x5ef2d6, plat: 0x2a0a18, hills: 0x1a0410, eclipse: true },
+  fields: { sky: [0x4a3a2a, 0xc8a878], ground: 0x8a7a5a, grid: 0xe8dcc0, orb: 0xfff0c8, plat: 0xa8936c, hills: 0x5a4a3a },
+  bazaar: { sky: [0x1a0e1a, 0x5a2a3a], ground: 0x3a2a2a, grid: 0xffb03a, orb: 0xffd34d, plat: 0x5a4646, hills: 0x241c20 },
+  woods:  { sky: [0x0e1418, 0x2a3a4a], ground: 0x22302a, grid: 0xff4f8b, orb: 0xc8a0e0, plat: 0x34463e, hills: 0x1e3a32 },
+  citadel:{ sky: [0x8aa0b8, 0xeef4fa], ground: 0xc9d3dc, grid: 0x5ef2d6, orb: 0xffffff, plat: 0xe2e8f0, hills: 0xaebbcb },
   shrine: { sky: [0x0c0918, 0x2d2347], ground: 0x251f3a, grid: 0xb7a6ff, orb: 0xff5fa2, plat: 0x3a3158, hills: 0x171329, eclipse: true },
 };
 const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
@@ -45,7 +49,7 @@ function calcDamage(u, t, m, su, stt) {
 }
 
 class BattleScene extends Phaser.Scene {
-  constructor() { super('Battle'); }
+  constructor(key = 'Battle') { super(key); }
   init(cfg) { this.cfg = cfg; }
   create() {
     const C = this.cfg;
@@ -167,6 +171,11 @@ class BattleScene extends Phaser.Scene {
   st(c) { if (!this.stage.has(c.uid)) this.stage.set(c.uid, { atk: 0, def: 0, spd: 0 }); return this.stage.get(c.uid); }
   speed(c) { return stats(c).spd * stageMul(this.st(c).spd) * (c.status === 'jam' ? 0.5 : 1); }
   boxes() { this.drawFoeBox(); this.drawMyBox(); }
+  // hooks the double-battle scene overrides
+  sprOf(c, mine) { return mine ? this.mySpr : this.foeSpr; }
+  actives() { return [[this.mine, true], [this.foe, false]]; }
+  onField(c) { return c === this.mine; }
+  owned(c) { return G.state.team.includes(c); }
   glitchFx() {
     for (let i = 0; i < 14; i++) {
       const p = this.add.image(FOE.x + Phaser.Math.Between(-50, 50), FOE.y - Phaser.Math.Between(10, 100), 'px').setTint(i % 2 ? 0x5ef2d6 : 0xff5fa2).setScale(2).setDepth(30).setAlpha(0);
@@ -209,8 +218,8 @@ class BattleScene extends Phaser.Scene {
   }
   // a passive's on-entry effect
   async entry(c, mine) {
-    const p = passiveOf(c), other = mine ? this.foe : this.mine;
-    if (p === 'intimidate' && other && other.hp > 0) { await this.say(`${this.label(c, mine)}'s Intimidate!`, { auto: 600 }); await this.applyStages(other, { atk: -1 }, !mine); }
+    const p = passiveOf(c), others = this.actives().filter(([o, m]) => m !== mine && o && o.hp > 0).map(([o]) => o);
+    if (p === 'intimidate' && others.length) { await this.say(`${this.label(c, mine)}'s Intimidate!`, { auto: 600 }); for (const o of others) await this.applyStages(o, { atk: -1 }, !mine); }
     if (p === 'quickboot') { await this.say(`${this.label(c, mine)}'s Quick Boot!`, { auto: 600 }); await this.applyStages(c, { spd: 1 }, mine); }
   }
 
@@ -392,15 +401,15 @@ class BattleScene extends Phaser.Scene {
     await this.say(['Argh! It broke free!', 'Almost had it!', 'So close! The Core cracked open!', 'It shook loose at the last second!'][w]);
     return 'ok';
   }
-  foeMove() {
-    const f = this.foe, ms = f.moves;
+  foeMove(f = this.foe, foeT = this.mine) {
+    const ms = f.moves;
     if (this.cfg.kind === 'wild' && !this.cfg.legend) return Phaser.Utils.Array.GetRandom(ms);
-    const tgt = sp(this.mine.id).types, st = this.st(f), mx = stats(f).hp;
+    const tgt = sp(foeT.id).types, st = this.st(f), mx = stats(f).hp;
     const score = id => {
       const m = MOVES[id];
       if (m.pow) return m.pow * effectiveness(m.type, tgt) * (m.type && sp(f.id).types.includes(m.type) ? 1.5 : 1) * m.acc / 100;
       if (m.heal) return f.hp < mx * 0.45 ? 90 : 0;
-      if (m.st) return canInflict(this.mine, m.st) ? 55 : 0;
+      if (m.st) return canInflict(foeT, m.st) ? 55 : 0;
       if (m.self) return Object.keys(m.self).some(k => st[k] < 2) ? 40 : 0;
       if (m.foe) return 30;
       return 10;
@@ -409,7 +418,7 @@ class BattleScene extends Phaser.Scene {
     return ms.slice().sort((a, b) => score(b) - score(a))[0];
   }
   async doMove(u, t, id, mine) {
-    const un = this.label(u, mine), us = mine ? this.mySpr : this.foeSpr, ts = mine ? this.foeSpr : this.mySpr;
+    const un = this.label(u, mine), us = this.sprOf(u, mine), ts = this.sprOf(t, !mine);
     if (u.status === 'dorm') {
       if (--u.stt > 0) { this.statusFx(us, 'dorm'); await this.say(`${un} is dormant... Zzz.`, { auto: 750 }); return; }
       cure(u); this.boxes(); await this.say(`${un} woke up!`, { auto: 700 });
@@ -432,7 +441,7 @@ class BattleScene extends Phaser.Scene {
       if (DEV.ohko && mine) r.dmg = t.hp;
       const lethal = r.dmg >= t.hp && t.hp > 1 && !(DEV.ohko && mine);
       const lastline = lethal && passiveOf(t) === 'lastline' && t.hp >= stats(t).hp;
-      const tough = lethal && !lastline && !mine && friend(t) >= 150 && Math.random() < (friend(t) >= 220 ? 0.2 : 0.1);
+      const tough = lethal && !lastline && this.owned(t) && friend(t) >= 150 && Math.random() < (friend(t) >= 220 ? 0.2 : 0.1);
       const saved = lethal && !lastline && !tough && t.held === 'failsafe';
       if (lastline || tough || saved) r.dmg = t.hp - 1;
       t.hp = Math.max(0, t.hp - r.dmg);
@@ -440,7 +449,7 @@ class BattleScene extends Phaser.Scene {
       if (lastline) await this.say(`${this.label(t, !mine)} held on with Last Line!`, { auto: 900 });
       if (tough) { Sound.sfx('up'); await this.say(`${this.label(t, !mine)} toughed it out so you wouldn't worry!`, { auto: 1000 }); }
       if (passiveOf(u) === 'leech' && u.hp > 0 && u.hp < stats(u).hp) { u.hp = Math.min(stats(u).hp, u.hp + Math.max(1, Math.floor(r.dmg / 8))); await this.animHp(u); await this.say(`${un} leeched some HP!`, { auto: 600 }); }
-      if (saved) { delete t.held; Sound.sfx('up'); await this.say(`${this.label(t, !mine)} held on with its Failsafe!`, { auto: 900 }); if (!mine) this.drawMyBox(); }
+      if (saved) { delete t.held; Sound.sfx('up'); await this.say(`${this.label(t, !mine)} held on with its Failsafe!`, { auto: 900 }); this.boxes(); }
       if (r.crit) await this.say('A critical hit!', { auto: 700 });
       if (r.eff > 2) await this.say("It's devastating!", { auto: 800 });
       else if (r.eff > 1) await this.say("It's super effective!", { auto: 800 });
@@ -461,7 +470,7 @@ class BattleScene extends Phaser.Scene {
     }
   }
   async applyStages(c, ch, mine) {
-    const s = this.st(c), spr = mine ? this.mySpr : this.foeSpr, name = this.label(c, mine);
+    const s = this.st(c), spr = this.sprOf(c, mine), name = this.label(c, mine);
     for (const [k, v] of Object.entries(ch)) {
       const nv = Phaser.Math.Clamp(s[k] + v, -4, 4), sn = { atk: 'ATK', def: 'DEF', spd: 'SPD' }[k];
       if (nv === s[k]) { await this.say(`${name}'s ${sn} won't go any ${v > 0 ? 'higher' : 'lower'}!`, { auto: 700 }); continue; }
@@ -476,7 +485,7 @@ class BattleScene extends Phaser.Scene {
       return;
     }
     inflict(c, st);
-    this.statusFx(mine ? this.mySpr : this.foeSpr, st); Sound.sfx('down');
+    this.statusFx(this.sprOf(c, mine), st); Sound.sfx('down');
     this.boxes();
     await this.say(name + S.got, { auto: 850 });
   }
@@ -490,9 +499,9 @@ class BattleScene extends Phaser.Scene {
   }
   // end of round: heat damage, virus countdown, Regen Cache
   async endRound() {
-    for (const [c, mine] of [[this.mine, true], [this.foe, false]]) {
-      if (c.hp <= 0) continue;
-      const n = this.label(c, mine), mx = stats(c).hp, spr = mine ? this.mySpr : this.foeSpr;
+    for (const [c, mine] of this.actives()) {
+      if (!c || c.hp <= 0) continue;
+      const n = this.label(c, mine), mx = stats(c).hp, spr = this.sprOf(c, mine);
       if (c.status === 'heat') {
         c.hp = Math.max(0, c.hp - Math.max(1, Math.floor(mx / 12)));
         Sound.sfx('weakhit'); this.statusFx(spr, 'heat'); this.blink(spr);
@@ -512,7 +521,7 @@ class BattleScene extends Phaser.Scene {
         c.hp = Math.max(0, c.hp - Math.max(1, Math.floor(mx / 16))); this.blink(spr); await this.animHp(c);
         await this.say(`${n} is buffeted by the ${Wd.name.toLowerCase()}!`, { auto: 650 });
       }
-      if (mine && c.hp > 0 && c.status && friend(c) >= 180 && Math.random() < 0.1) { cure(c); this.boxes(); await this.say(`${n} shook off its status so you wouldn't worry!`, { auto: 900 }); }
+      if (this.owned(c) && c.hp > 0 && c.status && friend(c) >= 180 && Math.random() < 0.1) { cure(c); this.boxes(); await this.say(`${n} shook off its status so you wouldn't worry!`, { auto: 900 }); }
     }
   }
   async checkFaints() {
@@ -541,7 +550,7 @@ class BattleScene extends Phaser.Scene {
       await this.say(`${sp(this.mine.id).name}'s signal was lost!`);
       if (!S.team.some(c => c.hp > 0)) { await this.say('You have no Mythcodes left that can fight...'); return 'lose'; }
       let t;
-      do { t = await teamScreen(this, { title: 'Send out which Mythcode?', cancel: false }); if (S.team[t].hp <= 0) await this.say("That one's signal is lost!"); } while (S.team[t].hp <= 0);
+      do { t = await teamScreen(this, { title: 'Send out which Mythcode?', cancel: false, start: Math.max(0, S.team.findIndex(c => c.hp > 0 && !this.onField(c))) }); if (S.team[t].hp <= 0) await this.say("That one's signal is lost!"); } while (S.team[t].hp <= 0);
       await this.switchTo(t, true);
     }
     return any ? 'cont' : null;
@@ -577,7 +586,7 @@ class BattleScene extends Phaser.Scene {
   }
   async giveExp(m, gain) {
     if (m.lvl >= 100) return;
-    const active = m === this.mine;
+    const active = this.onField(m);
     if (active) await this.say(`${sp(m.id).name} gained ${gain} EXP!`, { auto: 700 });
     let left = gain;
     while (left > 0 && m.lvl < 100) {
@@ -590,7 +599,7 @@ class BattleScene extends Phaser.Scene {
   async levelUp(m) {
     const old = stats(m); m.lvl++; const ns = stats(m); m.hp = Math.min(ns.hp, m.hp + ns.hp - old.hp); addFriend(m, 2);
     Sound.sfx('levelup');
-    if (m === this.mine) { this.drawMyBox(); this.statFx(this.mySpr, true); }
+    if (this.onField(m)) { this.boxes(); this.statFx(this.sprOf(m, true), true); }
     await this.say(`${sp(m.id).name} grew to Lv ${m.lvl}!`);
     for (const [l, mv] of sp(m.id).learn) if (l === m.lvl && !m.moves.includes(mv)) await this.learn(m, mv);
   }
