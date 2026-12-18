@@ -1,6 +1,6 @@
 'use strict';
 // Developer menu: tools for testing. Opened with ` (backtick) or DEV in the start menu.
-const DEV = { enc: 'normal', sureCatch: false, ohko: false };
+const DEV = { enc: 'normal', sureCatch: false, ohko: false, glitch: false };
 const ENC_RATE = { off: 0, normal: 0.1, always: 1 };
 
 function devSetLevel(c, l) {
@@ -31,7 +31,7 @@ async function devMenu(w) {
   for (;;) {
     dlg.show(`DEV · ${S.credits} credits · team ${S.team.length} · cloud ${S.cloud.length} · Codex ${caughtCount()}/${SPECIES.length}`);
     const items = ['Edit creature', 'Add creature', 'Heal whole team', 'Credits +1000', 'Items +10 each', 'Key items: give all', 'Teleport', 'Start battle',
-      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', 'Close'];
+      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', `Glitched wilds: ${onOff(DEV.glitch)}`, 'Phase 6 tools', 'Close'];
     const i = await menu(ui, { title: 'DEV MENU', items, w: 210, x: 8, y: 8, max: 9, start, depth: 1250 });
     if (i < 0 || i === items.length - 1) break;
     start = i;
@@ -56,6 +56,8 @@ async function devMenu(w) {
     if (i === 12) DEV.sureCatch = !DEV.sureCatch;
     if (i === 13) DEV.ohko = !DEV.ohko;
     if (i === 14) await devTime(w);
+    if (i === 15) DEV.glitch = !DEV.glitch;
+    if (i === 16) { if (await devPhase6(w)) break; }
   }
   dlg.hide();
 }
@@ -223,5 +225,29 @@ async function devTime(w) {
     else if (i === 4) S.clock += 60;
     else { S.wx[S.map] = { w: wk[i - 5], until: S.clock + 240 }; }
     Sound.sfx('select'); w.envTick(true);
+  }
+}
+
+async function devPhase6(w) {
+  const S = G.state, ui = w.ui, dlg = w.dlg;
+  for (;;) {
+    dlg.show(`DEV · achievements ${achCount()}/${ACHIEVEMENTS.length} · splices ${Object.keys(S.splices || {}).length} · riding ${onOff(S.riding)}`);
+    const items = ['Give Harness + Saddle + lab', 'Go home', 'Add random Splice', 'Make lead Glitched', 'Visit every zone', 'Unlock all achievements', 'Reset achievements', 'Show trade code of lead', 'Back'];
+    const i = await menu(ui, { title: 'PHASE 6', items, w: 250, x: 8, y: 8, max: 9, depth: 1260 });
+    if (i < 0 || i === items.length - 1) return;
+    if (i === 0) { addItem('harness'); addItem('skysaddle'); S.flags.forge = true; S.flags.pip = true; }
+    if (i === 1) { w.enter('home', 10, 7, 'down'); dlg.hide(); return 'warped'; }
+    if (i === 2) {
+      const ok = SPECIES.filter(s => !NO_SPLICE.includes(s.id)), a = Phaser.Utils.Array.GetRandom(ok).id; let b = a; while (b === a) b = Phaser.Utils.Array.GetRandom(ok).id;
+      const c = makeSplice(makeCreature(a, 30), makeCreature(b, 30)); S.splices = S.splices || {}; S.splices[c.id] = true;
+      if (S.team.length < 6) S.team.push(c); else S.cloud.push(c);
+      dlg.show(`Added ${sp(c.id).name} (${sp(a).name} + ${sp(b).name}).`); await wait(ui, 900);
+    }
+    if (i === 3 && S.team[0]) { S.team[0].gl = true; S.glitched = S.glitched || {}; S.glitched[S.team[0].id] = true; w.refreshPartner(); }
+    if (i === 4) { S.visited = S.visited || {}; Object.keys(MAPS).forEach(m => { S.visited[m] = true; }); }
+    if (i === 5) { S.ach = {}; ACHIEVEMENTS.forEach(a => { S.ach[a.id] = true; }); }
+    if (i === 6) S.ach = {};
+    if (i === 7 && S.team[0]) await showCode(ui, encodeTrade(S.team[0]), 'DEV: LEAD AS TRADE CODE');
+    Sound.sfx('select');
   }
 }

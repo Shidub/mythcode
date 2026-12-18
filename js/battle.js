@@ -64,7 +64,7 @@ class BattleScene extends Phaser.Scene {
       this.tweens.add({ targets: this.aura, scale: 1.15, alpha: 0.32, yoyo: true, repeat: -1, duration: 700 });
     }
     this.foeSpr = this.add.image(FOE.x, FOE.y, texOf(this.foe)).setOrigin(0.5, 1).setScale(this.foeScale).setDepth(10);
-    this.mySpr = this.add.image(ME.x, ME.y, 'cr_' + this.mine.id).setOrigin(0.5, 1).setScale(3).setFlipX(true).setVisible(false).setDepth(10);
+    this.mySpr = this.add.image(ME.x, ME.y, Art.tex(this.mine)).setOrigin(0.5, 1).setScale(3).setFlipX(true).setVisible(false).setDepth(10);
     this.foeBox = this.add.container(0, 0).setDepth(20); this.myBox = this.add.container(0, 0).setDepth(20);
     this.run();
   }
@@ -101,7 +101,8 @@ class BattleScene extends Phaser.Scene {
   drawFoeBox() {
     const c = this.foeBox, f = this.foe, s = sp(f.id); c.removeAll(true);
     c.add(panel(this, 10, 10, 212, 66));
-    c.add(txt(this, 22, 12, s.name, { size: 20 }));
+    c.add(txt(this, 22, 12, s.name, { size: 20, color: f.gl ? '#ffd34d' : COL.text }));
+    if (f.gl) c.add(txt(this, 210, 36, '◆ GLITCHED', { size: 14, color: '#ffd34d', ox: 1 }));
     c.add(txt(this, 210, 12, 'Lv' + f.lvl, { size: 18, color: COL.cyan, ox: 1 }));
     const ch = chips(this, 22, 36, s.types); c.add(ch);
     if (this.cfg.kind === 'wild' && G.state.caught[f.id] && !f.echo) c.add(this.add.image(204, 41, 'core').setScale(1));
@@ -166,6 +167,12 @@ class BattleScene extends Phaser.Scene {
   st(c) { if (!this.stage.has(c.uid)) this.stage.set(c.uid, { atk: 0, def: 0, spd: 0 }); return this.stage.get(c.uid); }
   speed(c) { return stats(c).spd * stageMul(this.st(c).spd) * (c.status === 'jam' ? 0.5 : 1); }
   boxes() { this.drawFoeBox(); this.drawMyBox(); }
+  glitchFx() {
+    for (let i = 0; i < 14; i++) {
+      const p = this.add.image(FOE.x + Phaser.Math.Between(-50, 50), FOE.y - Phaser.Math.Between(10, 100), 'px').setTint(i % 2 ? 0x5ef2d6 : 0xff5fa2).setScale(2).setDepth(30).setAlpha(0);
+      this.tweens.add({ targets: p, alpha: 1, scale: 4, yoyo: true, delay: i * 50, duration: 220, onComplete: () => p.destroy() });
+    }
+  }
   label(c, mine) { const n = cname(c); if (mine || this.cfg.kind === 'boss') return n; return (this.cfg.kind === 'wild' ? 'Wild ' : 'Foe ') + n; }
   markSeen(c) { G.state.seen[c.id] = true; }
   lunge(spr, mine) { return tween(this, { targets: spr, x: spr.x + (mine ? 26 : -26), y: spr.y + (mine ? -8 : 6), duration: 110, yoyo: true, ease: 'Quad.out' }); }
@@ -230,6 +237,7 @@ class BattleScene extends Phaser.Scene {
       if (C.kind === 'boss') { this.cameras.main.shake(500, 0.012); for (const l of C.bossLines || []) await this.say(l); }
       else if (C.legend) await this.say(`${sp(this.foe.id).name} descends from its altar!`);
       else if (this.foe.echo) { this.cameras.main.flash(200, 255, 79, 139); await this.say(`An Echo of ${sp(this.foe.id).name} glitched into existence!`); }
+      else if (this.foe.gl) { this.glitchFx(); Sound.sfx('evolve'); await this.say(`A GLITCHED ${sp(this.foe.id).name} flickered out of the static! Its colours are all wrong...`); }
       else await this.say(`A wild ${sp(this.foe.id).name} materialized from the static!`);
     }
     await this.sendOut(this.mine);
@@ -372,7 +380,7 @@ class BattleScene extends Phaser.Scene {
       Sound.sfx('caught'); this.burst(core, 'Pulse', 18); core.setAlpha(0.8);
       const first = !S.caught[f.id];
       await this.say(`Bound! ${s.name} is now part of your collection!`);
-      S.caught[f.id] = true; S.seen[f.id] = true; delete f.boost;
+      S.caught[f.id] = true; S.seen[f.id] = true; delete f.boost; if (f.gl) { S.glitched = S.glitched || {}; S.glitched[f.id] = true; }
       if (first) await this.say(`${s.name}'s data was added to the Codex.`);
       if (S.team.length < 6) S.team.push(f);
       else { f.hp = stats(f).hp; S.cloud.push(f); await this.say(`Your team is full, so ${s.name} was sent to the Cloud.`); }
@@ -546,7 +554,7 @@ class BattleScene extends Phaser.Scene {
     await this.sendOut(c);
   }
   async sendOut(c) {
-    this.mySpr.setTexture('cr_' + c.id).setVisible(true).setAlpha(1).setPosition(ME.x, ME.y).setScale(0);
+    this.mySpr.setTexture(Art.tex(c)).setVisible(true).setAlpha(1).setPosition(ME.x, ME.y).setScale(0);
     this.drawMyBox();
     Sound.sfx('throw');
     this.burst({ x: ME.x, y: ME.y, displayHeight: 80 }, 'Code', 12);
@@ -608,6 +616,7 @@ class BattleScene extends Phaser.Scene {
     }
     if (lucky > 1 && (C.kind === 'wild' || TRAINERS[C.trainer].reward)) await this.say('The Lucky Bit doubled your earnings!', { auto: 900 });
     for (const c of this.used) if (c.hp > 0) addFriend(c, 1);
+    bump('wins'); if (ENV.tod === 'night') bump('nightWins');
     if (C.kind === 'wild') for (const c of S.team) if (passiveOf(c) === 'scavenger' && Math.random() < 0.2) {
       const k = Phaser.Utils.Array.GetRandom(LOOT[C.map] || LOOT.grove); addItem(k);
       await this.say(`${sp(c.id).name} scavenged a ${ITEMS[k].name} from the battle!`, { auto: 1000 });
@@ -623,7 +632,7 @@ class BattleScene extends Phaser.Scene {
     }
   }
 }
-const texOf = c => (c.echo ? 'cre_' : 'cr_') + c.id;
+const texOf = c => Art.tex(c);
 function statusText(m) {
   const parts = [];
   if (m.self) for (const k in m.self) parts.push(`+${k.toUpperCase()}`);

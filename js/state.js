@@ -8,7 +8,8 @@ function newState() {
   return { map: 'grove', x: m.start.x, y: m.start.y, dir: 'down', team: [], cloud: [],
     bag: { core: 5, patch: 3 }, credits: 300, expShare: false,
     seen: {}, caught: {}, flags: {}, respawn: { map: 'grove', x: m.respawn.x, y: m.respawn.y }, uid: 1,
-    name: '', look: { hood: 0, skin: 0, visor: 1 }, outfit: 'netwalker', clock: 8 * 60, steps: 0, wx: {}, logs: {} };
+    name: '', look: { hood: 0, skin: 0, visor: 1 }, outfit: 'netwalker', clock: 8 * 60, steps: 0, wx: {}, logs: {},
+    visited: {}, splices: {}, glitched: {}, gifts: {}, recv: {}, ach: {}, stats: {}, tid: 10000 + Math.floor(Math.random() * 90000) };
 }
 const has = k => (G.state.bag[k] || 0) > 0;
 function addItem(k, n = 1) { const b = G.state.bag; b[k] = (b[k] || 0) + n; if (ITEMS[k].cat === 'key') b[k] = Math.min(1, b[k]); }
@@ -31,7 +32,52 @@ function fieldUser(ab) {
   if (!has(f.sigil)) return null;
   return G.state.team.find(c => c.hp > 0 && sp(c.id).types.some(t => f.types.includes(t))) || null;
 }
-const sp = id => SPECIES_BY_ID[id];
+const sp = id => SPECIES_BY_ID[id] || (id && id.startsWith('x_') ? spliceSp(id) : undefined);
+// ---------- Splices: hybrid species made in the Splicing Lab. id = x_<body>_<code> ----------
+const NO_SPLICE = ['ouroboot', 'hephaestack', 'raijinet', 'akashroot', 'loopback'];
+const SPLICE_CACHE = {};
+function blendName(a, b) {
+  const v = /[aeiouy]/i, ends = i => i <= a.length && v.test(a[i - 1]);
+  let i = [4, 5, 6].find(ends) || [3, 2].find(ends) || 4;
+  let k = Math.floor(b.length / 2); while (k < b.length - 2 && (v.test(b[k]) || !v.test(b[k + 1]))) k++;
+  const pre = a.slice(0, i), suf = b.slice(k).toLowerCase();
+  let n = pre + (pre.slice(-1).toLowerCase() === suf[0] ? suf.slice(1) : suf);
+  if (n.length > 11) n = n.slice(0, 11);
+  return n;
+}
+function spliceSp(id) {
+  if (SPLICE_CACHE[id]) return SPLICE_CACHE[id];
+  const [, a, b] = id.split('_'), A = SPECIES_BY_ID[a], B = SPECIES_BY_ID[b];
+  if (!A || !B) return undefined;
+  const t1 = A.types[0], t2 = B.types.find(t => t !== t1), base = {};
+  for (const k of ['hp', 'atk', 'def', 'spd']) base[k] = Math.round((A.base[k] + B.base[k]) / 2 * 1.1);
+  const lv = {}; for (const [l, m] of [...A.learn, ...B.learn]) lv[m] = Math.min(lv[m] ?? 99, l);
+  const learn = Object.entries(lv).map(([m, l]) => [l, m]).sort((x, y) => x[0] - y[0]);
+  return SPLICE_CACHE[id] = { id, name: blendName(A.name, B.name), types: t2 ? [t1, t2] : [t1], base, learn, exp: Math.round((A.exp + B.exp) / 2), catch: 0.1, num: 0, splice: [a, b],
+    desc: `A ${A.name} body running ${B.name} code. It was spliced in your lab, and exists nowhere else in the Network.` };
+}
+const spliceId = (a, b) => `x_${a}_${b}`;
+const isSplice = c => c.id.startsWith('x_');
+// can creature c go into the splicer?
+function spliceProblem(c) {
+  const n = cname(c);
+  if (isSplice(c)) return `${n} is already a Splice. Its code can't take another graft.`;
+  if (NO_SPLICE.includes(c.id)) return `${n}'s code is Guardian-grade. The splicer refuses it.`;
+  if (c.lvl < 20) return `${n} needs to be at least Lv 20. Weaker code falls apart in the splicer.`;
+  return null;
+}
+// the hybrid made from two creatures (both are used up)
+function makeSplice(body, code) {
+  const c = makeCreature(spliceId(body.id, code.id), Math.round((body.lvl + code.lvl) / 2));
+  c.fr = Math.round((friend(body) + friend(code)) / 2);
+  if (body.gl || code.gl) c.gl = true;
+  // keep the parents' best moves when they fit
+  const keep = [...body.moves.slice(0, 2), ...code.moves.slice(0, 2)].filter((m, i, a) => a.indexOf(m) === i);
+  if (keep.length >= 2) c.moves = [...keep, ...c.moves.filter(m => !keep.includes(m))].slice(0, 4);
+  return c;
+}
+// ---------- Glitched variants ----------
+const glitchRate = () => G.state.flags.glitchlens ? 1 / 128 : 1 / 256;
 const expFor = l => Math.floor(0.8 * l * l * l);
 function stats(c) {
   const b = sp(c.id).base, l = c.lvl, f = v => Math.floor(v * 2 * l / 100) + 5;
@@ -132,3 +178,52 @@ function weatherParticle(scene, w, x0, y0, ww, hh, depth) {
 }
 // the first team member with passive p (for field effects), or null
 const teamPassive = p => G.state.team.find(c => passiveOf(c) === p) || null;
+
+// ---------- Phase 6: stats, achievements, trade codes ----------
+function bump(k, n = 1) { const st = G.state.stats || (G.state.stats = {}); st[k] = (st[k] || 0) + n; }
+// newly earned achievements (also grants their rewards)
+function checkAchievements() {
+  const S = G.state, got = [];
+  S.ach = S.ach || {};
+  for (const a of ACHIEVEMENTS) {
+    if (S.ach[a.id]) continue;
+    let ok = false; try { ok = !!a.test(S); } catch (e) { ok = false; }
+    if (!ok) continue;
+    S.ach[a.id] = true; got.push(a);
+    const r = a.reward; if (!r) continue;
+    if (r.items) for (const [k, n] of Object.entries(r.items)) addItem(k, n);
+    if (r.flag) S.flags[r.flag] = true;
+  }
+  return got;
+}
+const achCount = () => Object.keys(G.state.ach || {}).length;
+// trade codes: MC-<payload>-<check>. payload = species.level.moves.friendship.glitched.trainer
+const b36 = n => n.toString(36).toUpperCase();
+function codeHash(str) { let h = 2166136261; for (const ch of str.toUpperCase()) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0; } return b36(h % 46656).padStart(3, '0'); }
+const SP_INDEX = id => SPECIES.findIndex(s => s.id === id);
+const MOVE_KEYS = Object.keys(MOVES);
+function encodeTrade(c) {
+  const spc = (isSplice(c) ? c.id.split('_').slice(1) : [c.id]).map(i => b36(SP_INDEX(i)).padStart(2, '0')).join('');
+  const mvp = c.moves.map(m => b36(MOVE_KEYS.indexOf(m)).padStart(2, '0')).join('');
+  const ot = (G.state.name || 'NET').replace(/[^A-Za-z0-9]/g, '').slice(0, 10).toUpperCase() || 'NET';
+  const payload = [spc, b36(c.lvl), mvp, b36(friend(c)), c.gl ? 'G' : 'N', ot].join('.');
+  return `MC-${payload}-${codeHash(payload)}`;
+}
+// returns a creature, or a string explaining what's wrong
+function decodeTrade(code) {
+  const m = /^MC-(.+)-([0-9A-Z]{3})$/i.exec(code.trim().replace(/\s+/g, ''));
+  if (!m) return 'That doesn\'t look like a trade code. They start with MC-.';
+  const payload = m[1]; if (codeHash(payload) !== m[2].toUpperCase()) return 'The code\'s checksum doesn\'t match. Check for typos.';
+  const [spc, lv, mvp, fr, gl, ot] = payload.split('.');
+  const ids = ((spc || '').match(/.{2}/g) || []).map(t => SPECIES[parseInt(t, 36)]); if (!ids.length || ids.length > 2 || ids.some(x => !x)) return 'Unknown species in that code.';
+  const id = ids.length === 2 ? spliceId(ids[0].id, ids[1].id) : ids[0].id;
+  const lvl = Phaser.Math.Clamp(parseInt(lv, 36) || 1, 1, 100);
+  const c = makeCreature(id, lvl);
+  const moves = (mvp || '').match(/.{2}/g) || [];
+  const mk = moves.map(t => MOVE_KEYS[parseInt(t, 36)]).filter(Boolean);
+  if (mk.length) c.moves = mk.slice(0, 4);
+  c.fr = Phaser.Math.Clamp(parseInt(fr, 36) || 70, 0, 255);
+  if (gl === 'G') c.gl = true;
+  c.ot = ot || 'NET';
+  return c;
+}

@@ -311,6 +311,8 @@ const ITEMS = {
   bytecake:  { name: 'Byte Cake', cat: 'treat', price: 300, fr: 25, desc: 'A layered treat Mythcodes go wild for. Raises friendship.' },
   goldbyte:  { name: 'Golden Byte', cat: 'treat', price: 0, fr: 50, desc: 'A rare, glittering treat. Raises friendship a lot.' },
   omnicore:  { name: 'Omni Core', cat: 'core', price: 0, catch: 1, sure: true, desc: 'A Core forged in the Kernel. It never fails to bind.' },
+  harness:   { name: 'Ride Harness', cat: 'key', price: 0, desc: 'Lets you ride a big Mythcode. Choose RIDE from the menu when one leads your team.' },
+  skysaddle: { name: 'Sky Saddle', cat: 'key', price: 0, desc: 'Lets a flying Mythcode carry you to any zone you have visited. Choose FLY from the menu.' },
   sigil_root:   { name: 'Root Sigil', cat: 'key', price: 0, desc: 'Grants DECRYPT: a Code or Virus Mythcode can open sealed gates.' },
 };
 const POCKETS = [
@@ -545,7 +547,7 @@ const MAPS = {
       '#..~~~~.......;;;;;;....;;;..;;;;;.#',
       '#.............,;;;;.....;;;;..;;...#',
       '#...####...............;;;;;;......#',
-      '#...####....,,.....##...;;;;....####',
+      '#...#2##....,,.....##...;;;;....####',
       '#..........,,......##..............#',
       '####################################',
     ],
@@ -556,7 +558,8 @@ const MAPS = {
       E: { kind: 'elder', look: 'elder' },
       K: { kind: 'talk', look: 'kid', lines: ['The flickery patches are static grass. Wild Mythcodes hide in there!', 'Knock their HP down before you throw a Core. A weak Mythcode is much easier to bind.'] },
     },
-    warps: { 1: { to: 'marsh', x: 1, y: 12, dir: 'right' } },
+    warps: { 1: { to: 'marsh', x: 1, y: 12, dir: 'right' }, 2: { to: 'home', x: 10, y: 12, dir: 'up', look: 'home' } },
+    deco: [{ key: 'house', x: 6, y: 20 }],
     start: { x: 6, y: 9 }, respawn: { x: 3, y: 3 },
   },
   marsh: {
@@ -895,6 +898,32 @@ const MAPS = {
     warps: { 4: { to: 'city', x: 37, y: 19, dir: 'left', look: 'dive' } },
     respawn: { x: 12, y: 17 },
   },
+  home: {
+    name: 'Home Node', theme: 'home', music: 'home', lv: [1, 1], enc: [],
+    rows: [
+      '######################',
+      '######################',
+      '#B....C...T......G..L#',
+      '#....................#',
+      '#..,,,,,......,,,,,..#',
+      '#..,,,,,...P..,,,,,..#',
+      '#..,,,,,......,,,,,..#',
+      '#....................#',
+      '#########....#########',
+      '#ggggggggg..ggggggggg#',
+      '#gggggggg....gggggggg#',
+      '#ggggggggg..ggggggggg#',
+      '#ggggggggg..ggggggggg#',
+      '##########1###########',
+    ],
+    objs: {
+      B: { kind: 'bed' }, C: { kind: 'cloud' }, T: { kind: 'trophies' }, G: { kind: 'gift' }, L: { kind: 'splicer' },
+      P: { kind: 'homebot', look: 'pip' },
+    },
+    warps: { 1: { to: 'grove', x: 5, y: 20, dir: 'down' } },
+    garden: [1, 9, 20, 12],
+    start: { x: 10, y: 12 }, respawn: { x: 10, y: 7 },
+  },
   kernel: {
     name: 'The Kernel', theme: 'kernel', music: 'kernel', lv: [46, 52], echo: 0.35,
     enc: [['gremlinux', 14], ['voltwraith', 12], ['colossync', 12], ['grimwyrm', 12], ['kappatron', 12], ['medusync', 12], ['infernode', 10], ['ohmen', 10], ['mimicache', 6]],
@@ -999,6 +1028,10 @@ const TRACKS = {
     { wave: 'sawtooth', vol: 0.05, notes: 'A1 ~ A1 ~ A1 ~ A1 ~ F1 ~ F1 ~ F1 ~ F1 ~ D1 ~ D1 ~ E1 ~ E1 ~' },
     { wave: 'sine', vol: 0.12, notes: 'A3 . . . E4 . . . A3 . . . D#4 . . .' },
   ] },
+  home: { bpm: 80, voices: [
+    { wave: 'triangle', vol: 0.16, notes: 'G4 ~ B4 ~ D5 ~ ~ ~ C5 ~ B4 ~ A4 ~ ~ ~ G4 ~ A4 ~ B4 ~ D5 ~ E5 ~ D5 ~ ~ ~ ~ ~ E5 ~ D5 ~ B4 ~ ~ ~ C5 ~ A4 ~ F#4 ~ ~ ~ G4 ~ ~ ~ B4 ~ A4 ~ G4 ~ ~ ~ ~ ~ . .' },
+    { wave: 'square', vol: 0.04, notes: 'G2 D3 G3 D3 E2 B2 E3 B2 C3 G3 C4 G3 D3 A3 D4 A3' },
+  ] },
   final: { bpm: 172, hat: true, voices: [
     { wave: 'square', vol: 0.1, notes: 'A5 ~ G#5 ~ A5 ~ E5 ~ C5 ~ E5 ~ A4 ~ ~ ~ A5 ~ B5 ~ C6 ~ B5 ~ A5 ~ G#5 ~ E5 ~ ~ ~ F5 ~ E5 ~ D5 ~ C5 ~ D5 ~ E5 ~ G#5 ~ B5 ~ A5 ~ ~ ~ ~ ~ E5 ~ ~ ~' },
     { wave: 'sawtooth', vol: 0.07, notes: 'A2 A2 A3 A2 A2 A3 A2 G2 F2 F2 F3 F2 E2 E2 E3 G#2' },
@@ -1054,7 +1087,7 @@ const PASSIVE_OF = {
   grimwyrm: 'decoder', mimicache: 'scavenger', medusync: 'leech',
   ouroboot: 'eternal', hephaestack: 'forgeheart', raijinet: 'thunderlord', akashroot: 'worldmemory', loopback: 'rootaccess',
 };
-const passiveOf = c => PASSIVE_OF[c.id] || null;
+const passiveOf = c => PASSIVE_OF[c.id] || (c.id.startsWith('x_') ? PASSIVE_OF[c.id.split('_')[2]] : null) || null;
 
 // Weather: boosts one type, weakens another; some chip or heal
 const WEATHER = {
@@ -1074,7 +1107,7 @@ const MAP_ENV = {
   city:    { wx: [['clear', 5], ['rain', 3], ['static', 2], ['fog', 1]], night: [['ohmen', 4], ['lumoth', 10]] },
   volcano: { wx: [['heat', 6], ['clear', 3], ['static', 1]], night: [['ifritron', 6], ['cirrowl', 6]] },
   peaks:   { wx: [['snow', 5], ['clear', 3], ['static', 2], ['fog', 1]], night: [['stratowl', 4], ['lunarray', 8]] },
-  archive: { indoor: true }, kernel: { indoor: true },
+  archive: { indoor: true }, kernel: { indoor: true }, home: { indoor: true },
 };
 
 // Player customization
@@ -1089,6 +1122,8 @@ const OUTFITS = {
   archivist: { name: 'Archivist', coat: '#2a4a3a', trim: '#c9a04a', need: 'rootg', how: 'Earn the Root Sigil.' },
   kernel:    { name: 'Kernel', coat: '#1a0a14', trim: '#ff2a5a', need: 'kernel', how: 'Defeat LOOPBACK.' },
   champion:  { name: 'Champion', coat: '#3a2a6a', trim: '#ffd34d', hood: '#f4f0ff', need: 'champion', how: 'Become the Network Champion.' },
+  architect: { name: 'Architect', coat: '#e8e4f4', trim: '#5ef2d6', hood: '#2a2236', need: 'gift_architect', how: 'A gift code unlocks it.' },
+  splicer:   { name: 'Splicer', coat: '#1a5a5a', trim: '#ff5fa2', need: 'ach_splice5', how: 'Make 5 different Splices.' },
 };
 
 // The Architect's logs: glyphs that a Decoder can read
@@ -1191,3 +1226,46 @@ const LOOT = {
   peaks: ['fullpatch', 'hypercore', 'bytecake', 'restore'], archive: ['fullpatch', 'hypercore', 'reboot', 'bytecake'], kernel: ['fullpatch', 'hypercore', 'reboot', 'goldbyte'],
 };
 LOOT.shrine[0] = 'megapatch';
+
+// ---------- Phase 6 ----------
+// rideable Mythcodes: 'land' runs fast, 'sky' also flies you between zones
+const RIDES = {
+  kyubyte: 'land', kitsunexus: 'land', yggdrasync: 'land', eldergrid: 'land', cerberwall: 'land', colossync: 'land', yetinet: 'land',
+  qilink: 'land', basiliskernel: 'land', kappatron: 'land', khepricore: 'land', infernode: 'land', golemframe: 'land',
+  helioframe: 'sky', heliarch: 'sky', dracodex: 'sky', pegasync: 'sky', stratowl: 'sky', lunarray: 'sky',
+};
+// a Splice rides like its body
+const rideOf = c => c && (RIDES[c.id] || (c.id.startsWith('x_') ? RIDES[c.id.split('_')[1]] : null)) || null;
+// mystery gift codes (case-insensitive, one use each)
+const GIFTS = {
+  HELLOWORLD: { items: { core: 10, supercore: 5 }, text: 'A starter bundle for every Netwalker.' },
+  MYTHCODE:   { items: { bytecake: 3, goldbyte: 1 }, text: 'Treats from the Mythcode team.' },
+  GLITCHED:   { creature: { id: 'glitchimp', lvl: 10, gl: true }, text: 'A Mythcode whose colours never loaded right.' },
+  ARCHITECT:  { flag: 'gift_architect', text: 'The Architect\'s old coat. Change into it from your Netwalker card.' },
+  REBOOT:     { items: { reboot: 5, fullpatch: 3 }, text: 'Emergency supplies.' },
+};
+// achievements: test(S) is checked often; reward is optional
+const ACHIEVEMENTS = [
+  { id: 'home', name: 'Home Node', desc: 'Visit your home.', test: S => S.visited && S.visited.home },
+  { id: 'bind10', name: 'Collector', desc: 'Bind 10 species.', test: () => caughtCount() >= 10, reward: { items: { supercore: 5 } } },
+  { id: 'bind25', name: 'Archivist', desc: 'Bind 25 species.', test: () => caughtCount() >= 25, reward: { flag: 'glitchlens', text: 'Glitch Lens: Glitched odds doubled!' } },
+  { id: 'bind40', name: 'Cartographer', desc: 'Bind 40 species.', test: () => caughtCount() >= 40, reward: { items: { goldbyte: 3 } } },
+  { id: 'bindall', name: 'Complete Codex', desc: 'Bind every species.', test: () => caughtCount() >= SPECIES.length, reward: { items: { omnicore: 3 } } },
+  { id: 'glitch', name: 'Colour Error', desc: 'Bind a Glitched Mythcode.', test: S => S.glitched && Object.keys(S.glitched).length > 0 },
+  { id: 'splice1', name: 'Mad Science', desc: 'Make your first Splice.', test: S => S.splices && Object.keys(S.splices).length >= 1 },
+  { id: 'splice5', name: 'Gene Weaver', desc: 'Make 5 different Splices.', test: S => S.splices && Object.keys(S.splices).length >= 5, reward: { flag: 'ach_splice5', text: 'Splicer outfit unlocked!' } },
+  { id: 'friend', name: 'Inseparable', desc: 'Max out a Mythcode\'s friendship.', test: S => [...S.team, ...S.cloud].some(c => friend(c) >= 255) },
+  { id: 'lv50', name: 'Veteran', desc: 'Raise a Mythcode to Lv 50.', test: S => [...S.team, ...S.cloud].some(c => c.lvl >= 50) },
+  { id: 'lv100', name: 'Overclocked', desc: 'Raise a Mythcode to Lv 100.', test: S => [...S.team, ...S.cloud].some(c => c.lvl >= 100) },
+  { id: 'walk', name: 'Wanderer', desc: 'Walk 5,000 steps.', test: S => (S.steps || 0) >= 5000 },
+  { id: 'logs', name: 'Source Reader', desc: 'Read every Architect log.', test: () => logCount() >= Object.keys(LOGS).length, reward: { items: { goldbyte: 2 } } },
+  { id: 'sigils', name: 'Triple Sigil', desc: 'Earn all three Guardian Sigils.', test: S => S.flags.forge && S.flags.tempest && S.flags.rootg },
+  { id: 'kernel', name: 'Loop Broken', desc: 'Defeat LOOPBACK.', test: S => S.flags.kernel },
+  { id: 'champion', name: 'Network Champion', desc: 'Defeat Champion Vega.', test: S => S.flags.champion },
+  { id: 'rich', name: 'Data Baron', desc: 'Hold 50,000 credits.', test: S => S.credits >= 50000 },
+  { id: 'ride', name: 'Saddled Up', desc: 'Ride a Mythcode.', test: S => S.stats && S.stats.rides > 0 },
+  { id: 'fly', name: 'Frequent Flyer', desc: 'Fly to another zone 5 times.', test: S => S.stats && S.stats.flights >= 5 },
+  { id: 'trade', name: 'Exchange Protocol', desc: 'Send or receive a trade.', test: S => S.stats && S.stats.trades > 0 },
+  { id: 'gift', name: 'Unwrapped', desc: 'Redeem a gift code.', test: S => S.gifts && Object.keys(S.gifts).length > 0 },
+  { id: 'night', name: 'Night Shift', desc: 'Win 10 battles at night.', test: S => S.stats && S.stats.nightWins >= 10 },
+];

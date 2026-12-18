@@ -195,8 +195,8 @@ async function teamScreen(scene, o = {}) {
   const rows = team.map((m, i) => {
     const y = 38 + i * 46, g = scene.add.graphics(); c.add(g);
     const st = stats(m), s = sp(m.id);
-    c.add(scene.add.image(38, y + 21, 'cr_' + m.id).setScale(1.2));
-    c.add(txt(scene, 64, y + 2, s.name, { size: 18 }));
+    c.add(scene.add.image(38, y + 21, Art.tex(m)).setScale(1.2));
+    c.add(txt(scene, 64, y + 2, s.name + (m.gl ? ' ◆' : ''), { size: 18, color: m.gl ? '#ffd34d' : COL.text }));
     c.add(txt(scene, 252, y + 2, 'Lv' + m.lvl, { size: 18, color: COL.cyan, ox: 1 }));
     c.add(chips(scene, 64, y + 24, s.types));
     const hb = scene.add.graphics(); c.add(hb); bar(hb, 260, y + 12, 140, 6, m.hp / st.hp);
@@ -227,8 +227,8 @@ async function teamScreen(scene, o = {}) {
 function tapToClose(scene, c) { const z = scene.add.zone(0, 0, W, H).setOrigin(0).setInteractive(); z.on('pointerdown', () => { Input.pressed.a = true; }); c.add(z); }
 
 async function summaryScreen(scene, m) {
-  const s = sp(m.id), st = stats(m), c = screenBg(scene, s.name.toUpperCase(), 1300);
-  c.add(scene.add.image(84, 120, 'cr_' + m.id).setScale(4));
+  const s = sp(m.id), st = stats(m), c = screenBg(scene, s.name.toUpperCase() + (m.gl ? ' ◆ GLITCHED' : '') + (s.splice ? ' · SPLICE' : ''), 1300);
+  c.add(scene.add.image(84, 120, Art.tex(m)).setScale(4));
   c.add(txt(scene, 18, 186, `Lv ${m.lvl}`, { size: 22, color: COL.cyan }));
   c.add(txt(scene, 150, 186, '♥'.repeat(hearts(m)) + '♡'.repeat(5 - hearts(m)), { size: 16, color: COL.pink, ox: 1 }));
   c.add(chips(scene, 18, 210, s.types));
@@ -302,6 +302,7 @@ async function codexScreen(scene) {
     Sound.sfx('select');
     const d = screenBg(scene, `#${String(s.num).padStart(2, '0')} ${s.name.toUpperCase()}`, 1300), got = G.state.caught[s.id];
     d.add(scene.add.image(100, 150, (got ? 'cr_' : 'crs_') + s.id).setScale(5));
+    if (G.state.glitched && G.state.glitched[s.id]) { d.add(scene.add.image(100, 268, Art.tex({ id: s.id, gl: true })).setScale(1.5)); d.add(txt(scene, 128, 262, '◆ GLITCHED FORM', { size: 14, color: '#ffd34d' })); }
     d.add(chips(scene, 200, 60, s.types));
     d.add(txt(scene, 200, 80, got ? 'BOUND' : 'SEEN ONLY', { color: got ? COL.cyan : COL.dim }));
     d.add(txt(scene, 200, 110, got ? s.desc : 'Bind this Mythcode to read its full entry.', { size: 18, wrap: 260, color: '#d9d2ee' }));
@@ -375,12 +376,12 @@ async function bagPicker(scene, o = {}) {
 async function evolveFx(scene, say, m, to) {
   const from = sp(m.id).name;
   const cover = scene.add.rectangle(0, 0, W, H, 0x0c0916, 1).setOrigin(0).setDepth(800);
-  const spr = scene.add.image(W / 2, 200, 'cr_' + m.id).setOrigin(0.5, 1).setScale(4).setDepth(850);
+  const spr = scene.add.image(W / 2, 200, Art.tex(m)).setOrigin(0.5, 1).setScale(4).setDepth(850);
   await say(`What? ${from} is evolving!`);
   Sound.sfx('evolve');
   let d = 260;
-  for (let i = 0; i < 16; i++) { spr.setTexture('cr_' + (i % 2 ? to : m.id)).setAlpha(i % 2 ? 0.6 : 1); await wait(scene, d); d = Math.max(45, d * 0.82); }
-  spr.setTexture('cr_' + to).setAlpha(1);
+  for (let i = 0; i < 16; i++) { spr.setTexture(Art.tex(i % 2 ? { id: to, gl: m.gl } : m)).setAlpha(i % 2 ? 0.6 : 1); await wait(scene, d); d = Math.max(45, d * 0.82); }
+  spr.setTexture(Art.tex({ id: to, gl: m.gl })).setAlpha(1);
   scene.cameras.main.flash(500, 255, 255, 255);
   for (let i = 0; i < 30; i++) {
     const a = Math.random() * Math.PI * 2, r = 30 + Math.random() * 60;
@@ -396,14 +397,14 @@ async function evolveFx(scene, say, m, to) {
 // ---------- Name entry ----------
 // letter grid driven by arrows/Z, typed keys, Backspace and touch. Returns the name.
 async function nameEntry(scene, o = {}) {
-  const max = 10, rows = ['ABCDEFGHIJ', 'KLMNOPQRST', 'UVWXYZ-.\' ', 'abcdefghij', 'klmnopqrst', 'uvwxyz!?'];
+  const max = o.max || 10, rows = o.code ? ['ABCDEFGHIJ', 'KLMNOPQRST', 'UVWXYZ-.', '0123456789'] : ['ABCDEFGHIJ', 'KLMNOPQRST', 'UVWXYZ-.\' ', 'abcdefghij', 'klmnopqrst', 'uvwxyz!?'];
   const keys = rows.map(r => r.split('')); keys.push(['DEL', 'OK']);
   let name = (o.start || '').slice(0, max), r = 0, k = 0, act;
   const c = scene.add.container(0, 0).setDepth(1400);
   c.add(scene.add.rectangle(0, 0, W, H, COL.ink, 0.96).setOrigin(0).setInteractive());
   c.add(panel(scene, 30, 14, 420, 292));
   c.add(txt(scene, W / 2, 22, o.title || 'What is your name?', { size: 20, color: COL.cyan, ox: 0.5 }));
-  const nt = txt(scene, W / 2, 50, '', { size: 26, ox: 0.5 }); c.add(nt);
+  const nt = txt(scene, W / 2, 50, '', { size: max > 16 ? 18 : 26, ox: 0.5 }); c.add(nt);
   const cells = [];
   keys.forEach((row, ri) => row.forEach((ch, ki) => {
     const wide = ri === keys.length - 1, x = wide ? 150 + ki * 120 : 66 + ki * 36, y = 96 + ri * 28;
@@ -411,7 +412,7 @@ async function nameEntry(scene, o = {}) {
     t.setInteractive({ useHandCursor: true }); t.on('pointerdown', () => { r = ri; k = ki; act = true; });
     cells.push({ ri, ki, t });
   }));
-  c.add(txt(scene, W / 2, 284, 'Type or pick · BACKSPACE delete · ENTER done', { size: 13, color: COL.dim, ox: 0.5 }));
+  c.add(txt(scene, W / 2, 284, o.hint || 'Type or pick · BACKSPACE delete · ENTER done', { size: 13, color: COL.dim, ox: 0.5 }));
   const draw = () => {
     nt.setText((name || '') + (name.length < max ? '_' : ''));
     for (const e of cells) e.t.setColor(e.ri === r && e.ki === k ? COL.pink : (e.ri === keys.length - 1 ? COL.cyan : COL.text));
@@ -420,19 +421,20 @@ async function nameEntry(scene, o = {}) {
   let typed = '', enter = false;
   const onKey = e => {
     if (e.key === 'Enter') { enter = true; return; }
-    if (e.key.length === 1 && /[A-Za-z0-9 .'!?-]/.test(e.key)) { e.preventDefault(); typed += e.key; }
+    if (e.key.length === 1 && /[A-Za-z0-9 .'!?-]/.test(e.key) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); typed += e.key; }
   };
-  window.addEventListener('keydown', onKey); Input.typing = true;
+  const onPaste = e => { const t = (e.clipboardData || window.clipboardData).getData('text') || ''; typed += t.replace(/[^A-Za-z0-9 .'!?-]/g, ''); e.preventDefault(); };
+  window.addEventListener('keydown', onKey); window.addEventListener('paste', onPaste); Input.typing = true;
   draw();
   const res = await until(scene, () => {
-    if (typed) { name = (name + typed).slice(0, max); Sound.sfx('move'); typed = ''; draw(); }
-    if (enter) { enter = false; Input.clear(); if (name.trim()) return name.trim(); Sound.sfx('bump'); }
+    if (typed) { name = (name + (o.upper ? typed.toUpperCase() : typed)).slice(0, max); Sound.sfx('move'); typed = ''; draw(); }
+    if (enter) { enter = false; Input.clear(); if (name.trim()) return name.trim(); if (o.allowEmpty) return ''; Sound.sfx('bump'); }
     let m = false;
     if (Input.take('up')) { r = (r + keys.length - 1) % keys.length; m = true; }
     if (Input.take('down')) { r = (r + 1) % keys.length; m = true; }
     if (Input.take('left')) { k--; m = true; } if (Input.take('right')) { k++; m = true; }
     if (m) { k = (k + keys[r].length) % keys[r].length; Sound.sfx('move'); draw(); }
-    if (Input.take('b')) { name = name.slice(0, -1); Sound.sfx('back'); draw(); }
+    if (Input.take('b')) { if (!name && o.allowEmpty) return ''; name = name.slice(0, -1); Sound.sfx('back'); draw(); }
     if (Input.take('a') || act) {
       act = false; const ch = keys[r][Math.min(k, keys[r].length - 1)];
       if (ch === 'OK') { if (name.trim()) { Sound.sfx('select'); return name.trim(); } Sound.sfx('bump'); }
@@ -441,7 +443,79 @@ async function nameEntry(scene, o = {}) {
       draw();
     }
   });
-  window.removeEventListener('keydown', onKey); Input.typing = false;
+  window.removeEventListener('keydown', onKey); window.removeEventListener('paste', onPaste); Input.typing = false;
   c.destroy();
   return res;
+}
+
+// ---------- Phase 6: trophies and codes ----------
+async function trophyScreen(scene) {
+  const S = G.state, c = screenBg(scene, `ACHIEVEMENTS ${achCount()} / ${ACHIEVEMENTS.length}`, 1300), per = 7;
+  let top = 0;
+  const list = scene.add.container(0, 0); c.add(list);
+  const draw = () => {
+    list.removeAll(true);
+    ACHIEVEMENTS.slice(top, top + per).forEach((a, i) => {
+      const y = 42 + i * 38, got = S.ach && S.ach[a.id];
+      list.add(txt(scene, 22, y, got ? '★' : '☆', { size: 20, color: got ? '#ffd34d' : '#4a4266' }));
+      list.add(txt(scene, 46, y - 2, got ? a.name : '? ? ?', { size: 17, color: got ? COL.text : COL.dim }));
+      list.add(txt(scene, 46, y + 17, a.desc + (a.reward && a.reward.flag === 'glitchlens' ? ' (reward: Glitch Lens)' : ''), { size: 13, color: got ? '#c9c1e0' : '#6b6482' }));
+    });
+  };
+  c.add(txt(scene, W - 14, 10, '▲▼ scroll · X back', { size: 14, color: COL.dim, ox: 1 }));
+  draw(); tapToClose(scene, c);
+  await until(scene, () => {
+    if (Input.take('down') && top + per < ACHIEVEMENTS.length) { top++; Sound.sfx('move'); draw(); }
+    if (Input.take('up') && top > 0) { top--; Sound.sfx('move'); draw(); }
+    return (Input.take('a') || Input.take('b')) ? true : undefined;
+  });
+  Sound.sfx('back'); c.destroy();
+}
+// show a trade code big enough to copy by hand; also tries the clipboard
+async function showCode(scene, code, title) {
+  const c = screenBg(scene, title, 1300);
+  c.add(txt(scene, W / 2, 110, code, { size: 26, color: COL.cyan, ox: 0.5 }));
+  let copied = false; try { if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => { copied = true; note.setText('Copied to your clipboard. Paste it into the other save\'s Gift Terminal.'); }).catch(() => {}); } catch (e) { /* no clipboard */ }
+  const note = txt(scene, W / 2, 160, 'Write this code down, then enter it at RECEIVE TRADE in the other save.', { size: 15, color: '#c9c1e0', ox: 0.5, wrap: 420 }); c.add(note);
+  tapToClose(scene, c);
+  await until(scene, () => (Input.take('a') || Input.take('b')) ? true : undefined);
+  Sound.sfx('back'); c.destroy();
+  return copied;
+}
+// ---------- Phase 6: splicing screens ----------
+async function spliceScreen(scene, a, b) {
+  const id = spliceId(a.id, b.id), s = sp(id), out = { id, gl: a.gl || b.gl }, c = screenBg(scene, 'SPLICE PREVIEW', 1300);
+  const st = (x, y, m) => { c.add(scene.add.image(x, y, Art.tex(m)).setScale(2).setOrigin(0.5, 1)); };
+  st(70, 120, a); st(190, 120, b);
+  c.add(txt(scene, 130, 80, '+', { size: 28, color: COL.cyan, ox: 0.5 })); c.add(txt(scene, 250, 80, '=', { size: 28, color: COL.cyan, ox: 0.5 }));
+  c.add(scene.add.image(360, 140, Art.tex(out)).setScale(3).setOrigin(0.5, 1));
+  c.add(txt(scene, 70, 126, `${sp(a.id).name}\nBODY`, { size: 14, ox: 0.5, color: COL.dim, align: 'center' }));
+  c.add(txt(scene, 190, 126, `${sp(b.id).name}\nCODE`, { size: 14, ox: 0.5, color: COL.dim, align: 'center' }));
+  c.add(txt(scene, 360, 146, s.name + (out.gl ? ' ◆' : ''), { size: 20, ox: 0.5, color: out.gl ? '#ffd34d' : COL.text }));
+  const ch = chips(scene, 0, 172, s.types); let w = 0; ch.each(k => { w += k.w; }); ch.x = 360 - w / 2; c.add(ch);
+  const lvl = Math.round((a.lvl + b.lvl) / 2), pa = PASSIVES[PASSIVE_OF[b.id]];
+  c.add(txt(scene, 24, 204, `Lv ${lvl} · HP ${s.base.hp} ATK ${s.base.atk} DEF ${s.base.def} SPD ${s.base.spd}`, { size: 15 }));
+  if (pa) c.add(txt(scene, 24, 226, `Passive: ${pa.name}`, { size: 15, color: COL.cyan }));
+  c.add(txt(scene, 24, 248, `${sp(a.id).name} and ${sp(b.id).name} will be used up.`, { size: 15, color: COL.pink, wrap: 300 }));
+  const r = await menu(scene, { items: ['SPLICE', 'CANCEL'], w: 120, x: W - 130, y: 240, depth: 1350 });
+  c.destroy();
+  return r === 0;
+}
+async function spliceFx(scene, a, b, out) {
+  const c = scene.add.container(0, 0).setDepth(1300);
+  c.add(scene.add.rectangle(0, 0, W, H, 0x0a0814, 0.94).setOrigin(0));
+  const A = scene.add.image(120, 190, Art.tex(a)).setScale(3).setOrigin(0.5, 1), B = scene.add.image(360, 190, Art.tex(b)).setScale(3).setOrigin(0.5, 1).setFlipX(true);
+  c.add([A, B]);
+  Sound.sfx('evolve');
+  await Promise.all([tween(scene, { targets: A, x: W / 2, duration: 1100, ease: 'Cubic.in' }), tween(scene, { targets: B, x: W / 2, duration: 1100, ease: 'Cubic.in' })]);
+  for (let i = 0; i < 10; i++) { A.setTintFill(i % 2 ? 0x5ef2d6 : 0xff5fa2); B.setTintFill(i % 2 ? 0xff5fa2 : 0x5ef2d6); await wait(scene, 60); }
+  scene.cameras.main.flash(400, 255, 255, 255);
+  A.destroy(); B.destroy();
+  const R = scene.add.image(W / 2, 190, Art.tex(out)).setScale(0).setOrigin(0.5, 1); c.add(R);
+  for (let i = 0; i < 16; i++) { const p = scene.add.image(W / 2, 150, 'px').setTint(i % 2 ? 0x5ef2d6 : 0xff5fa2).setScale(3); c.add(p); const an = i / 16 * Math.PI * 2; scene.tweens.add({ targets: p, x: W / 2 + Math.cos(an) * 120, y: 150 + Math.sin(an) * 90, alpha: 0, duration: 700 }); }
+  Sound.sfx('caught');
+  await tween(scene, { targets: R, scale: 4, duration: 500, ease: 'Back.out' });
+  c.add(txt(scene, W / 2, 200, sp(out.id).name, { size: 26, ox: 0.5, color: out.gl ? '#ffd34d' : COL.cyan }));
+  await wait(scene, 900);
+  c.destroy();
 }

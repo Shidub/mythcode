@@ -84,7 +84,8 @@ After the credits roll, the post-game opens:
   - start a battle with any species, Echo, trainer, rival or Guardian;
   - toggle story flags;
   - set the encounter rate, sure catch and one-hit KO;
-  - set the time of day and the weather, and raise or lower friendship.
+  - set the time of day and the weather, and raise or lower friendship;
+  - force Glitched wild encounters, give the ride items, add a random Splice, and unlock achievements.
 
 **Living world (Phase 5).**
 
@@ -100,6 +101,15 @@ After the credits roll, the post-game opens:
   - Keen Sensors makes hidden items sparkle.
   - Scavenger finds items as you walk.
   - Intimidate and Lure change how often wild Mythcodes appear.
+
+**Home, Splicing and extras (Phase 6).**
+
+- **Home Node.** The cottage in the south-west of Circuit Grove is yours. It has a bed (heal and sleep), a Cloud terminal, a trophy shelf, a Gift Terminal, the Splicing Lab and PIP, your home assistant. Mythcodes stored in the Cloud play in the back garden; walk up and press Z to pet them.
+- **Splicing.** Once you hold the Ember Sigil, the lab fuses two Mythcodes (Lv 20+, not Guardians or Splices) into a permanent hybrid. The BODY gives the shape and first type; the CODE gives the colours, second type and passive. Both originals are used up, and every pairing makes a different species with its own name and art.
+- **Glitched Mythcodes.** About 1 wild Mythcode in 256 loads with the wrong colours. Bind 25 species to get the Glitch Lens, which doubles the odds.
+- **Rides and flying.** PIP gives you a Ride Harness: when a big Mythcode leads your team, choose RIDE from the menu to move twice as fast. After the Ember Sigil you also get a Sky Saddle: a flying Mythcode can FLY you to any zone you've visited, including home.
+- **Achievements.** 22 of them, some with rewards. See them on the trophy shelf or the Netwalker card, which now shows your trainer ID.
+- **Gift and trade codes.** Redeem gift codes at the Gift Terminal (try HELLOWORLD). SEND TRADE turns a Mythcode into a short code and removes it from your save; RECEIVE TRADE in another save brings it in. Codes can be pasted.
 
 Saves are stored in the browser under the key `mythcode-save-v2`.
 

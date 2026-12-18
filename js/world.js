@@ -86,6 +86,9 @@ class WorldScene extends Phaser.Scene {
     }));
     this.hidden = [];
     for (const d of SPOTS[id] || []) this.spawnSpot(d);
+    for (const d of M.deco || []) this.objs.push(this.add.image(d.x * 16, d.y * 16, d.key).setOrigin(0.5, 1).setDepth(d.y * 16));
+    S.visited = S.visited || {}; S.visited[id] = true;
+    this.spawnRoamers();
     this.player = this.add.image(0, 0, 'p_player_down_0').setOrigin(0.5, 1);
     this.objs.push(this.player);
     this.partner = this.add.image(0, 0, 'px').setOrigin(0.5, 1).setVisible(false); this.objs.push(this.partner);
@@ -93,7 +96,8 @@ class WorldScene extends Phaser.Scene {
     this.placePartner();
     this.wx = weatherOf(id);
     const cam = this.cameras.main;
-    cam.setBounds(0, 0, this.mw * 16, this.mh * 16); cam.startFollow(this.player, true, 1, 1); cam.setRoundPixels(true);
+    const bw = Math.max(this.mw * 16, W), bh = Math.max(this.mh * 16, H);
+    cam.setBounds(-(bw - this.mw * 16) / 2, -(bh - this.mh * 16) / 2, bw, bh); cam.startFollow(this.player, true, 1, 1); cam.setRoundPixels(true);
     Sound.music(M.music);
     if (this.ui.dlg) this.ui.banner(this.wx && this.wx !== 'clear' ? `${M.name} · ${WEATHER[this.wx].name}` : M.name);
     this.envTick(true);
@@ -111,21 +115,25 @@ class WorldScene extends Phaser.Scene {
     if (this.wx === 'heat') this.fogLayer.setFillStyle(0xff8a3c, env.indoor ? 0 : 0.07);
     const w = weatherOf(S.map);
     if (w !== this.wx) { this.wx = w; if (!env.indoor) this.ui.banner(w === 'clear' ? 'The weather cleared.' : `${WEATHER[w].name} rolls in.`, 1400); }
+    if (!this.busy && G.state.team.length) this.announce(checkAchievements());
     this.ui.setHud(`${clockStr()} ${tod === 'night' ? 'NIGHT' : tod.toUpperCase()}${!env.indoor && this.wx !== 'clear' ? ' · ' + WEATHER[this.wx].name : ''}`);
   }
   placePartner() {
     const S = G.state, c = S.team[0];
     if (!c) { this.partner.setVisible(false); return; }
+    if (S.riding && !(c.hp > 0 && rideOf(c) && has('harness') && !(MAP_ENV[S.map] || {}).indoor)) S.riding = false;
+    if (S.riding) { this.pt = { x: S.x, y: S.y }; this.partnerId = Art.tex(c, 'm'); this.partner.setTexture(this.partnerId).setVisible(true).setScale(1.35).setPosition(S.x * 16 + 8, S.y * 16 + 16).setDepth(S.y * 16 + 16).setFlipX(S.dir === 'right'); return; }
+    this.partner.setScale(1);
     const [dx, dy] = DIRS[S.dir]; let px = S.x - dx, py = S.y - dy;
     if (this.solid(px, py) || this.tileAt(px, py) === 'w' || this.tileAt(px, py) === '^' || /[0-9]/.test(this.tileAt(px, py))) { px = S.x; py = S.y; }
-    this.pt = { x: px, y: py }; this.partnerId = c.id;
-    this.partner.setTexture('crm_' + c.id).setVisible(true).setPosition(px * 16 + 8, py * 16 + 16).setDepth(py * 16 + 16).setFlipX(S.dir === 'right');
+    this.pt = { x: px, y: py }; this.partnerId = Art.tex(c, 'm');
+    this.partner.setTexture(Art.tex(c, 'm')).setVisible(true).setPosition(px * 16 + 8, py * 16 + 16).setDepth(py * 16 + 16).setFlipX(S.dir === 'right');
   }
-  partnerAt(x, y) { return G.state.team.length && this.pt && this.pt.x === x && this.pt.y === y && !(x === G.state.x && y === G.state.y); }
+  partnerAt(x, y) { return !G.state.riding && G.state.team.length && this.pt && this.pt.x === x && this.pt.y === y && !(x === G.state.x && y === G.state.y); }
   movePartner(ox, oy, d) {
-    if (!G.state.team.length) return;
+    if (!G.state.team.length || G.state.riding) return;
     const c = G.state.team[0];
-    if (this.partnerId !== c.id) { this.partnerId = c.id; this.partner.setTexture('crm_' + c.id); }
+    if (this.partnerId !== Art.tex(c, 'm')) { this.partnerId = Art.tex(c, 'm'); this.partner.setTexture(this.partnerId); }
     const fx = ox - this.pt.x;
     if (fx) this.partner.setFlipX(fx > 0);
     this.pt = { x: ox, y: oy };
@@ -247,7 +255,7 @@ class WorldScene extends Phaser.Scene {
     if (def.kind === 'cache') {
       spr = this.add.image(x * 16 + 8, y * 16 + 16, 'cache').setOrigin(0.5, 1);
       this.tweens.add({ targets: spr, y: '-=2', yoyo: true, repeat: -1, duration: 700, ease: 'Sine.inOut' });
-    } else if (def.kind === 'heal' || def.kind === 'cloud') spr = this.add.image(x * 16 + 8, y * 16 + 16, def.kind).setOrigin(0.5, 1);
+    } else if (['heal', 'cloud', 'bed', 'splicer', 'gift', 'trophies'].includes(def.kind)) spr = this.add.image(x * 16 + 8, y * 16 + 16, def.kind).setOrigin(0.5, 1);
     else if (def.kind === 'guardian') {
       const gd = GUARDIANS[def.id], corrupt = gd.echo && !S.flags[gd.flag];
       const glow = this.add.ellipse(x * 16 + 8, y * 16, 44, 44, corrupt ? 0xff4f8b : gd.glow || (def.id === 'hephaestack' ? 0xff7a3c : 0xff5fa2), 0.2); this.objs.push(glow);
@@ -262,13 +270,14 @@ class WorldScene extends Phaser.Scene {
   }
   placePlayer() {
     const S = G.state;
-    this.player.setPosition(S.x * 16 + 8, S.y * 16 + 16).setTexture(`p_player_${S.dir}_0`).setDepth(S.y * 16 + 16.5);
+    const lift = S.riding ? 6 : 0;
+    this.player.setPosition(S.x * 16 + 8, S.y * 16 + 16 - lift).setTexture(`p_player_${S.dir}_0`).setDepth(S.y * 16 + 16.5);
   }
   npcAt(x, y) { return this.npcs.find(n => (n.x === x && n.y === y) || (n.def.kind === 'guardian' && n.y === y && Math.abs(n.x - x) <= 1)); }
   tileAt(x, y) { return (x < 0 || y < 0 || x >= this.mw || y >= this.mh) ? '#' : this.M.rows[y][x]; }
   solid(x, y) {
     const c = this.tileAt(x, y);
-    if (c === '#' || c === '~' || this.npcAt(x, y)) return true;
+    if (c === '#' || c === '~' || this.npcAt(x, y) || this.roamerAt(x, y)) return true;
     const ab = this.fieldAt(x, y);
     if (ab === 'decrypt') return !G.state.flags[this.sealKey(x, y)];
     if (ab) return !fieldUser(ab);
@@ -296,6 +305,8 @@ class WorldScene extends Phaser.Scene {
       const hid = this.hidden.find(d => d.x === S.x + dx && d.y === S.y + dy);
       if (hid) { this.lock(() => this.pickHidden(hid)); return; }
       if (this.partnerAt(S.x + dx, S.y + dy)) { this.lock(() => this.care()); return; }
+      const ro = this.roamerAt(S.x + dx, S.y + dy);
+      if (ro) { this.lock(() => this.petRoamer(ro)); return; }
       const ab = this.fieldAt(S.x + dx, S.y + dy);
       if (ab && this.solid(S.x + dx, S.y + dy)) { this.lock(() => this.fieldTile(ab, S.x + dx, S.y + dy)); return; }
     }
@@ -309,10 +320,12 @@ class WorldScene extends Phaser.Scene {
     const ab = this.fieldAt(nx, ny);
     if (ab && ab !== 'decrypt' && this.fieldAt(S.x, S.y) !== ab) { const u = fieldUser(ab); Sound.sfx('warp'); this.ui.banner(`${sp(u.id).name} used ${FIELD[ab].name}!`, 900); }
     this.moving = true;
-    this.movePartner(S.x, S.y, d);
-    this.player.setTexture(`p_player_${d}_1`);
-    this.tweens.add({ targets: this.player, x: nx * 16 + 8, y: ny * 16 + 16, duration: 150,
-      onUpdate: () => this.player.setDepth(this.player.y + 0.5),
+    const ride = S.riding, dur = ride ? 85 : 150, lift = ride ? 6 : 0;
+    if (ride) { this.partner.setFlipX(dx > 0 ? true : dx < 0 ? false : this.partner.flipX); this.tweens.add({ targets: this.partner, x: nx * 16 + 8, y: ny * 16 + 16, duration: dur, onUpdate: () => this.partner.setDepth(this.partner.y) }); this.pt = { x: nx, y: ny }; }
+    else this.movePartner(S.x, S.y, d);
+    this.player.setTexture(`p_player_${d}_${ride ? 0 : 1}`);
+    this.tweens.add({ targets: this.player, x: nx * 16 + 8, y: ny * 16 + 16 - lift, duration: dur,
+      onUpdate: () => this.player.setDepth(this.player.y + 0.5 + lift),
       onComplete: () => { S.x = nx; S.y = ny; this.player.setTexture(`p_player_${d}_0`); this.moving = false; this.afterStep(); } });
   }
   afterStep() {
@@ -383,6 +396,216 @@ class WorldScene extends Phaser.Scene {
     }
   }
 
+  async restPrompt(q, fr = 1) {
+    const S = G.state;
+    await this.dlg.say(`It's ${clockStr()}. ${q}`, { noWait: true });
+    const r = await menu(this.ui, { items: ['UNTIL MORNING', 'UNTIL NIGHT', "DON'T REST"], w: 170, x: W - 176, y: 8 });
+    if (r !== 0 && r !== 1) return false;
+    await this.ui.transition(); skipTo(r === 0 ? 7 : 20); this.envTick(true); this.wx = weatherOf(S.map);
+    S.team.forEach(c => addFriend(c, fr)); saveGame(); await wait(this, 300); this.ui.clearTransition();
+    await this.dlg.say(`You rested with your team. It's now ${clockStr()}.`);
+    return true;
+  }
+
+  // ---------- Phase 6: home, splicing, gifts and trades, rides ----------
+  spawnRoamers() {
+    this.roamers = [];
+    if (this.roamTimer) { this.roamTimer.remove(); this.roamTimer = null; }
+    const g = this.M.garden; if (!g) return;
+    const S = G.state, free = [];
+    for (let y = g[1]; y <= g[3]; y++) for (let x = g[0]; x <= g[2]; x++) if (this.tileAt(x, y) === 'g') free.push([x, y]);
+    Phaser.Utils.Array.Shuffle(free);
+    S.cloud.slice(0, 8).forEach((c, i) => {
+      const [x, y] = free[i], spr = this.add.image(x * 16 + 8, y * 16 + 16, Art.tex(c, 'm')).setOrigin(0.5, 1).setDepth(y * 16 + 16);
+      this.objs.push(spr); this.roamers.push({ c, x, y, spr });
+    });
+    if (this.roamers.length) this.roamTimer = this.time.addEvent({ delay: 1300, loop: true, callback: () => this.roam() });
+  }
+  roam() {
+    if (this.busy) return;
+    const S = G.state;
+    for (const r of this.roamers) {
+      if (Math.random() < 0.55) continue;
+      const [dx, dy] = Phaser.Utils.Array.GetRandom([[1, 0], [-1, 0], [0, 1], [0, -1]]), nx = r.x + dx, ny = r.y + dy;
+      if (this.tileAt(nx, ny) !== 'g' || (nx === S.x && ny === S.y) || this.roamerAt(nx, ny) || this.partnerAt(nx, ny)) continue;
+      r.x = nx; r.y = ny; if (dx) r.spr.setFlipX(dx > 0);
+      this.tweens.add({ targets: r.spr, x: nx * 16 + 8, y: ny * 16 + 16, duration: 300, onUpdate: () => r.spr.setDepth(r.spr.y) });
+    }
+  }
+  roamerAt(x, y) { return (this.roamers || []).find(r => r.x === x && r.y === y); }
+  async petRoamer(r) {
+    const c = r.c, n = sp(c.id).name;
+    addFriend(c, 2); Sound.sfx('heal'); this.emote(hearts(c) >= 3 ? 'heart' : 'note', r.spr);
+    this.tweens.add({ targets: r.spr, y: r.spr.y - 4, yoyo: true, repeat: 1, duration: 120 });
+    await this.talk([`${n} is playing in the garden. ${this.chatLine(c)}`]);
+  }
+  async bed() {
+    const S = G.state;
+    await this.dlg.say('Your bed. The blanket still smells faintly of ozone and pine.');
+    healAll(); Sound.sfx('heal'); S.respawn = { map: S.map, x: S.x, y: S.y };
+    await this.dlg.say('You lie down for a moment. Your team is fully restored.');
+    await this.restPrompt('Sleep for a while?', 2);
+    saveGame(); this.dlg.hide();
+  }
+  async homebot(n) {
+    const S = G.state; this.faceNpc(n);
+    if (!S.flags.pip) {
+      await this.talk(["PIP: Welcome home, {name}! I'm PIP, this Home Node's assistant program.",
+        'PIP: Vesna had this node compiled just for you. Rest in the bed, store Mythcodes in the Cloud terminal, and keep your trophies on the shelf.',
+        'PIP: Mythcodes stored in your Cloud play in the garden out back. Go say hello!',
+        'PIP: And take this. It\'s a Ride Harness! When a big Mythcode leads your team, choose RIDE from the menu.']);
+      addItem('harness'); S.flags.pip = true; Sound.sfx('caught'); await this.talk(['You got the Ride Harness!']); saveGame(); return;
+    }
+    if (S.flags.forge && !has('skysaddle')) {
+      await this.talk(['PIP: Is that the Ember Sigil? Its heat is exactly what my splicer needed! The Splicing Lab is online.',
+        'PIP: The Architect used splicing to stitch broken uploads back together. Two Mythcodes go in. One new one comes out.',
+        "PIP: ...Some Netwalkers splice for profit, not mercy. Promise you'll be kind with it.",
+        'PIP: Oh! The Sigil also powered up this. A Sky Saddle! A flying Mythcode can now carry you to any zone you\'ve visited. Choose FLY from the menu.']);
+      addItem('skysaddle'); Sound.sfx('caught'); await this.talk(['You got the Sky Saddle!']); saveGame(); return;
+    }
+    await this.talk([Phaser.Utils.Array.GetRandom([
+      'PIP: The Gift Terminal takes gift codes. I hear HELLOWORLD works for new Netwalkers.',
+      'PIP: Trade codes let you send a Mythcode to another save. The code works once, and the Mythcode leaves this save.',
+      'PIP: Glitched Mythcodes are rare uploads whose colours never loaded right. Bind 25 species and I can tune a Glitch Lens for you.',
+      'PIP: Splices keep the BODY\'s shape and first type, and the CODE\'s colours, second type and passive.',
+      `PIP: You've earned ${achCount()} of ${ACHIEVEMENTS.length} achievements. The shelf shows the rest.`,
+    ])]);
+  }
+  // pick a Mythcode from team or Cloud. returns {c, where, i} or null
+  async pickMon(title, exclude, check = spliceProblem) {
+    const S = G.state, all = [...S.team.map((c, i) => ({ c, where: 'team', i })), ...S.cloud.map((c, i) => ({ c, where: 'cloud', i }))].filter(e => e.c !== exclude);
+    const items = all.map(e => ({ label: `${e.where === 'team' ? '●' : '○'} ${sp(e.c.id).name} Lv${e.c.lvl}${e.c.gl ? ' ◆' : ''}`, disabled: !!check(e.c) }));
+    if (!items.some(x => !x.disabled)) return false;
+    const j = await menu(this.ui, { title, items, w: 250, x: W - 256, y: 8, max: 9, depth: 1250, onMove: k => { const p = check(all[k].c); this.dlg.show(p || `${sp(all[k].c.id).name} · ${sp(all[k].c.id).types.join('/')}${all[k].where === 'cloud' ? ' · in the Cloud' : ''}`); } });
+    return j < 0 ? null : all[j];
+  }
+  removeMon(e) { const S = G.state, arr = e.where === 'team' ? S.team : S.cloud, k = arr.indexOf(e.c); if (k >= 0) arr.splice(k, 1); }
+  async splicer() {
+    const S = G.state, COST = 500;
+    if (!S.flags.forge) { await this.talk(['The Splicing Lab is dark. A note from PIP is taped to it:', '"Needs a Guardian-grade heat source. Ask me again once you have one!"']); return; }
+    for (;;) {
+      this.dlg.show(`SPLICING LAB: Fuse two Mythcodes (Lv 20+) into one new hybrid. Both originals are used up. Cost: ${COST} credits.`);
+      const i = await menu(this.ui, { items: ['SPLICE', 'SPLICE LOG', 'CLOSE'], w: 150, x: W - 156, y: 8 });
+      if (i < 0 || i === 2) break;
+      if (i === 1) {
+        const ids = Object.keys(S.splices || {});
+        if (!ids.length) { await this.dlg.say('No Splices recorded yet.'); continue; }
+        await menu(this.ui, { title: `SPLICES MADE: ${ids.length}`, items: ids.map(id => { const [, a, b] = id.split('_'); return `${sp(id).name} (${sp(a).name}+${sp(b).name})`; }), w: 340, x: 70, y: 8, max: 9, depth: 1250 });
+        continue;
+      }
+      if (S.credits < COST) { await this.dlg.say(`You need ${COST} credits to run the splicer.`); continue; }
+      this.dlg.show('Choose the BODY. It gives the shape and the first type.');
+      const body = await this.pickMon('BODY', null);
+      if (body === false) { await this.dlg.say('None of your Mythcodes can be spliced yet. They need to be Lv 20+, and not Guardians or Splices.'); continue; }
+      if (!body) continue;
+      this.dlg.show('Choose the CODE. It gives the colours, the second type and the passive.');
+      const code = await this.pickMon('CODE', body.c);
+      if (code === false) { await this.dlg.say('You need a second Mythcode that can be spliced.'); continue; }
+      if (!code) continue;
+      const id = spliceId(body.c.id, code.c.id);
+      if (body.c.id === code.c.id) { await this.dlg.say('Splicing two of the same species does nothing. The code just overwrites itself.'); continue; }
+      const teamLeft = S.team.filter(c => c !== body.c && c !== code.c && c.hp > 0).length;
+      if (!(await spliceScreen(this.ui, body.c, code.c))) { this.dlg.hide(); continue; }
+      S.credits -= COST;
+      const out = makeSplice(body.c, code.c), toTeam = body.where === 'team' || code.where === 'team' || teamLeft === 0;
+      const slot = body.where === 'team' ? S.team.indexOf(body.c) : code.where === 'team' ? S.team.indexOf(code.c) : -1;
+      this.removeMon(body); this.removeMon(code);
+      if (toTeam && S.team.length < 6) { if (slot >= 0) S.team.splice(Math.min(slot, S.team.length), 0, out); else S.team.push(out); } else S.cloud.push(out);
+      S.splices = S.splices || {}; S.splices[id] = true;
+      await spliceFx(this.ui, body.c, code.c, out);
+      await this.dlg.say(`Splice complete! ${sp(id).name} compiled successfully${out.gl ? ', and its colours are glitched!' : '.'}`);
+      if (!S.team.includes(out)) await this.dlg.say(`${sp(id).name} was sent to the Cloud.`);
+      this.refreshPartner(); saveGame();
+    }
+    this.dlg.hide();
+  }
+  async giftTerminal() {
+    const S = G.state;
+    for (;;) {
+      this.dlg.show('GIFT TERMINAL: Redeem gift codes, or trade Mythcodes with another save using trade codes.');
+      const i = await menu(this.ui, { items: ['GIFT CODE', 'SEND TRADE', 'RECEIVE TRADE', 'CLOSE'], w: 170, x: W - 176, y: 8 });
+      if (i < 0 || i === 3) break;
+      if (i === 0) {
+        const code = (await nameEntry(this.ui, { title: 'Enter a gift code', max: 12, upper: true, code: true, allowEmpty: true, hint: 'X on an empty code goes back' }) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+        if (!code) continue;
+        const g = GIFTS[code];
+        if (!g) { Sound.sfx('bump'); await this.dlg.say('That code isn\'t valid.'); continue; }
+        S.gifts = S.gifts || {};
+        if (S.gifts[code]) { await this.dlg.say('You\'ve already redeemed that code.'); continue; }
+        S.gifts[code] = true; Sound.sfx('caught');
+        await this.dlg.say(`Gift received! ${g.text}`);
+        if (g.items) for (const [k, n] of Object.entries(g.items)) { addItem(k, n); await this.dlg.say(`You got ${n > 1 ? n + ' ' : 'a '}${ITEMS[k].name}${n > 1 ? 's' : ''}.`); }
+        if (g.flag) S.flags[g.flag] = true;
+        if (g.creature) await this.receive(Object.assign(makeCreature(g.creature.id, g.creature.lvl), { gl: g.creature.gl, ot: 'GIFT' }));
+        saveGame();
+      }
+      if (i === 1) {
+        this.dlg.show('Choose a Mythcode to send. It will leave this save for good.');
+        const e = await this.pickMon('SEND', null, c => (S.team.length === 1 && S.team[0] === c) ? 'You can\'t send your last team member.' : null);
+        if (!e) continue;
+        const n = sp(e.c.id).name;
+        if (!(await this.ask(`${n} will leave this save for good. Send it?`))) continue;
+        const code = encodeTrade(e.c);
+        if (S.team.filter(c => c !== e.c && c.hp > 0).length === 0 && e.where === 'team') { await this.dlg.say('Keep at least one Mythcode that can still fight.'); continue; }
+        this.removeMon(e); bump('trades'); saveGame(); Sound.sfx('warp'); this.refreshPartner();
+        await this.dlg.say(`${n} was packed into a trade code. Goodbye, ${n}!`); this.dlg.hide();
+        await showCode(this.ui, code, `TRADE CODE: ${n.toUpperCase()}`);
+      }
+      if (i === 2) {
+        const code = (await nameEntry(this.ui, { title: 'Enter a trade code', max: 40, upper: true, code: true, allowEmpty: true, hint: 'Paste with Ctrl+V · X on empty goes back' }) || '').toUpperCase();
+        if (!code) continue;
+        S.recv = S.recv || {};
+        if (S.recv[code]) { await this.dlg.say('This save has already received that trade.'); continue; }
+        const c = decodeTrade(code);
+        if (typeof c === 'string') { Sound.sfx('bump'); await this.dlg.say(c); continue; }
+        S.recv[code] = true; bump('trades');
+        await this.dlg.say(`Incoming transfer from ${c.ot}...`);
+        await this.receive(c); saveGame();
+      }
+    }
+    this.dlg.hide();
+  }
+  async receive(c) {
+    const S = G.state, n = sp(c.id).name;
+    if (!isSplice(c)) { S.seen[c.id] = S.caught[c.id] = true; } else { S.splices = S.splices || {}; S.splices[c.id] = true; }
+    if (c.gl) { S.glitched = S.glitched || {}; if (!isSplice(c)) S.glitched[c.id] = true; }
+    Sound.sfx('caught');
+    if (S.team.length < 6) { S.team.push(c); await this.dlg.say(`${n}${c.gl ? ' (Glitched!)' : ''} joined your team!`); }
+    else { S.cloud.push(c); await this.dlg.say(`${n}${c.gl ? ' (Glitched!)' : ''} was sent to your Cloud.`); }
+    this.refreshPartner();
+  }
+  announce(list) {
+    const q = [];
+    for (const a of list) {
+      q.push(['★ ACHIEVEMENT: ' + a.name, true]);
+      const r = a.reward; if (!r) continue;
+      const msg = r.text || (r.items ? 'Reward: ' + Object.entries(r.items).map(([k, n]) => `${n} ${ITEMS[k].name}`).join(', ') : '');
+      if (msg) q.push([msg, false]);
+    }
+    q.forEach(([m, big], i) => this.time.delayedCall(i * 2700, () => { if (big) Sound.sfx('caught'); this.ui.banner(m, 2000); }));
+    if (list.length) saveGame();
+  }
+  // ---------- rides and fast travel ----------
+  canRide() { const S = G.state, c = S.team[0]; return has('harness') && c && c.hp > 0 && !!rideOf(c) && !(MAP_ENV[S.map] || {}).indoor; }
+  skyUser() { return has('skysaddle') ? G.state.team.find(c => c.hp > 0 && rideOf(c) === 'sky') : null; }
+  async toggleRide() {
+    const S = G.state, c = S.team[0];
+    if (S.riding) { S.riding = false; Sound.sfx('back'); this.ui.banner(`You hopped off ${sp(c.id).name}.`, 1000); }
+    else { S.riding = true; bump('rides'); Sound.sfx('up'); this.ui.banner(`You're riding ${sp(c.id).name}!`, 1000); }
+    this.pt = null; this.placePartner(); this.placePlayer();
+  }
+  async fly() {
+    const S = G.state, u = this.skyUser();
+    const dest = Object.keys(MAPS).filter(m => S.visited && S.visited[m] && m !== S.map && (m === 'home' || !(MAP_ENV[m] || {}).indoor));
+    if (!dest.length) { await this.talk(['There\'s nowhere else to fly yet. Visit more zones first.']); return; }
+    const j = await menu(this.ui, { title: `FLY WITH ${sp(u.id).name.toUpperCase()}`, items: [...dest.map(m => MAPS[m].name), 'CANCEL'], w: 220, x: W - 226, y: 8, max: 9, depth: 1250 });
+    if (j < 0 || j >= dest.length) return;
+    const m = dest[j], M = MAPS[m], r = m === 'home' ? M.respawn : M.respawn || M.start;
+    Sound.sfx('warp'); this.ui.banner(`${sp(u.id).name} takes to the sky!`, 1100);
+    this.cameras.main.flash(250, 255, 255, 255); await wait(this, 300);
+    this.cameras.main.fadeOut(300); await wait(this, 320);
+    bump('flights'); this.enter(m, r.x, r.y, 'down'); this.cameras.main.fadeIn(300); saveGame();
+  }
   // ---------- conversation helpers ----------
   async talk(lines) { for (const l of lines) await this.dlg.say(l); this.dlg.hide(); }
   async ask(q) { await this.dlg.say(q, { noWait: true }); const r = await yesNo(this.ui); this.dlg.hide(); return r; }
@@ -396,13 +619,7 @@ class WorldScene extends Phaser.Scene {
       S.respawn = { map: S.map, x: S.x, y: S.y };
       const ok = saveGame();
       await this.dlg.say(ok ? 'Your team is fully restored. Progress saved.' : 'Your team is fully restored.');
-      await this.dlg.say(`It's ${clockStr()}. Rest here for a while?`, { noWait: true });
-      const r = await menu(this.ui, { items: ['UNTIL MORNING', 'UNTIL NIGHT', "DON'T REST"], w: 170, x: W - 176, y: 8 });
-      if (r === 0 || r === 1) {
-        await this.ui.transition(); skipTo(r === 0 ? 7 : 20); this.envTick(true); this.wx = weatherOf(S.map);
-        S.team.forEach(c => addFriend(c, 1)); saveGame(); await wait(this, 300); this.ui.clearTransition();
-        await this.dlg.say(`You rested with your team. It's now ${clockStr()}.`);
-      }
+      await this.restPrompt('Rest here for a while?');
     } else if (k === 'cloud') await this.cloud();
     else if (k === 'shop') await this.shop(n);
     else if (k === 'elder') await this.elder(n);
@@ -414,6 +631,11 @@ class WorldScene extends Phaser.Scene {
     else if (k === 'cache') await this.openCache(n);
     else if (k === 'lift') await this.lift(n);
     else if (k === 'spot') await this.useSpot(n);
+    else if (k === 'bed') await this.bed();
+    else if (k === 'splicer') await this.splicer();
+    else if (k === 'gift') await this.giftTerminal();
+    else if (k === 'trophies') await trophyScreen(this.ui);
+    else if (k === 'homebot') await this.homebot(n);
   }
 
   // ---------- field abilities & caches ----------
@@ -467,6 +689,7 @@ class WorldScene extends Phaser.Scene {
     for (const [s, w] of enc) { if ((r -= w) < 0) { id = s; break; } }
     const lv = Phaser.Math.Between(M.lv[0], M.lv[1]);
     const foe = M.echo && !G.state.flags.kernel && Math.random() < M.echo ? makeEcho(id, lv) : makeCreature(id, lv);
+    if (!foe.echo && (Math.random() < glitchRate() || DEV.glitch)) foe.gl = true;
     const res = await this.battle({ kind: 'wild', foes: [foe] });
     await this.afterBattle(res);
   }
@@ -765,20 +988,27 @@ class WorldScene extends Phaser.Scene {
   async startMenu() {
     let start = 0;
     for (;;) {
-      const S = G.state;
-      const i = await menu(this.ui, { title: `${S.credits} credits`, items: ['TEAM', 'CODEX', 'BAG', { label: (S.name || 'NETWALKER').toUpperCase(), color: COL.cyan }, 'SAVE', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON', { label: 'DEV', color: COL.pink }, 'CLOSE'], w: 140, x: W - 146, y: 8, start });
-      if (i < 0 || i === 7) { this.refreshPartner(); return; }
+      const S = G.state, E = [['team', 'TEAM'], ['codex', 'CODEX'], ['bag', 'BAG'], ['card', { label: (S.name || 'NETWALKER').toUpperCase(), color: COL.cyan }]];
+      if (S.riding) E.push(['ride', { label: 'DISMOUNT', color: '#ffd34d' }]);
+      else if (this.canRide()) E.push(['ride', { label: 'RIDE', color: '#ffd34d' }]);
+      if (this.skyUser()) E.push(['fly', { label: 'FLY', color: '#ffd34d' }]);
+      E.push(['save', 'SAVE'], ['sound', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON'], ['dev', { label: 'DEV', color: COL.pink }], ['close', 'CLOSE']);
+      const i = await menu(this.ui, { title: `${S.credits} credits`, items: E.map(e => e[1]), w: 140, x: W - 146, y: 8, start: Math.min(start, E.length - 1) });
+      const k = i < 0 ? 'close' : E[i][0];
+      if (k === 'close') { this.refreshPartner(); return; }
       start = i;
-      if (i === 6) { await devMenu(this); this.refreshPartner(); return; }
-      if (i === 0) { await this.teamMenu(); this.refreshPartner(); }
-      if (i === 1) await codexScreen(this.ui);
-      if (i === 2) { await this.bagMenu(); this.refreshPartner(); }
-      if (i === 3) await this.netwalkerMenu();
-      if (i === 4) { const ok = saveGame(); Sound.sfx('save'); await this.dlg.say(ok ? 'Progress saved in this browser.' : 'Saving is not available in this browser.'); this.dlg.hide(); }
-      if (i === 5) Sound.toggle();
+      if (k === 'dev') { await devMenu(this); this.refreshPartner(); return; }
+      if (k === 'team') { await this.teamMenu(); this.refreshPartner(); }
+      if (k === 'codex') await codexScreen(this.ui);
+      if (k === 'bag') { await this.bagMenu(); this.refreshPartner(); }
+      if (k === 'card') await this.netwalkerMenu();
+      if (k === 'ride') { await this.toggleRide(); return; }
+      if (k === 'fly') { await this.fly(); return; }
+      if (k === 'save') { const ok = saveGame(); Sound.sfx('save'); await this.dlg.say(ok ? 'Progress saved in this browser.' : 'Saving is not available in this browser.'); this.dlg.hide(); }
+      if (k === 'sound') Sound.toggle();
     }
   }
-  refreshPartner() { const c = G.state.team[0]; if (!c) { this.partner.setVisible(false); return; } if (!this.pt) { this.placePartner(); return; } this.partnerId = c.id; this.partner.setTexture('crm_' + c.id).setVisible(true); }
+  refreshPartner() { const c = G.state.team[0]; if (!c) { this.partner.setVisible(false); return; } if (!this.pt || G.state.riding) { this.placePartner(); this.placePlayer(); return; } this.partnerId = Art.tex(c, 'm'); this.partner.setTexture(this.partnerId).setVisible(true); }
   // ---------- netwalker card, appearance, Architect logs ----------
   async netwalkerMenu() {
     const S = G.state;
@@ -786,14 +1016,17 @@ class WorldScene extends Phaser.Scene {
       const ui = this.ui, c = screenBg(ui, 'NETWALKER CARD', 1200);
       c.add(ui.add.image(70, 150, 'p_player_down_0').setScale(5).setOrigin(0.5, 1));
       const sig = ['forge', 'tempest', 'rootg', 'kernel', 'champion'].filter(f => S.flags[f]).length;
-      const rows = [['NAME', S.name || '???'], ['TIME', clockStr()], ['CREDITS', String(S.credits)], ['CODEX', `${caughtCount()} bound · ${seenCount()} seen`],
-        ['MILESTONES', `${sig} / 5`], ['ARCHITECT LOGS', `${logCount()} / ${Object.keys(LOGS).length}`], ['OUTFIT', OUTFITS[S.outfit].name], ['STEPS', String(S.steps || 0)]];
-      rows.forEach(([k, v], j) => { c.add(txt(ui, 140, 40 + j * 22, k, { size: 15, color: COL.dim })); c.add(txt(ui, 290, 40 + j * 22, v, { size: 16 })); });
-      if (S.team[0]) { c.add(ui.add.image(70, 230, 'crm_' + S.team[0].id).setScale(3)); c.add(txt(ui, 70, 262, `${sp(S.team[0].id).name} ${'♥'.repeat(hearts(S.team[0]))}`, { size: 14, color: COL.pink, ox: 0.5 })); }
-      const i = await menu(ui, { items: ['APPEARANCE', 'ARCHITECT LOGS', 'BACK'], w: 170, x: W - 180, y: 228, depth: 1250 });
+      const rows = [['NAME', `${S.name || '???'}  ·  ID ${S.tid || '-----'}`], ['TIME', clockStr()], ['CREDITS', String(S.credits)], ['CODEX', `${caughtCount()} bound · ${seenCount()} seen`],
+        ['MILESTONES', `${sig} / 5`], ['ACHIEVEMENTS', `${achCount()} / ${ACHIEVEMENTS.length}`], ['ARCHITECT LOGS', `${logCount()} / ${Object.keys(LOGS).length}`],
+        ['SPLICES', `${Object.keys(S.splices || {}).length} made · ${Object.keys(S.glitched || {}).length} ◆ found`], ['STEPS', String(S.steps || 0)]];
+      rows.forEach(([k, v], j) => { c.add(txt(ui, 140, 36 + j * 20, k, { size: 15, color: COL.dim })); c.add(txt(ui, 300, 36 + j * 20, v, { size: 16 })); });
+      const stars = achCount(); c.add(txt(ui, 70, 160, '★'.repeat(Math.min(5, Math.floor(stars / 4))) || '☆', { size: 16, color: '#ffd34d', ox: 0.5 }));
+      if (S.team[0]) { c.add(ui.add.image(70, 230, Art.tex(S.team[0], 'm')).setScale(3)); c.add(txt(ui, 70, 262, `${sp(S.team[0].id).name} ${'♥'.repeat(hearts(S.team[0]))}`, { size: 14, color: COL.pink, ox: 0.5 })); }
+      const i = await menu(ui, { items: ['APPEARANCE', 'ACHIEVEMENTS', 'ARCHITECT LOGS', 'BACK'], w: 170, x: W - 180, y: 218, depth: 1250 });
       c.destroy();
       if (i === 0) await this.profile(false);
-      else if (i === 1) await this.logsMenu();
+      else if (i === 1) await trophyScreen(ui);
+      else if (i === 2) await this.logsMenu();
       else return;
     }
   }

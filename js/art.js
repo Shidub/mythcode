@@ -753,6 +753,7 @@ const Art = (() => {
     player:   { hood: '#ef5b4c', coat: '#2b2440', skin: '#f3c9a8', visor: '#5ef2d6', trim: '#5ef2d6' },
     elder:    { hood: '#ece6f5', coat: '#7a5fc8', skin: '#e8bfa0', visor: null, trim: '#ffd34d', beard: '#ffffff' },
     merchant: { hood: '#ff9a3c', coat: '#6b4a3a', skin: '#c99272', visor: '#ffd34d', trim: '#ffd34d', pack: '#8f6d4b' },
+    pip:      { hood: '#8a90a8', coat: '#4a5068', skin: '#9fe8ff', visor: '#5ef2d6', trim: '#ffd34d' },
     kid:      { hood: '#72d66a', coat: '#3a5fa8', skin: '#f3c9a8', visor: null, trim: '#ffe14d' },
     juno:     { hood: '#ff5fa2', coat: '#2e3b5e', skin: '#b98262', visor: '#6fb7ff', trim: '#ff5fa2' },
     sol:      { hood: '#ffd34d', coat: '#3d2f5e', skin: '#f0c8a4', visor: '#ffffff', trim: '#ffd34d' },
@@ -789,6 +790,45 @@ const Art = (() => {
     p.set(5, 9, '#ffe14d'); p.set(7, 9, '#5ef2d6'); p.rect(9, 9, 2, 1, '#8a90a8');
     p.outline();
     return p;
+  }
+  // ---------- Phase 6: home furniture and the house ----------
+  function furniture(kind) {
+    if (kind === 'bed') {
+      const p = new PX(16, 24);
+      p.layer(l => { l.rect(1, 2, 14, 21, '#6b4a3a'); });
+      p.rect(2, 3, 12, 6, '#ece6f5'); p.rect(3, 4, 10, 4, '#ffffff');
+      p.rect(2, 9, 12, 13, '#5ef2d6'); p.rect(2, 9, 12, 2, '#9fe8ff'); for (let j = 13; j < 22; j += 4) p.rect(2, j, 12, 1, '#3ac0a8');
+      return p.outline();
+    }
+    if (kind === 'splicer') {
+      const p = new PX(20, 28);
+      p.layer(l => { l.rect(2, 22, 16, 6, '#3a3f52'); l.ell(9.5, 13, 7, 10, '#2a2f42'); });
+      p.ell(9.5, 13, 5, 8, '#1a5a5a'); p.ell(9.5, 13, 4, 7, '#2a8a7a');
+      p.path([[7, 7], [12, 10], [7, 13], [12, 16], [7, 19]], '#5ef2d6'); p.path([[12, 7], [7, 10], [12, 13], [7, 16], [12, 19]], '#ff5fa2');
+      p.set(8, 8, '#ffffff'); p.rect(4, 24, 3, 2, '#ffd34d'); p.rect(13, 24, 3, 2, '#ff5fa2'); p.rect(8, 24, 4, 1, '#5ef2d6');
+      return p.outline();
+    }
+    if (kind === 'gift') return terminal('#ff8fc8', p => { p.rect(6, 4, 5, 4, '#ffd34d'); p.rect(8, 4, 1, 4, '#ff5fa2'); p.rect(6, 3, 5, 1, '#ff5fa2'); });
+    if (kind === 'trophies') {
+      const p = new PX(16, 24);
+      p.layer(l => { l.rect(1, 1, 14, 22, '#6b4a3a'); });
+      p.rect(2, 2, 12, 20, '#3a2a22'); for (const j of [8, 15, 21]) p.rect(2, j, 12, 1, '#8a6450');
+      p.rect(4, 4, 3, 3, '#ffd34d'); p.rect(5, 7, 1, 1, '#c9a04a'); p.rect(9, 5, 3, 2, '#5ef2d6'); p.rect(4, 12, 2, 3, '#ff5fa2'); p.rect(9, 11, 3, 4, '#b7a6ff'); p.rect(5, 18, 6, 3, '#9fe8ff');
+      return p.outline();
+    }
+    if (kind === 'house') {
+      const p = new PX(64, 48);
+      p.layer(l => l.rect(4, 18, 56, 30, '#c9b28a'));
+      for (let j = 22; j < 48; j += 5) p.rect(4, j, 56, 1, '#b09870');
+      p.layer(l => l.poly([[0, 22], [12, 2], [52, 2], [64, 22]], '#7a3a5a'));
+      for (let j = 6; j < 22; j += 4) p.rect(4, j, 56, 1, '#5e2c46');
+      p.rect(28, 0, 6, 8, '#5a4a4a'); p.rect(28, 0, 6, 1, '#3a2f2f');
+      p.rect(17, 31, 14, 17, '#5a3d30'); p.rect(19, 33, 10, 15, '#7a5440'); p.set(27, 41, '#ffd34d');
+      p.rect(40, 26, 12, 10, '#3a2f4a'); p.rect(41, 27, 10, 8, '#ffd34d'); p.rect(46, 27, 1, 8, '#3a2f4a'); p.rect(41, 31, 10, 1, '#3a2f4a');
+      p.rect(8, 26, 8, 8, '#3a2f4a'); p.rect(9, 27, 6, 6, '#9fe8ff');
+      p.rect(37, 38, 2, 2, '#5ef2d6');
+      return p.outline();
+    }
   }
   // ---------- Phase 5: follower minis, spots, emotes ----------
   const lum = c => { const [r, g, b] = rgb(c); return 0.3 * r + 0.59 * g + 0.11 * b; };
@@ -877,6 +917,7 @@ const Art = (() => {
     peaks:  { g: '#dfe8f4', g2: '#cdd9ea', g3: '#f2f6fc', path: '#9aa6b8', path2: '#8290a4', tree: '#3f6f7a', trunk: '#5a4a4a', circ: '#6fb7ff', tall: '#7fa8b8', tall2: '#5f8898', water: '#bcd4f0', water2: '#ffffff', bits: '#6fb7ff' },
     archive:{ g: '#1f4a52', g2: '#1a4048', g3: '#27565f', path: '#7a3a4a', path2: '#5e2c3a', tree: '#3a2a22', trunk: '#2a1e18', circ: '#5ef2d6', tall: '#2f6e5a', tall2: '#1f5444', water: '#0a2a4a', water2: '#123a5e', bits: '#5ef2d6' },
     kernel: { g: '#2e1834', g2: '#24122a', g3: '#3e2446', path: '#3a0a1a', path2: '#ff2a5a', tree: '#0a0a12', trunk: '#1a0a14', circ: '#ff2a5a', tall: '#3a1030', tall2: '#260a20', water: '#050208', water2: '#120614', bits: '#5ef2d6' },
+    home:   { g: '#7a5440', g2: '#6a4636', g3: '#8a6450', path: '#a8746a', path2: '#7a3a5a', tree: '#3a2f4a', trunk: '#2a2236', circ: '#5ef2d6', tall: '#4f9e5f', tall2: '#3f8050', water: '#2b5fa8', water2: '#3a74c4', bits: '#9fe8ff' },
     shrine: { g: '#3d3654', g2: '#322c46', g3: '#4a4266', path: '#c9a04a', path2: '#9c7a34', tree: '#262b3a', trunk: '#2b3042', circ: '#5ef2d6', tall: '#5a2f73', tall2: '#40215a', water: '#0d0b1a', water2: '#1a1533', bits: '#b7a6ff' },
   };
   function rnd(x, y, k = 0) { let h = (x * 374761393 + y * 668265263 + k * 1442695041) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; }
@@ -892,8 +933,38 @@ const Art = (() => {
     }
     return p;
   }
+  let CUR_ROWS = null;
+  function homeTile(T, ch, x, y) {
+    const p = new PX(16, 16), at = (a, b) => (CUR_ROWS && CUR_ROWS[b] || '')[a];
+    if (ch === '#') {
+      if (at(x, y + 1) && at(x, y + 1) !== '#') { // wall face
+        p.rect(0, 0, 16, 16, '#4a3d5e'); p.rect(0, 0, 16, 3, '#2a2236'); p.rect(0, 9, 16, 1, '#5ef2d6'); p.rect(0, 10, 16, 6, '#3a2f4a');
+        for (let i = 1; i < 16; i += 5) p.rect(i, 11, 1, 5, '#2e2540');
+        if ((x * 7 + y) % 5 === 0) { p.rect(5, 3, 6, 5, '#2b5fa8'); p.rect(6, 4, 4, 3, '#9fe8ff'); p.rect(5, 3, 6, 1, '#6a4636'); }
+      } else { p.rect(0, 0, 16, 16, '#2a2236'); p.rect(0, 0, 16, 1, '#3a2f4a'); if ((x + y) % 3 === 0) p.set(7, 8, '#3a2f4a'); }
+      return p;
+    }
+    if (ch === ',') {
+      p.rect(0, 0, 16, 16, T.path2);
+      const L = at(x - 1, y) !== ',', R = at(x + 1, y) !== ',', U = at(x, y - 1) !== ',', D = at(x, y + 1) !== ',';
+      if (L) p.rect(0, 0, 2, 16, '#ffd34d'); if (R) p.rect(14, 0, 2, 16, '#ffd34d'); if (U) p.rect(0, 0, 16, 2, '#ffd34d'); if (D) p.rect(0, 14, 16, 2, '#ffd34d');
+      if ((x + y) % 2 === 0) { p.set(7, 7, '#ff8fc8'); p.set(8, 8, '#ff8fc8'); p.set(7, 8, '#5ef2d6'); p.set(8, 7, '#5ef2d6'); }
+      return p;
+    }
+    if (ch === 'g') {
+      p.rect(0, 0, 16, 16, '#4f9e5f');
+      for (let i = 0; i < 6; i++) p.set(Math.floor(rnd(x, y, i) * 16), Math.floor(rnd(x, y, i + 30) * 16), i < 4 ? '#62b371' : rnd(x, y, i + 50) < 0.5 ? '#ff8fc8' : '#fff0a0');
+      return p;
+    }
+    // planks (also under objects and the doormat)
+    p.rect(0, 0, 16, 16, T.g);
+    for (let j = 0; j < 16; j += 4) { p.rect(0, j, 16, 1, T.g2); p.set((x * 5 + j * 3) % 16, j + 2, T.g2); p.set((x * 5 + j * 3 + 8) % 16, j + 1, T.g2); }
+    if (/[0-9]/.test(ch)) { p.rect(2, 3, 12, 11, '#5a3d30'); p.rect(3, 4, 10, 9, '#a8746a'); for (let i = 4; i < 13; i += 2) p.rect(i, 5, 1, 7, '#8a5a4a'); }
+    return p;
+  }
   function tile(theme, ch, x, y) {
     const T = THEMES[theme];
+    if (theme === 'home') return homeTile(T, ch, x, y);
     if (ch === '#') {
       if (theme === 'city') {
         const p = new PX(16, 16); p.rect(0, 0, 16, 16, T.tree);
@@ -1074,11 +1145,78 @@ const Art = (() => {
     const ctx = cv.getContext('2d');
     // an object's own tile: path if it stands between path tiles, otherwise plain ground
     const under = (x, y) => { const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => (M.rows[y + b] || '')[x + a]); return n.filter(c => c === '=' || /[0-9]/.test(c || '')).length >= 2 ? '=' : '.'; };
+    CUR_ROWS = M.rows;
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const ch = M.rows[y][x], d = M.objs[ch]; tile(M.theme, d ? under(x, y) : ch, x, y).drawTo(ctx, x * 16, y * 16); }
     return cv;
   }
 
   function creature(id) { const p = new PX(32, 32); CREATURES[id](p); return p; }
+
+  // ---------- Phase 6: Glitched variants and Splices, drawn on demand ----------
+  const toHsl = c => { let [r, g, b] = rgb(c).map(v => v / 255); const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; let h = 0, s = 0;
+    if (mx !== mn) { const d = mx - mn; s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; }
+    return [h, s, l]; };
+  const fromHsl = (h, s, l) => { const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return hex(f(0) * 255, f(8) * 255, f(4) * 255); };
+  const idHash = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
+  // a Glitched variant: hues rotated, with a scanline shimmer and a few stray pixels
+  function glitchedOf(p, id) {
+    const rot = 0.3 + (idHash(id) % 40) / 100, q = new PX(p.w, p.h);
+    q.p = p.p.map((c, i) => {
+      if (!c) return c;
+      const [h, sa, l] = toHsl(c); if (sa < 0.08 && (l < 0.15 || l > 0.9)) return c;
+      let n = fromHsl((h + rot) % 1, Math.min(1, sa * 1.15 + 0.05), l);
+      if (Math.floor(i / p.w) % 6 === 0) n = mix(n, '#ffffff', 0.18);
+      return n;
+    });
+    q.glitch(12, 12, 1); q.glitch(21, 21, -1);
+    const R = idHash(id + 'g');
+    for (let k = 0; k < 5; k++) { const x = (R >> (k * 3)) % p.w, y = (R >> (k * 2 + 1)) % p.h; if (q.get(x, y)) q.set(x, y, k % 2 ? '#5ef2d6' : '#ff5fa2'); }
+    return q;
+  }
+  // ranked palette of a sprite (ignoring near-black outline colours)
+  function palette(p) { const cnt = {}; p.p.forEach(c => { if (c && lum(c) > 40) cnt[c] = (cnt[c] || 0) + 1; }); return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a]); }
+  // a Splice: the body of a, recoloured with b's palette, with b's crest grafted on and a code seam
+  function spliceArt(a, b) {
+    const A = creature(a), B = creature(b), pa = palette(A), pb = palette(B), map = {};
+    pa.forEach((c, i) => { const t = pb[i % Math.max(1, Math.min(pb.length, 4))] || c, [h, s] = toHsl(t), [, s0, l] = toHsl(c); map[c] = fromHsl(h, Math.max(s, s0 * 0.5), l); });
+    const p = new PX(32, 32); p.p = A.p.map(c => c ? (map[c] || c) : null);
+    // top of b that sticks out past a's silhouette: ears, horns, crests, wings
+    let top = 32; for (let y = 0; y < 32 && top === 32; y++) for (let x = 0; x < 32; x++) if (A.get(x, y)) { top = y; break; }
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+      const c = B.get(x, y); if (!c || p.get(x, y)) continue;
+      const near = [[0, 1], [0, 2], [0, 3], [1, 0], [-1, 0], [1, 1], [-1, 1]].some(([dx, dy]) => A.get(x + dx, y + dy));
+      if (y < 18 && (near || y < top + 2)) p.set(x, y, c);
+    }
+    for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) if (p.get(x, y) && !p.get(x, y + 1) && !p.get(x, y - 1) && !p.get(x - 1, y) && !p.get(x + 1, y)) p.set(x, y, null);
+    p.glitch(15, 15, 1); p.glitch(16, 16, -1);
+    for (let x = 0; x < 32; x++) if (p.get(x, 16) && x % 3 === 0) p.set(x, 16, '#5ef2d6');
+    p.outline();
+    return p;
+  }
+  function baseArt(id) { if (id.startsWith('x_')) { const [, a, b] = id.split('_'); return spliceArt(a, b); } return creature(id); }
+  function downsample(src) {
+    const p = new PX(16, 16);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const cs = [src.get(2 * x, 2 * y), src.get(2 * x + 1, 2 * y), src.get(2 * x, 2 * y + 1), src.get(2 * x + 1, 2 * y + 1)].filter(Boolean);
+      if (cs.length < 2) continue;
+      const bright = cs.filter(c => lum(c) > 45), pool = bright.length ? bright : cs, cnt = {};
+      pool.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
+      p.set(x, y, Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || lum(b) - lum(a))[0]);
+    }
+    return p.outline();
+  }
+  // texture key for creature c (big sprite, or 'm' for the 16px overworld mini), created on first use
+  function tex(c, kind = '') {
+    const id = c.id, g = c.gl ? 'g' : '';
+    if (c.echo && !kind) return 'cre_' + id;
+    const key = `cr${g}${kind}_${id}`, T = game.textures;
+    if (T.exists(key)) return key;
+    let p = baseArt(id); if (g) p = glitchedOf(p, id);
+    if (kind === 'm') p = downsample(p);
+    T.addCanvas(key, p.canvas());
+    if (!kind && !T.exists('crs_' + id)) T.addCanvas('crs_' + id, p.silhouette('#2c2442').canvas());
+    return key;
+  }
 
   function build(scene) {
     const add = (k, cv) => { if (scene.textures.exists(k)) scene.textures.remove(k); scene.textures.addCanvas(k, cv); };
@@ -1094,6 +1232,7 @@ const Art = (() => {
     add('heal', terminal('#5ef2d6', p => { p.rect(7, 3, 2, 4, '#ff5fa2'); p.rect(6, 4, 4, 2, '#ff5fa2'); }).canvas());
     add('cloud', terminal('#b7a6ff', p => { p.rect(6, 4, 5, 2, '#ffffff'); p.rect(7, 3, 2, 1, '#ffffff'); p.rect(5, 5, 7, 1, '#ffffff'); }).canvas());
     add('core', core().canvas());
+    for (const k of ['bed', 'splicer', 'gift', 'trophies', 'house']) add(k, furniture(k).canvas());
     add('cache', cache().canvas());
     for (const k of ['glyph', 'terminal', 'brazier', 'seed']) { add('spot_' + k, spot(k, false).canvas()); add('spot_' + k + '_on', spot(k, true).canvas()); }
     for (const k of ['heart', 'note', 'bang', 'dots', 'zz', 'q']) add('emo_' + k, emote(k).canvas());
@@ -1102,5 +1241,5 @@ const Art = (() => {
     for (const id of Object.keys(MAPS)) add('map_' + id, mapCanvas(id));
   }
 
-  return { PX, build, buildPlayer, mini, spot, emote, creature, mix, dk, lt, THEMES, LOOKS, person };
+  return { PX, build, buildPlayer, mini, spot, emote, creature, tex, spliceArt, glitchedOf, mix, dk, lt, THEMES, LOOKS, person };
 })();
