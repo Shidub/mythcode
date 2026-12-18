@@ -15,7 +15,7 @@ const Input = {
 };
 const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   KeyZ: 'a', Space: 'a', Enter: 'a', KeyX: 'b', Escape: 'b', Backspace: 'b', KeyC: 'menu', ShiftLeft: 'menu', ShiftRight: 'menu', KeyM: 'mute', Backquote: 'dev' };
-window.addEventListener('keydown', e => { const b = KEYMAP[e.code]; if (!b) return; e.preventDefault(); if (!e.repeat) Input.press(b); });
+window.addEventListener('keydown', e => { if (Input.typing && (e.key.length === 1 || e.key === 'Enter')) return; const b = KEYMAP[e.code]; if (!b) return; e.preventDefault(); if (!e.repeat) Input.press(b); });
 window.addEventListener('keyup', e => { const b = KEYMAP[e.code]; if (b) Input.release(b); });
 window.addEventListener('blur', () => { Input.held = {}; });
 window.addEventListener('pointerdown', () => Sound.unlock());
@@ -113,6 +113,7 @@ class Dialog {
     for (let k = 0; k < lines.length; k += max) await this.page(lines.slice(k, k + max).join(' '), k + max >= lines.length ? o : { quiet: o.quiet });
   }
   async page(str, o) {
+    if (str.includes('{name}')) str = str.split('{name}').join(G.state.name || 'Netwalker');
     this.c.setVisible(true); this.arrow.setVisible(false); this.zone.setInteractive(); this.waiting = true;
     let i = 0, n = 0;
     await until(this.s, () => {
@@ -229,11 +230,12 @@ async function summaryScreen(scene, m) {
   const s = sp(m.id), st = stats(m), c = screenBg(scene, s.name.toUpperCase(), 1300);
   c.add(scene.add.image(84, 120, 'cr_' + m.id).setScale(4));
   c.add(txt(scene, 18, 186, `Lv ${m.lvl}`, { size: 22, color: COL.cyan }));
+  c.add(txt(scene, 150, 186, '♥'.repeat(hearts(m)) + '♡'.repeat(5 - hearts(m)), { size: 16, color: COL.pink, ox: 1 }));
   c.add(chips(scene, 18, 210, s.types));
   const g = scene.add.graphics(); c.add(g);
   bar(g, 18, 232, 130, 6, m.hp / st.hp); c.add(txt(scene, 18, 240, `HP ${m.hp}/${st.hp}`, { size: 16 }));
-  const nxt = m.lvl >= 50 ? 1 : Math.max(0, (m.exp - expFor(m.lvl)) / (expFor(m.lvl + 1) - expFor(m.lvl)));
-  bar(g, 18, 264, 130, 4, nxt, 0x5ef2d6); c.add(txt(scene, 18, 270, m.lvl >= 50 ? 'MAX LEVEL' : `${expFor(m.lvl + 1) - m.exp} EXP to Lv ${m.lvl + 1}`, { size: 14, color: COL.dim }));
+  const nxt = m.lvl >= 100 ? 1 : Math.max(0, (m.exp - expFor(m.lvl)) / (expFor(m.lvl + 1) - expFor(m.lvl)));
+  bar(g, 18, 264, 130, 4, nxt, 0x5ef2d6); c.add(txt(scene, 18, 270, m.lvl >= 100 ? 'MAX LEVEL' : `${expFor(m.lvl + 1) - m.exp} EXP to Lv ${m.lvl + 1}`, { size: 14, color: COL.dim }));
   c.add(txt(scene, 180, 40, 'STATS', { color: COL.pink }));
   [['ATK', st.atk], ['DEF', st.def], ['SPD', st.spd]].forEach(([k, v], i) => { c.add(txt(scene, 180, 60 + i * 18, k, { color: COL.dim })); c.add(txt(scene, 222, 60 + i * 18, String(v))); bar(g, 256, 66 + i * 18, 100, 4, Math.min(1, v / 80), 0xb7a6ff); });
   c.add(txt(scene, 376, 40, 'HELD', { color: COL.pink }));
@@ -247,7 +249,9 @@ async function summaryScreen(scene, m) {
     c.add(typeChip(scene, 316, y + 4, mv.type || 'None'));
     c.add(txt(scene, 400, y, mv.pow ? `POW ${mv.pow}` : mv.st ? STATUS[mv.st].tag : 'STATUS', { size: 16, color: COL.dim }));
   });
-  c.add(txt(scene, 180, 246, s.desc, { size: 15, color: '#c9c1e0', wrap: 284 }));
+  const pa = PASSIVES[passiveOf(m)];
+  if (pa) { c.add(txt(scene, 180, 242, pa.name.toUpperCase(), { size: 15, color: COL.cyan })); c.add(txt(scene, 180, 258, pa.desc + (pa.field ? ' ' + pa.field : ''), { size: 14, color: '#c9c1e0', wrap: 284 })); }
+  else c.add(txt(scene, 180, 246, s.desc, { size: 15, color: '#c9c1e0', wrap: 284 }));
   tapToClose(scene, c);
   await until(scene, () => (Input.take('a') || Input.take('b')) ? true : undefined);
   Sound.sfx('back'); c.destroy();
@@ -301,7 +305,9 @@ async function codexScreen(scene) {
     d.add(chips(scene, 200, 60, s.types));
     d.add(txt(scene, 200, 80, got ? 'BOUND' : 'SEEN ONLY', { color: got ? COL.cyan : COL.dim }));
     d.add(txt(scene, 200, 110, got ? s.desc : 'Bind this Mythcode to read its full entry.', { size: 18, wrap: 260, color: '#d9d2ee' }));
-    if (got && s.evo) d.add(txt(scene, 200, 220, s.evo.item ? `Evolves into ${sp(s.evo.to).name} with a ${ITEMS[s.evo.item].name}.` : `Evolves into ${sp(s.evo.to).name} at Lv ${s.evo.lv}.`, { size: 16, color: COL.pink, wrap: 260 }));
+    const pa = PASSIVES[PASSIVE_OF[s.id]];
+    if (got && pa) d.add(txt(scene, 200, 188, `${pa.name}: ${pa.desc}`, { size: 15, color: COL.cyan, wrap: 260 }));
+    if (got && s.evo) d.add(txt(scene, 200, 236, s.evo.fr ? `Evolves into ${sp(s.evo.to).name} with a ${ITEMS[s.evo.item].name}, or through deep friendship${s.evo.time ? ' at ' + s.evo.time : s.evo.wx ? ' in a storm' : ''}.` : s.evo.item ? `Evolves into ${sp(s.evo.to).name} with a ${ITEMS[s.evo.item].name}.` : `Evolves into ${sp(s.evo.to).name} at Lv ${s.evo.lv}.`, { size: 16, color: COL.pink, wrap: 260 }));
     tapToClose(scene, d);
     await until(scene, () => (Input.take('a') || Input.take('b')) ? true : undefined);
     Sound.sfx('back'); d.destroy();
@@ -314,6 +320,11 @@ async function codexScreen(scene) {
 // Why item k can't be used on creature c right now (null if it can).
 function itemProblem(k, c) {
   const it = ITEMS[k], n = sp(c.id).name, mx = stats(c).hp;
+  if (it.cat === 'treat') {
+    if (c.hp <= 0) return `${n}'s signal is lost. It can't eat right now.`;
+    if (friend(c) >= 255 && !(it.heal && c.hp < mx)) return `${n} already adores you. It's too full to eat more.`;
+    return null;
+  }
   if (it.revive) return c.hp > 0 ? `${n}'s signal isn't lost. Save the Reboot for later.` : null;
   if (c.hp <= 0) return `${n}'s signal is lost. Only a Reboot or a Restore Terminal can help.`;
   if (it.heal) return c.hp >= mx ? `${n}'s HP is already full.` : null;
@@ -328,6 +339,11 @@ function itemProblem(k, c) {
 // Apply a heal/revive/cure item (already checked with itemProblem). Returns the message to show.
 function applyItem(k, c) {
   const it = ITEMS[k], n = sp(c.id).name, mx = stats(c).hp;
+  if (it.cat === 'treat') {
+    const h0 = hearts(c); addFriend(c, it.fr); let m = `${n} happily ate the ${it.name}!`;
+    if (it.heal) { const h = Math.min(it.heal, mx - c.hp); c.hp += h; if (h) m += ` It recovered ${h} HP.`; }
+    return m + (hearts(c) > h0 ? ` ${n} seems to like you more!` : '');
+  }
   if (it.revive) { c.hp = Math.max(1, Math.floor(mx * it.revive)); return `${n} rebooted! Its signal is back online.`; }
   if (it.heal) { const h = Math.min(it.heal, mx - c.hp); c.hp += h; return it.heal >= 999 ? `${n}'s HP was fully restored!` : `${n} recovered ${h} HP!`; }
   if (it.cure) { const was = STATUS[c.status].name; cure(c); return `${n} is no longer ${was}!`; }
@@ -375,4 +391,57 @@ async function evolveFx(scene, say, m, to) {
   G.state.seen[to] = true; G.state.caught[to] = true;
   await say(`${from} evolved into ${sp(to).name}!`);
   spr.destroy(); cover.destroy();
+}
+
+// ---------- Name entry ----------
+// letter grid driven by arrows/Z, typed keys, Backspace and touch. Returns the name.
+async function nameEntry(scene, o = {}) {
+  const max = 10, rows = ['ABCDEFGHIJ', 'KLMNOPQRST', 'UVWXYZ-.\' ', 'abcdefghij', 'klmnopqrst', 'uvwxyz!?'];
+  const keys = rows.map(r => r.split('')); keys.push(['DEL', 'OK']);
+  let name = (o.start || '').slice(0, max), r = 0, k = 0, act;
+  const c = scene.add.container(0, 0).setDepth(1400);
+  c.add(scene.add.rectangle(0, 0, W, H, COL.ink, 0.96).setOrigin(0).setInteractive());
+  c.add(panel(scene, 30, 14, 420, 292));
+  c.add(txt(scene, W / 2, 22, o.title || 'What is your name?', { size: 20, color: COL.cyan, ox: 0.5 }));
+  const nt = txt(scene, W / 2, 50, '', { size: 26, ox: 0.5 }); c.add(nt);
+  const cells = [];
+  keys.forEach((row, ri) => row.forEach((ch, ki) => {
+    const wide = ri === keys.length - 1, x = wide ? 150 + ki * 120 : 66 + ki * 36, y = 96 + ri * 28;
+    const t = txt(scene, x, y, ch === ' ' ? '␣' : ch, { size: 20, ox: 0.5 }); c.add(t);
+    t.setInteractive({ useHandCursor: true }); t.on('pointerdown', () => { r = ri; k = ki; act = true; });
+    cells.push({ ri, ki, t });
+  }));
+  c.add(txt(scene, W / 2, 284, 'Type or pick · BACKSPACE delete · ENTER done', { size: 13, color: COL.dim, ox: 0.5 }));
+  const draw = () => {
+    nt.setText((name || '') + (name.length < max ? '_' : ''));
+    for (const e of cells) e.t.setColor(e.ri === r && e.ki === k ? COL.pink : (e.ri === keys.length - 1 ? COL.cyan : COL.text));
+  };
+  // typed letters go straight in; Enter confirms
+  let typed = '', enter = false;
+  const onKey = e => {
+    if (e.key === 'Enter') { enter = true; return; }
+    if (e.key.length === 1 && /[A-Za-z0-9 .'!?-]/.test(e.key)) { e.preventDefault(); typed += e.key; }
+  };
+  window.addEventListener('keydown', onKey); Input.typing = true;
+  draw();
+  const res = await until(scene, () => {
+    if (typed) { name = (name + typed).slice(0, max); Sound.sfx('move'); typed = ''; draw(); }
+    if (enter) { enter = false; Input.clear(); if (name.trim()) return name.trim(); Sound.sfx('bump'); }
+    let m = false;
+    if (Input.take('up')) { r = (r + keys.length - 1) % keys.length; m = true; }
+    if (Input.take('down')) { r = (r + 1) % keys.length; m = true; }
+    if (Input.take('left')) { k--; m = true; } if (Input.take('right')) { k++; m = true; }
+    if (m) { k = (k + keys[r].length) % keys[r].length; Sound.sfx('move'); draw(); }
+    if (Input.take('b')) { name = name.slice(0, -1); Sound.sfx('back'); draw(); }
+    if (Input.take('a') || act) {
+      act = false; const ch = keys[r][Math.min(k, keys[r].length - 1)];
+      if (ch === 'OK') { if (name.trim()) { Sound.sfx('select'); return name.trim(); } Sound.sfx('bump'); }
+      else if (ch === 'DEL') { name = name.slice(0, -1); Sound.sfx('back'); }
+      else if (name.length < max) { name += ch; Sound.sfx('move'); }
+      draw();
+    }
+  });
+  window.removeEventListener('keydown', onKey); Input.typing = false;
+  c.destroy();
+  return res;
 }

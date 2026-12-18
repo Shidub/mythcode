@@ -790,6 +790,64 @@ const Art = (() => {
     p.outline();
     return p;
   }
+  // ---------- Phase 5: follower minis, spots, emotes ----------
+  const lum = c => { const [r, g, b] = rgb(c); return 0.3 * r + 0.59 * g + 0.11 * b; };
+  // 32x32 creature -> 16x16 overworld follower
+  function mini(id) {
+    const src = creature(id), p = new PX(16, 16);
+    for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+      const cs = [src.get(2 * x, 2 * y), src.get(2 * x + 1, 2 * y), src.get(2 * x, 2 * y + 1), src.get(2 * x + 1, 2 * y + 1)].filter(Boolean);
+      if (cs.length < 2) continue;
+      const bright = cs.filter(c => lum(c) > 45), pool = bright.length ? bright : cs, cnt = {};
+      pool.forEach(c => { cnt[c] = (cnt[c] || 0) + 1; });
+      p.set(x, y, Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || lum(b) - lum(a))[0]);
+    }
+    p.outline();
+    return p;
+  }
+  function spot(kind, on) {
+    const p = new PX(16, 16);
+    if (kind === 'glyph') {
+      p.layer(l => l.poly([[3, 15], [4, 3], [8, 1], [12, 3], [13, 15]], '#6a6f80'));
+      p.path([[6, 5], [10, 5], [10, 8], [6, 8], [6, 11], [10, 11]], on ? '#5ef2d6' : '#9fe8ff'); p.set(8, 13, on ? '#ffffff' : '#b7a6ff');
+    } else if (kind === 'terminal') {
+      p.layer(l => { l.rect(3, 11, 10, 5, '#3a3f52'); l.rect(4, 2, 8, 10, '#4a5068'); });
+      p.rect(5, 3, 6, 5, on ? '#5ef2d6' : '#1a1d29'); if (on) { p.rect(6, 4, 3, 1, '#ffffff'); p.rect(6, 6, 4, 1, '#ffffff'); } else p.set(9, 4, '#3a3f52');
+      p.set(6, 10, on ? '#7dff8a' : '#ff5f6b');
+    } else if (kind === 'brazier') {
+      p.layer(l => { l.rect(7, 9, 2, 6, '#5a4a4a'); l.rect(4, 14, 8, 2, '#5a4a4a'); l.poly([[2, 6], [14, 6], [11, 10], [5, 10]], '#8a7a6a'); });
+      if (on) { p.poly([[4, 6], [6, 1], [8, 4], [10, 0], [12, 6]], '#ff7a3c'); p.poly([[6, 6], [8, 2], [10, 6]], '#ffe14d'); }
+      else { p.rect(4, 5, 8, 1, '#4a4a4a'); p.set(6, 5, '#6a6a6a'); }
+    } else if (kind === 'seed') {
+      p.layer(l => l.ell(8, 12, 6, 3, '#6b4a3a'));
+      if (on) { p.line(8, 11, 8, 4, '#3a9a52'); p.line(8, 8, 5, 5, '#3a9a52'); p.line(8, 7, 11, 4, '#3a9a52'); [[5, 4], [11, 3], [8, 3]].forEach(([x, y]) => { p.rect(x - 1, y - 1, 2, 2, '#ff5fa2'); p.set(x - 1, y - 1, '#ffd0e8'); }); }
+      else { [[5, 11], [8, 12], [11, 11]].forEach(([x, y]) => { p.set(x, y - 1, '#72d66a'); p.set(x, y - 2, '#3a9a52'); }); }
+    }
+    p.outline();
+    return p;
+  }
+  function emote(kind) {
+    const p = new PX(11, 11);
+    p.rect(1, 0, 9, 9, '#ffffff'); p.rect(0, 1, 11, 7, '#ffffff'); p.rect(4, 9, 2, 1, '#ffffff'); p.set(4, 10, '#ffffff');
+    const c = { heart: '#ff4f8b', note: '#6a5aa8', bang: '#e0303a', dots: '#4a4a5a', zz: '#3a6fd8', q: '#3a9a52' }[kind];
+    if (kind === 'heart') { p.rect(3, 3, 2, 2, c); p.rect(6, 3, 2, 2, c); p.rect(3, 4, 5, 2, c); p.rect(4, 6, 3, 1, c); p.set(5, 7, c); }
+    if (kind === 'note') { p.rect(6, 2, 1, 5, c); p.rect(6, 2, 2, 1, c); p.rect(4, 5, 3, 2, c); }
+    if (kind === 'bang') { p.rect(5, 2, 1, 4, c); p.set(5, 7, c); }
+    if (kind === 'dots') { p.set(3, 5, c); p.set(5, 5, c); p.set(7, 5, c); }
+    if (kind === 'zz') { p.rect(3, 2, 4, 1, c); p.set(5, 3, c); p.set(4, 4, c); p.rect(3, 5, 4, 1, c); p.set(8, 6, c); }
+    if (kind === 'q') { p.rect(4, 2, 3, 1, c); p.set(7, 3, c); p.set(6, 4, c); p.set(5, 5, c); p.set(5, 7, c); }
+    p.outline();
+    return p;
+  }
+  function buildPlayer(scene) {
+    const o = Object.assign({}, LOOKS.player, typeof playerLook === 'function' && G.state ? playerLook() : {});
+    for (const d of ['down', 'up', 'left', 'right']) for (const f of [0, 1]) {
+      const k = `p_player_${d}_${f}`, cv = person(o, d, f).canvas(), t = scene.textures.exists(k) && scene.textures.get(k);
+      // redraw in place so sprites already using the texture stay valid
+      if (t && t.context) { t.context.clearRect(0, 0, t.width, t.height); t.context.drawImage(cv, 0, 0); t.refresh(); }
+      else { if (t) scene.textures.remove(k); scene.textures.addCanvas(k, cv); }
+    }
+  }
   function cache() {
     const p = new PX(16, 16);
     p.layer(l => { l.poly([[8, 2], [14, 5], [14, 12], [8, 15], [2, 12], [2, 5]], '#3a3f6a'); });
@@ -1029,6 +1087,7 @@ const Art = (() => {
       add('cr_' + s.id, p.canvas());
       add('crs_' + s.id, p.silhouette('#2c2442').canvas());
       add('cre_' + s.id, echoOf(s.id).canvas());
+      add('crm_' + s.id, mini(s.id).canvas());
     }
     const bang = new PX(8, 10); bang.rect(3, 0, 2, 6, '#ffd34d'); bang.rect(3, 8, 2, 2, '#ffd34d'); bang.outline(); add('bang', bang.canvas());
     for (const [k, o] of Object.entries(LOOKS)) for (const d of ['down', 'up', 'left', 'right']) for (const f of [0, 1]) add(`p_${k}_${d}_${f}`, person(o, d, f).canvas());
@@ -1036,10 +1095,12 @@ const Art = (() => {
     add('cloud', terminal('#b7a6ff', p => { p.rect(6, 4, 5, 2, '#ffffff'); p.rect(7, 3, 2, 1, '#ffffff'); p.rect(5, 5, 7, 1, '#ffffff'); }).canvas());
     add('core', core().canvas());
     add('cache', cache().canvas());
+    for (const k of ['glyph', 'terminal', 'brazier', 'seed']) { add('spot_' + k, spot(k, false).canvas()); add('spot_' + k + '_on', spot(k, true).canvas()); }
+    for (const k of ['heart', 'note', 'bang', 'dots', 'zz', 'q']) add('emo_' + k, emote(k).canvas());
     for (const th of Object.keys(THEMES)) add('ground_' + th, groundTile(THEMES[th], th, 3, 7).canvas());
     const px = new PX(2, 2); px.rect(0, 0, 2, 2, '#ffffff'); add('px', px.canvas());
     for (const id of Object.keys(MAPS)) add('map_' + id, mapCanvas(id));
   }
 
-  return { PX, build, creature, mix, dk, lt, THEMES };
+  return { PX, build, buildPlayer, mini, spot, emote, creature, mix, dk, lt, THEMES, LOOKS, person };
 })();

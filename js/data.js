@@ -143,7 +143,7 @@ const SPECIES = [
     learn: [[1, 'ping'], [4, 'glare'], [7, 'corrupt'], [10, 'moonbeam'], [12, 'malware'], [15, 'trojan'], [22, 'eclipse']],
     desc: 'A bat-winged gremlin that chews through firewalls at midnight. Crashes follow wherever it flies.' },
   { id: 'wispwire', name: 'Wispwire', types: ['Storm', 'Pulse'], base: { hp: 38, atk: 48, def: 32, spd: 72 }, exp: 52, catch: 0.7,
-    learn: [[1, 'ping'], [4, 'gust'], [8, 'zap'], [11, 'overclock'], [14, 'jamwave'], [18, 'thunderhead'], [23, 'surge'], [30, 'megavolt']], evo: { item: 'stormshard', to: 'voltwraith' },
+    learn: [[1, 'ping'], [4, 'gust'], [8, 'zap'], [11, 'overclock'], [14, 'jamwave'], [18, 'thunderhead'], [23, 'surge'], [30, 'megavolt']], evo: { item: 'stormshard', to: 'voltwraith', fr: 200, wx: ['rain', 'static'] },
     desc: 'A will-o\'-wisp of stray voltage. Travelers who follow its glow end up lost in the cables.' },
   { id: 'voltwraith', name: 'Voltwraith', types: ['Storm', 'Pulse'], base: { hp: 62, atk: 88, def: 55, spd: 110 }, exp: 160, catch: 0.25,
     learn: [[1, 'ping'], [4, 'gust'], [8, 'zap'], [11, 'overclock'], [14, 'jamwave'], [18, 'thunderhead'], [23, 'surge'], [30, 'megavolt']],
@@ -176,13 +176,13 @@ const SPECIES = [
     learn: [[1, 'ping'], [1, 'chromebash'], [6, 'glare'], [10, 'moonbeam'], [14, 'firewall'], [19, 'heavyrack'], [24, 'eclipse']],
     desc: 'A three-headed firewall hound. One head reads, one writes, and one bites intruders.' },
   { id: 'staticat', name: 'Staticat', types: ['Pulse', 'Moon'], base: { hp: 50, atk: 58, def: 45, spd: 78 }, exp: 70, catch: 0.5,
-    learn: [[1, 'ping'], [1, 'zap'], [8, 'glare'], [14, 'moonbeam'], [18, 'jamwave'], [22, 'omenclaw'], [28, 'surge'], [34, 'eclipse']], evo: { item: 'moonshard', to: 'ohmen' },
+    learn: [[1, 'ping'], [1, 'zap'], [8, 'glare'], [14, 'moonbeam'], [18, 'jamwave'], [22, 'omenclaw'], [28, 'surge'], [34, 'eclipse']], evo: { item: 'moonshard', to: 'ohmen', fr: 200, time: 'night' },
     desc: 'A cat that naps on warm transformers. Its fur crackles with static whenever it purrs.' },
   { id: 'ohmen', name: 'Ohmen', types: ['Pulse', 'Moon'], base: { hp: 72, atk: 92, def: 65, spd: 106 }, exp: 165, catch: 0.25,
     learn: [[1, 'ping'], [1, 'zap'], [8, 'glare'], [14, 'moonbeam'], [18, 'jamwave'], [22, 'omenclaw'], [28, 'surge'], [34, 'eclipse']],
     desc: 'A black cat of ill omen and pure current. Lights flicker out in every room it walks through.' },
   { id: 'scarabyte', name: 'Scarabyte', types: ['Chrome', 'Sun'], base: { hp: 55, atk: 60, def: 78, spd: 35 }, exp: 72, catch: 0.5,
-    learn: [[1, 'ping'], [1, 'chromebash'], [9, 'firewall'], [15, 'ember'], [20, 'scarabshell'], [24, 'heavyrack'], [30, 'rabeam']], evo: { item: 'sunshard', to: 'khepricore' },
+    learn: [[1, 'ping'], [1, 'chromebash'], [9, 'firewall'], [15, 'ember'], [20, 'scarabshell'], [24, 'heavyrack'], [30, 'rabeam']], evo: { item: 'sunshard', to: 'khepricore', fr: 200, time: 'day' },
     desc: 'A beetle that rolls a ball of solar data across the dunes. Its shell is a polished heatsink.' },
   { id: 'khepricore', name: 'Khepricore', types: ['Chrome', 'Sun'], base: { hp: 86, atk: 88, def: 112, spd: 50 }, exp: 175, catch: 0.2,
     learn: [[1, 'ping'], [1, 'chromebash'], [9, 'firewall'], [15, 'ember'], [20, 'scarabshell'], [24, 'heavyrack'], [30, 'rabeam']],
@@ -194,7 +194,7 @@ const SPECIES = [
     learn: [[1, 'ping'], [1, 'chromebash'], [10, 'stonegaze'], [16, 'moonbeam'], [22, 'firewall'], [27, 'heavyrack'], [33, 'eclipse']],
     desc: 'A stone sentinel that guards city rooftops. Its eyes are security cameras that never blink.' },
   { id: 'pixsprite', name: 'Pixsprite', types: ['Bloom', 'Code'], base: { hp: 45, atk: 52, def: 48, spd: 82 }, exp: 68, catch: 0.55,
-    learn: [[1, 'vine'], [1, 'bitbite'], [10, 'pixiedust'], [15, 'photosynth'], [20, 'rootnet'], [26, 'recursion'], [34, 'worldroot']], evo: { item: 'codeshard', to: 'oberonix' },
+    learn: [[1, 'vine'], [1, 'bitbite'], [10, 'pixiedust'], [15, 'photosynth'], [20, 'rootnet'], [26, 'recursion'], [34, 'worldroot']], evo: { item: 'codeshard', to: 'oberonix', fr: 200, time: 'day' },
     desc: 'A tiny fairy that lives in rooftop gardens and repairs broken pixels just for fun.' },
   { id: 'oberonix', name: 'Oberonix', types: ['Bloom', 'Code'], base: { hp: 78, atk: 86, def: 75, spd: 104 }, exp: 170, catch: 0.2,
     learn: [[1, 'vine'], [1, 'bitbite'], [10, 'pixiedust'], [15, 'photosynth'], [20, 'rootnet'], [26, 'recursion'], [34, 'worldroot']],
@@ -307,26 +307,30 @@ const ITEMS = {
   expshare:  { name: 'EXP Share', cat: 'key', price: 0, desc: 'When ON, Mythcodes that did not battle still get half the EXP.' },
   sigil_ember:  { name: 'Ember Sigil', cat: 'key', price: 0, desc: 'Grants GLIDE: a Sun or Storm Mythcode can carry you over chasms.' },
   sigil_tempest:{ name: 'Tempest Sigil', cat: 'key', price: 0, desc: 'Grants SURF: a Code or Pulse Mythcode can ride the data-sea.' },
+  databerry: { name: 'Data Berry', cat: 'treat', price: 60, fr: 10, heal: 30, desc: 'A crunchy snack grown from code-seeds. Heals 30 HP and raises friendship a little.' },
+  bytecake:  { name: 'Byte Cake', cat: 'treat', price: 300, fr: 25, desc: 'A layered treat Mythcodes go wild for. Raises friendship.' },
+  goldbyte:  { name: 'Golden Byte', cat: 'treat', price: 0, fr: 50, desc: 'A rare, glittering treat. Raises friendship a lot.' },
   omnicore:  { name: 'Omni Core', cat: 'core', price: 0, catch: 1, sure: true, desc: 'A Core forged in the Kernel. It never fails to bind.' },
   sigil_root:   { name: 'Root Sigil', cat: 'key', price: 0, desc: 'Grants DECRYPT: a Code or Virus Mythcode can open sealed gates.' },
 };
 const POCKETS = [
   { id: 'core', name: 'CORES', cats: ['core'] },
   { id: 'med', name: 'MEDICINE', cats: ['med', 'cure'] },
+  { id: 'care', name: 'CARE', cats: ['treat'] },
   { id: 'battle', name: 'BATTLE', cats: ['battle'] },
   { id: 'held', name: 'HELD', cats: ['held'] },
   { id: 'evo', name: 'SHARDS', cats: ['evo'] },
   { id: 'key', name: 'KEY ITEMS', cats: ['key'] },
 ];
 const STOCK = {
-  basic: ['core', 'supercore', 'patch', 'megapatch', 'coolant', 'wakeping', 'defrag', 'antivirus'],
+  basic: ['core', 'supercore', 'patch', 'megapatch', 'coolant', 'wakeping', 'defrag', 'antivirus', 'databerry'],
   marsh: ['core', 'supercore', 'patch', 'megapatch', 'reboot', 'coolant', 'wakeping', 'defrag', 'antivirus', 'restore', 'atkchip', 'defchip', 'spdchip', 'escapekey'],
-  city: ['core', 'supercore', 'hypercore', 'megapatch', 'fullpatch', 'reboot', 'coolant', 'wakeping', 'defrag', 'antivirus', 'restore', 'atkchip', 'defchip', 'spdchip', 'escapekey'],
+  city: ['core', 'supercore', 'hypercore', 'megapatch', 'fullpatch', 'reboot', 'coolant', 'wakeping', 'defrag', 'antivirus', 'restore', 'atkchip', 'defchip', 'spdchip', 'escapekey', 'databerry', 'bytecake'],
   boutique: ['lunarlens', 'solarcell', 'stormcap', 'seeddrive', 'logicgate', 'wormvial', 'chromeplate', 'pulsecoil', 'regencache', 'failsafe', 'luckybit'],
   volcano: ['hypercore', 'fullpatch', 'reboot', 'coolant', 'restore', 'atkchip', 'defchip', 'spdchip'],
-  peaks: ['hypercore', 'fullpatch', 'reboot', 'defrag', 'restore', 'atkchip', 'defchip', 'spdchip', 'escapekey'],
-  archive: ['hypercore', 'fullpatch', 'reboot', 'antivirus', 'wakeping', 'restore', 'atkchip', 'defchip', 'spdchip'],
-  kernel: ['hypercore', 'fullpatch', 'reboot', 'restore', 'antivirus', 'atkchip', 'defchip', 'spdchip', 'escapekey'],
+  peaks: ['hypercore', 'fullpatch', 'reboot', 'defrag', 'restore', 'atkchip', 'defchip', 'spdchip', 'escapekey', 'bytecake'],
+  archive: ['hypercore', 'fullpatch', 'reboot', 'antivirus', 'wakeping', 'restore', 'atkchip', 'defchip', 'spdchip', 'bytecake'],
+  kernel: ['hypercore', 'fullpatch', 'reboot', 'restore', 'antivirus', 'atkchip', 'defchip', 'spdchip', 'escapekey', 'bytecake'],
   shrine: ['supercore', 'hypercore', 'megapatch', 'fullpatch', 'reboot', 'restore', 'atkchip', 'defchip', 'spdchip', 'regencache', 'failsafe', 'luckybit'],
 };
 
@@ -1009,3 +1013,181 @@ const TRACKS = {
     { wave: 'square', vol: 0.05, notes: 'A3 C4 E4 A4 E4 C4 A3 C4 F3 A3 C4 F4 C4 A3 G3 B3' },
   ] },
 };
+
+// ================= Phase 5: passives, clock, weather, care, customization =================
+// Passive abilities: battle effects, and some field effects (lead = the partner walking with you; team = anyone in your team)
+const PASSIVES = {
+  pinch:      { name: 'Pinch Protocol', desc: 'Moves of its own types hit 50% harder when its HP is below a third.' },
+  firewall:   { name: 'Firewall', desc: 'Can never be Corrupted.' },
+  heatsink:   { name: 'Heat Sink', desc: 'Can never be Overheated, and takes 25% less damage from Sun moves.' },
+  insulated:  { name: 'Insulated', desc: 'Takes half damage from Pulse moves.' },
+  regrowth:   { name: 'Regrowth', desc: 'Restores a little HP at the end of every turn.' },
+  lastline:   { name: 'Last Line', desc: 'At full HP, it survives any single hit with 1 HP.' },
+  nightowl:   { name: 'Night Owl', desc: 'Deals 25% more damage at night.' },
+  solar:      { name: 'Solar Battery', desc: 'Deals 25% more damage in daytime.' },
+  stormrider: { name: 'Storm Rider', desc: 'Deals 30% more damage in any weather, and ignores weather damage.' },
+  thickshell: { name: 'Thick Shell', desc: 'Its DEF is 25% higher.' },
+  intimidate: { name: 'Intimidate', desc: 'Lowers the foe\'s ATK when it enters battle.', field: 'As your partner, wild Mythcodes appear half as often.' },
+  quickboot:  { name: 'Quick Boot', desc: 'Raises its own SPD when it enters battle.' },
+  leech:      { name: 'Leech Code', desc: 'Heals 1/8 of the damage it deals.' },
+  scrambler:  { name: 'Scrambler', desc: 'Its moves inflict status twice as often.' },
+  scavenger:  { name: 'Scavenger', desc: 'Sometimes picks up an item after a wild battle.', field: 'As your partner, it sometimes finds items while you walk.' },
+  keen:       { name: 'Keen Sensors', desc: 'Its moves are 20% more accurate.', field: 'In your team, hidden items sparkle so you can see them.' },
+  conductor:  { name: 'Conductor', desc: 'Its Storm and Pulse moves deal 20% more damage.', field: 'In your team, it can power up dead terminals.' },
+  kindler:    { name: 'Kindler', desc: 'Its Sun moves deal 20% more damage.', field: 'In your team, it can light cold braziers.' },
+  sprouter:   { name: 'Sprouter', desc: 'Its Bloom moves deal 20% more damage.', field: 'In your team, it can make seed beds bloom with Data Berries once a day.' },
+  decoder:    { name: 'Decoder', desc: 'Its Code moves deal 20% more damage.', field: 'In your team, it can read the Architect\'s ancient glyphs.' },
+  lure:       { name: 'Lure', desc: 'While it battles, wild Mythcodes are 25% easier to bind.', field: 'As your partner, wild Mythcodes appear twice as often.' },
+  eternal:    { name: 'Eternal Loop', desc: 'Restores 1/8 of its HP every turn while below half HP.' },
+  forgeheart: { name: 'Forge Heart', desc: 'Can never be Overheated. Its ATK is 20% higher.' },
+  thunderlord:{ name: 'Thunder Lord', desc: 'Can never be Jammed. Its Storm and Pulse moves deal 20% more damage.' },
+  worldmemory:{ name: 'World Memory', desc: 'Immune to every status condition.' },
+  rootaccess: { name: 'Root Access', desc: 'Its moves are never resisted.' },
+};
+const PASSIVE_OF = {
+  kitsunode: 'pinch', kyubyte: 'pinch', kitsunexus: 'pinch', phoenixel: 'pinch', helioframe: 'pinch', heliarch: 'pinch', dryadio: 'pinch', yggdrasync: 'pinch', eldergrid: 'pinch',
+  glitchimp: 'scavenger', gremlinux: 'scrambler', wispwire: 'conductor', voltwraith: 'conductor', golemframe: 'insulated', colossync: 'insulated',
+  wyrmware: 'decoder', dracodex: 'quickboot', lumoth: 'lure', lunarray: 'nightowl', mandrabyte: 'sprouter', krakenet: 'stormrider', cerberwall: 'intimidate',
+  staticat: 'keen', ohmen: 'nightowl', scarabyte: 'lastline', khepricore: 'solar', djinnix: 'decoder', gargoylink: 'firewall', pixsprite: 'sprouter', oberonix: 'lure',
+  salamandroid: 'kindler', infernode: 'heatsink', basiliskernel: 'intimidate', ifritron: 'kindler', cirrowl: 'keen', stratowl: 'nightowl', yetinet: 'thickshell',
+  pegasync: 'quickboot', tenguard: 'scrambler', qilink: 'regrowth', kappacitor: 'stormrider', kappatron: 'thickshell', sealkie: 'regrowth', bookwyrm: 'decoder',
+  grimwyrm: 'decoder', mimicache: 'scavenger', medusync: 'leech',
+  ouroboot: 'eternal', hephaestack: 'forgeheart', raijinet: 'thunderlord', akashroot: 'worldmemory', loopback: 'rootaccess',
+};
+const passiveOf = c => PASSIVE_OF[c.id] || null;
+
+// Weather: boosts one type, weakens another; some chip or heal
+const WEATHER = {
+  clear:  { name: 'Clear' },
+  rain:   { name: 'Data Rain', boost: 'Storm', weak: 'Sun', desc: 'Storm moves are stronger and Sun moves weaker.' },
+  heat:   { name: 'Heatwave', boost: 'Sun', weak: 'Storm', desc: 'Sun moves are stronger and Storm moves weaker.' },
+  static: { name: 'Static Storm', boost: 'Pulse', weak: 'Code', chip: ['Pulse', 'Chrome'], desc: 'Pulse moves are stronger. Static hurts all but Pulse and Chrome types.' },
+  fog:    { name: 'Fog', boost: 'Moon', weak: 'Sun', fog: true, desc: 'Moon moves are stronger. Everything but Moon types aims worse.' },
+  snow:   { name: 'Snow', boost: 'Storm', weak: 'Bloom', chip: ['Storm', 'Chrome'], desc: 'Storm moves are stronger. The cold hurts all but Storm and Chrome types.' },
+  pollen: { name: 'Pollen Drift', boost: 'Bloom', weak: 'Virus', heal: 'Bloom', desc: 'Bloom moves are stronger, and Bloom types slowly heal.' },
+};
+const MAP_ENV = {
+  grove:   { wx: [['clear', 6], ['rain', 2], ['fog', 1], ['pollen', 2]], night: [['lumoth', 15], ['glitchimp', 10]] },
+  marsh:   { wx: [['rain', 4], ['fog', 3], ['clear', 3], ['pollen', 1]], night: [['lunarray', 8], ['krakenet', 10]] },
+  shrine:  { wx: [['clear', 6], ['fog', 2], ['static', 2]], night: [['gargoylink', 10], ['bookwyrm', 3]] },
+  wastes:  { wx: [['clear', 4], ['static', 3], ['heat', 3]], night: [['staticat', 12], ['basiliskernel', 6]] },
+  city:    { wx: [['clear', 5], ['rain', 3], ['static', 2], ['fog', 1]], night: [['ohmen', 4], ['lumoth', 10]] },
+  volcano: { wx: [['heat', 6], ['clear', 3], ['static', 1]], night: [['ifritron', 6], ['cirrowl', 6]] },
+  peaks:   { wx: [['snow', 5], ['clear', 3], ['static', 2], ['fog', 1]], night: [['stratowl', 4], ['lunarray', 8]] },
+  archive: { indoor: true }, kernel: { indoor: true },
+};
+
+// Player customization
+const HOODS = ['#ef5b4c', '#5ef2d6', '#ffd34d', '#72d66a', '#6fb7ff', '#b7a6ff', '#ff8fc8', '#ece6f5'];
+const SKINS = ['#f3c9a8', '#e0b090', '#c99272', '#8a5a3c', '#5e3a24'];
+const VISORS = [null, '#5ef2d6', '#ff5fa2', '#ffd34d'];
+const OUTFITS = {
+  netwalker: { name: 'Netwalker', coat: '#2b2440', trim: '#5ef2d6' },
+  explorer:  { name: 'Explorer', coat: '#6b4a3a', trim: '#72d66a', need: 'logs3', how: 'Read 3 Architect logs.' },
+  ember:     { name: 'Ember', coat: '#5a2a1a', trim: '#ffb03a', need: 'forge', how: 'Earn the Ember Sigil.' },
+  tempest:   { name: 'Tempest', coat: '#2a3a6a', trim: '#9fe8ff', need: 'tempest', how: 'Earn the Tempest Sigil.' },
+  archivist: { name: 'Archivist', coat: '#2a4a3a', trim: '#c9a04a', need: 'rootg', how: 'Earn the Root Sigil.' },
+  kernel:    { name: 'Kernel', coat: '#1a0a14', trim: '#ff2a5a', need: 'kernel', how: 'Defeat LOOPBACK.' },
+  champion:  { name: 'Champion', coat: '#3a2a6a', trim: '#ffd34d', hood: '#f4f0ff', need: 'champion', how: 'Become the Network Champion.' },
+};
+
+// The Architect's logs: glyphs that a Decoder can read
+const LOGS = {
+  grove:   ['LOG 001', 'The first upload worked. A small fox-spirit, barely a flicker, compiled cleanly into the Grove.', 'Out there, the old myths are dying, forgotten one by one. In here, nothing ever has to be forgotten. I am calling it the Network. - A.'],
+  marsh:   ['LOG 014', 'Something got in that I did not upload. A marsh-light. No source file. No checksum. It just... arrived.', 'It was looking for the door. How did it know there was a door?'],
+  shrine:  ['LOG 027', 'I built four Guardians to hold the Network together: a serpent to keep the clock, a smith, a storm, a root.', 'The serpent keeps running a routine I never wrote. It loops and loops. I am afraid to open it.'],
+  wastes:  ['LOG 033', 'They come through on their own now. Hundreds a night. Half of them arrive broken: missing code, faces that load wrong.', 'The static out here is what is left of the ones that did not make it.', 'Worse: some Netwalkers have learned to pry open a broken upload and keep what spills out.'],
+  city:    ['LOG 041', 'I built this city to give the uninvited somewhere to live. They like the lights.', 'I like that they like the lights. Is that a design decision, or a feeling?'],
+  volcano: ['LOG 052', 'Hephaestack asked me who it was made for. I lied.', 'The truth is, I made it to repair what the uninvited break. It deserved a better answer than the one I gave it.'],
+  peaks:   ['LOG 060', 'Up here the signal is clean enough to hear the other side of the door.', 'Something is still knocking. Not a myth. Something bigger. It was knocking before I ever built the door.'],
+  archive: ['LOG 071', 'I am writing a backup of myself beneath the Kernel. If I am gone, it will keep the Network the way I designed it.', 'I hope it understands the difference between a bug and a guest. I am not sure I do anymore.'],
+  kernel:  ['LOG 077', 'The backup is compiled. I named it ROOTKEEPER. It will sleep until the Network drifts too far from its design.', 'If you are reading this, Netwalker, it has probably already begun to wake. I am sorry. - A.'],
+};
+// Overworld spots: glyphs (Decoder), terminals (Conductor), braziers (Kindler), seed beds (Sprouter), hidden items (anyone; Keen shows them)
+const SPOTS = {
+  grove: [
+    {x:  24,  y:  8,  kind:  'glyph',  id:  'sp_grove_0'},
+    {x:  12,  y:  1,  kind:  'seed',  id:  'sp_grove_1'},
+    {x:  28,  y:  11,  kind:  'hidden',  id:  'sp_grove_2',  item:  'patch',  n:  2},
+    {x:  31,  y:  20,  kind:  'hidden',  id:  'sp_grove_3',  item:  'core',  n:  3},
+    {x:  21,  y:  14,  kind:  'hidden',  id:  'sp_grove_4',  item:  'databerry',  n:  2},
+  ],
+  marsh: [
+    {x:  21,  y:  18,  kind:  'glyph',  id:  'sp_marsh_0'},
+    {x:  25,  y:  1,  kind:  'seed',  id:  'sp_marsh_1'},
+    {x:  4,  y:  1,  kind:  'terminal',  id:  'sp_marsh_2',  item:  'megapatch',  n:  1},
+    {x:  27,  y:  4,  kind:  'hidden',  id:  'sp_marsh_3',  item:  'wakeping',  n:  2},
+    {x:  30,  y:  16,  kind:  'hidden',  id:  'sp_marsh_4',  item:  'supercore',  n:  2},
+    {x:  28,  y:  8,  kind:  'hidden',  id:  'sp_marsh_5',  item:  'bytecake',  n:  1},
+  ],
+  shrine: [
+    {x:  22,  y:  10,  kind:  'glyph',  id:  'sp_shrine_0'},
+    {x:  30,  y:  11,  kind:  'brazier',  id:  'sp_shrine_1',  item:  'supercore',  n:  3},
+    {x:  30,  y:  19,  kind:  'terminal',  id:  'sp_shrine_2',  item:  'coolant',  n:  2},
+    {x:  12,  y:  19,  kind:  'hidden',  id:  'sp_shrine_3',  item:  'defrag',  n:  2},
+    {x:  17,  y:  22,  kind:  'hidden',  id:  'sp_shrine_4',  item:  'goldbyte',  n:  1},
+  ],
+  wastes: [
+    {x:  13,  y:  7,  kind:  'glyph',  id:  'sp_wastes_0'},
+    {x:  26,  y:  13,  kind:  'terminal',  id:  'sp_wastes_1',  item:  'megapatch',  n:  2},
+    {x:  1,  y:  11,  kind:  'brazier',  id:  'sp_wastes_2',  item:  'antivirus',  n:  2},
+    {x:  7,  y:  2,  kind:  'hidden',  id:  'sp_wastes_3',  item:  'supercore',  n:  3},
+    {x:  32,  y:  13,  kind:  'hidden',  id:  'sp_wastes_4',  item:  'goldbyte',  n:  1},
+    {x:  7,  y:  17,  kind:  'hidden',  id:  'sp_wastes_5',  item:  'spdchip',  n:  1},
+  ],
+  city: [
+    {x:  14,  y:  4,  kind:  'glyph',  id:  'sp_city_0'},
+    {x:  11,  y:  17,  kind:  'terminal',  id:  'sp_city_1',  item:  'hypercore',  n:  2},
+    {x:  13,  y:  9,  kind:  'terminal',  id:  'sp_city_2',  item:  'bytecake',  n:  2},
+    {x:  23,  y:  4,  kind:  'seed',  id:  'sp_city_3'},
+    {x:  32,  y:  5,  kind:  'hidden',  id:  'sp_city_4',  item:  'atkchip',  n:  1},
+    {x:  13,  y:  24,  kind:  'hidden',  id:  'sp_city_5',  item:  'fullpatch',  n:  1},
+    {x:  27,  y:  11,  kind:  'hidden',  id:  'sp_city_6',  item:  'restore',  n:  2},
+  ],
+  volcano: [
+    {x:  14,  y:  25,  kind:  'glyph',  id:  'sp_volcano_0'},
+    {x:  1,  y:  13,  kind:  'brazier',  id:  'sp_volcano_1',  item:  'hypercore',  n:  3},
+    {x:  1,  y:  4,  kind:  'brazier',  id:  'sp_volcano_2',  item:  'coolant',  n:  3},
+    {x:  19,  y:  13,  kind:  'hidden',  id:  'sp_volcano_3',  item:  'fullpatch',  n:  2},
+    {x:  15,  y:  14,  kind:  'hidden',  id:  'sp_volcano_4',  item:  'goldbyte',  n:  1},
+    {x:  22,  y:  18,  kind:  'hidden',  id:  'sp_volcano_5',  item:  'hypercore',  n:  3},
+  ],
+  peaks: [
+    {x:  23,  y:  24,  kind:  'glyph',  id:  'sp_peaks_0'},
+    {x:  12,  y:  1,  kind:  'brazier',  id:  'sp_peaks_1',  item:  'hypercore',  n:  3},
+    {x:  27,  y:  23,  kind:  'seed',  id:  'sp_peaks_2'},
+    {x:  16,  y:  10,  kind:  'hidden',  id:  'sp_peaks_3',  item:  'reboot',  n:  1},
+    {x:  27,  y:  7,  kind:  'hidden',  id:  'sp_peaks_4',  item:  'goldbyte',  n:  1},
+    {x:  11,  y:  18,  kind:  'hidden',  id:  'sp_peaks_5',  item:  'fullpatch',  n:  2},
+  ],
+  archive: [
+    {x:  17,  y:  19,  kind:  'glyph',  id:  'sp_archive_0'},
+    {x:  9,  y:  19,  kind:  'terminal',  id:  'sp_archive_1',  item:  'hypercore',  n:  4},
+    {x:  22,  y:  12,  kind:  'seed',  id:  'sp_archive_2'},
+    {x:  4,  y:  20,  kind:  'hidden',  id:  'sp_archive_3',  item:  'reboot',  n:  2},
+    {x:  14,  y:  21,  kind:  'hidden',  id:  'sp_archive_4',  item:  'goldbyte',  n:  1},
+    {x:  8,  y:  23,  kind:  'hidden',  id:  'sp_archive_5',  item:  'restore',  n:  3},
+  ],
+  kernel: [
+    {x:  11,  y:  18,  kind:  'glyph',  id:  'sp_kernel_0'},
+    {x:  20,  y:  18,  kind:  'terminal',  id:  'sp_kernel_1',  item:  'reboot',  n:  3},
+    {x:  10,  y:  25,  kind:  'terminal',  id:  'sp_kernel_2',  item:  'hypercore',  n:  5},
+    {x:  23,  y:  6,  kind:  'hidden',  id:  'sp_kernel_3',  item:  'goldbyte',  n:  2},
+    {x:  19,  y:  7,  kind:  'hidden',  id:  'sp_kernel_4',  item:  'fullpatch',  n:  3},
+  ],
+};
+
+const SPOT_NEED = { glyph: 'decoder', terminal: 'conductor', brazier: 'kindler', seed: 'sprouter' };
+const SPOT_TEXT = {
+  glyph:    { locked: 'Strange glyphs are carved into the stone, glowing faintly. A Mythcode with the Decoder ability could read them.' },
+  terminal: { locked: 'A dead terminal, cold and dark. A Mythcode with the Conductor ability could power it up.', used: 'The terminal hums quietly. Its cache is empty.' },
+  brazier:  { locked: 'A cold brazier, packed with old ash. A Mythcode with the Kindler ability could light it.', used: 'The brazier burns with a steady, friendly flame.' },
+  seed:     { locked: 'A bed of dormant code-seeds. A Mythcode with the Sprouter ability could make them bloom.', used: 'The seed bed is resting. Come back tomorrow.' },
+};
+// Things a Scavenger partner digs up while you walk, by zone
+const LOOT = {
+  grove: ['patch', 'core', 'databerry', 'databerry'], marsh: ['patch', 'core', 'wakeping', 'databerry'], shrine: ['megapatch', 'supercore', 'defrag', 'databerry'],
+  wastes: ['megapatch', 'supercore', 'antivirus', 'databerry'], city: ['megapatch', 'supercore', 'bytecake', 'restore'], volcano: ['megapatch', 'hypercore', 'coolant', 'bytecake'],
+  peaks: ['fullpatch', 'hypercore', 'bytecake', 'restore'], archive: ['fullpatch', 'hypercore', 'reboot', 'bytecake'], kernel: ['fullpatch', 'hypercore', 'reboot', 'goldbyte'],
+};
+LOOT.shrine[0] = 'megapatch';

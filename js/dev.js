@@ -4,7 +4,7 @@ const DEV = { enc: 'normal', sureCatch: false, ohko: false };
 const ENC_RATE = { off: 0, normal: 0.1, always: 1 };
 
 function devSetLevel(c, l) {
-  l = Phaser.Math.Clamp(l, 1, 50);
+  l = Phaser.Math.Clamp(l, 1, 100);
   const old = stats(c).hp; c.lvl = l; c.exp = expFor(l);
   const mx = stats(c).hp; c.hp = c.hp <= 0 ? 0 : Phaser.Math.Clamp(c.hp + mx - old, 1, mx);
 }
@@ -20,7 +20,7 @@ async function devPickSpecies(ui, title) {
   return i < 0 ? null : SPECIES[i].id;
 }
 async function devPickLevel(ui, title = 'Level') {
-  const lv = [1, 5, 10, 14, 15, 16, 18, 20, 22, 25, 30, 40, 50];
+  const lv = [1, 5, 10, 14, 15, 16, 18, 20, 22, 25, 30, 40, 50, 55, 60, 70, 100];
   const i = await menu(ui, { title, items: lv.map(String), w: 110, x: 214, y: 8, max: 9, depth: 1300 });
   return i < 0 ? null : lv[i];
 }
@@ -31,7 +31,7 @@ async function devMenu(w) {
   for (;;) {
     dlg.show(`DEV · ${S.credits} credits · team ${S.team.length} · cloud ${S.cloud.length} · Codex ${caughtCount()}/${SPECIES.length}`);
     const items = ['Edit creature', 'Add creature', 'Heal whole team', 'Credits +1000', 'Items +10 each', 'Key items: give all', 'Teleport', 'Start battle',
-      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Close'];
+      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', 'Close'];
     const i = await menu(ui, { title: 'DEV MENU', items, w: 210, x: 8, y: 8, max: 9, start, depth: 1250 });
     if (i < 0 || i === items.length - 1) break;
     start = i;
@@ -55,6 +55,7 @@ async function devMenu(w) {
     if (i === 11) DEV.enc = { off: 'normal', normal: 'always', always: 'off' }[DEV.enc];
     if (i === 12) DEV.sureCatch = !DEV.sureCatch;
     if (i === 13) DEV.ohko = !DEV.ohko;
+    if (i === 14) await devTime(w);
   }
   dlg.hide();
 }
@@ -70,7 +71,7 @@ async function devEditCreature(w) {
     const st = stats(c), evo = sp(c.id).evo;
     dlg.show(`${sp(c.id).name} Lv${c.lvl} · HP ${c.hp}/${st.hp} · ATK ${st.atk} DEF ${st.def} SPD ${st.spd} · ${c.status ? STATUS[c.status].name + ' · ' : ''}${c.held ? 'holds ' + ITEMS[c.held].name + ' · ' : ''}${c.moves.map(m => MOVES[m].name).join(', ')}`);
     const items = ['Level +1', 'Level +5', 'Level -1', 'Set level...', { label: evo ? `Evolve now (${sp(evo.to).name})` : 'Evolve now', disabled: !evo },
-      'Change species...', 'Edit moves...', 'Default moves', 'Full heal', 'Set HP to 1', 'Faint (0 HP)', 'Set status...', 'Held item...', 'Summary', { label: 'Release', disabled: S.team.length < 2 }, 'Back'];
+      'Change species...', 'Edit moves...', 'Default moves', 'Full heal', 'Set HP to 1', 'Faint (0 HP)', 'Set status...', 'Held item...', 'Summary', { label: 'Release', disabled: S.team.length < 2 }, `Friendship +50 (${friend(c)})`, 'Friendship -50', 'Friendship max', 'Back'];
     const i = await menu(ui, { title: `EDIT ${sp(c.id).name.toUpperCase()}`, items, w: 230, x: 8, y: 8, max: 9, start, depth: 1260 });
     if (i < 0 || i === items.length - 1) return;
     start = i;
@@ -95,6 +96,10 @@ async function devEditCreature(w) {
     }
     if (i === 13) await summaryScreen(ui, c);
     if (i === 14) { S.team.splice(S.team.indexOf(c), 1); dlg.show(`Released ${sp(c.id).name}.`); await wait(ui, 700); return; }
+    if (i === 15) addFriend(c, 50);
+    if (i === 16) addFriend(c, -50);
+    if (i === 17) c.fr = 255;
+    if (i >= 15 && i <= 17) Sound.sfx(i === 16 ? 'down' : 'up');
     if ([0, 1, 2, 3].includes(i)) Sound.sfx('levelup');
     if (i === 4) S.seen[c.id] = S.caught[c.id] = true;
   }
@@ -204,4 +209,19 @@ async function devFlags(w) {
   // respawn NPCs so trainers and Guardians reflect the flags
   w.enter(S.map, S.x, S.y, S.dir);
   if (w.npcAt(S.x, S.y)) { const r = MAPS[S.map].respawn || MAPS[S.map].start; w.enter(S.map, r.x, r.y, 'down'); }
+}
+
+async function devTime(w) {
+  const S = G.state, ui = w.ui, dlg = w.dlg;
+  for (;;) {
+    dlg.show(`DEV · ${clockStr()} (${timeOfDay()}) · weather here: ${WEATHER[w.wx || 'clear'].name}`);
+    const wk = Object.keys(WEATHER);
+    const items = ['Dawn (6:00)', 'Day (12:00)', 'Dusk (19:00)', 'Night (23:00)', '+1 hour', ...wk.map(k => 'Weather: ' + WEATHER[k].name), 'Back'];
+    const i = await menu(ui, { title: 'TIME & WEATHER', items, w: 200, x: 8, y: 8, max: 9, depth: 1260 });
+    if (i < 0 || i === items.length - 1) return;
+    if (i < 4) skipTo([6, 12, 19, 23][i]);
+    else if (i === 4) S.clock += 60;
+    else { S.wx[S.map] = { w: wk[i - 5], until: S.clock + 240 }; }
+    Sound.sfx('select'); w.envTick(true);
+  }
 }

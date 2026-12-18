@@ -83,7 +83,23 @@ After the credits roll, the post-game opens:
   - teleport to every zone;
   - start a battle with any species, Echo, trainer, rival or Guardian;
   - toggle story flags;
-  - set the encounter rate, sure catch and one-hit KO.
+  - set the encounter rate, sure catch and one-hit KO;
+  - set the time of day and the weather, and raise or lower friendship.
+
+**Living world (Phase 5).**
+
+- **You.** Pick a name and a look (hood, skin, visor). Outfits unlock as you progress. The start menu has a Netwalker card with your stats and the Architect logs you've found.
+- **Partner.** Your lead Mythcode follows you around. Face it and press Z to pet it, feed it treats or chat.
+- **Friendship.** Shown as hearts. It goes up from walking, winning, levelling and treats (Data Berry, Byte Cake, Golden Byte). A high-friendship Mythcode lands more critical hits, sometimes hangs on at 1 HP and can shake off status. Staticat, Wispwire, Scarabyte and Pixsprite can also evolve through friendship, at the right time of day or in the right weather.
+- **Clock and weather.** One real second is one game minute. Dawn, day, dusk and night tint the world. Some Mythcodes only appear at night. Each zone rolls its own weather: Data Rain, Solar Flare, Static Storm, Fog, Snow Crash or Pollen Bloom. Weather boosts some types, weakens others, and can chip or heal in battle. Rest at a terminal to skip to morning or night.
+- **Passive abilities.** Every species has one (shown in its summary and Codex entry). Some also work out in the field:
+  - Decoder reads the Architect's glyphs.
+  - Conductor powers up dead terminals.
+  - Kindler lights braziers.
+  - Sprouter grows berries in seed beds once a day.
+  - Keen Sensors makes hidden items sparkle.
+  - Scavenger finds items as you walk.
+  - Intimidate and Lure change how often wild Mythcodes appear.
 
 Saves are stored in the browser under the key `mythcode-save-v2`.
 

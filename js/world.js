@@ -5,7 +5,13 @@ const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
 // ---------- Overlay scene for world dialogs, menus, banners ----------
 class UIScene extends Phaser.Scene {
   constructor() { super('UI'); }
-  create() { this.dlg = new Dialog(this); this.bars = []; }
+  create() {
+    this.dlg = new Dialog(this); this.bars = [];
+    this.hud = this.add.container(0, 0).setDepth(800).setVisible(false);
+    this.hudBg = this.add.rectangle(4, 4, 150, 20, 0x140f22, 0.7).setOrigin(0); this.hudT = txt(this, 10, 5, '', { size: 16 });
+    this.hud.add([this.hudBg, this.hudT]);
+  }
+  setHud(s) { this.hud.setVisible(!!s); if (s) { this.hudT.setText(s); this.hudBg.width = this.hudT.width + 14; } }
   banner(name, ms = 1600) {
     const c = this.add.container(0, -40).setDepth(950);
     const t = txt(this, W / 2, 12, name, { size: 20, ox: 0.5 });
@@ -55,9 +61,15 @@ class WorldScene extends Phaser.Scene {
     this.ui = this.scene.get('UI');
     this.objs = []; this.npcs = []; this.busy = false; this.moving = false; this.bumpAt = 0;
     const S = G.state;
+    Art.buildPlayer(this);
+    this.tint = this.add.rectangle(0, 0, W, H, 0x000000, 0).setOrigin(0).setScrollFactor(0).setDepth(90000);
+    this.fogLayer = this.add.rectangle(0, 0, W, H, 0xd8d8e8, 0).setOrigin(0).setScrollFactor(0).setDepth(89999);
     this.enter(S.map, S.x, S.y, S.dir);
     this.time.addEvent({ delay: 180, loop: true, callback: () => this.sparkle() });
+    this.time.addEvent({ delay: 60, loop: true, callback: () => { if (this.wx !== 'clear' && !this.M.indoor) { const v = this.cameras.main.worldView; weatherParticle(this, this.wx, v.x, v.y, v.width, v.height, 89990); } } });
+    this.time.addEvent({ delay: 7000, loop: true, callback: () => this.partnerMood() });
     this.cameras.main.fadeIn(300);
+    if (S.team.length && !S.name) { this.busy = true; this.time.delayedCall(600, () => this.lock(async () => { await this.talk(["VESNA: Oh! Forgive an old program, but... I don't think I ever asked your name."]); await this.profile(true); })); }
     if (!S.team.length) { this.busy = true; this.time.delayedCall(500, () => this.lock(() => this.intro())); }
   }
   get dlg() { return this.ui.dlg; }
@@ -72,13 +84,158 @@ class WorldScene extends Phaser.Scene {
       if (M.objs[ch]) this.spawn(M.objs[ch], tx, ty);
       if (ch === '%' && S.flags[this.sealKey(tx, ty)]) this.objs.push(this.add.image(tx * 16, ty * 16, 'ground_' + M.theme).setOrigin(0).setDepth(-9));
     }));
+    this.hidden = [];
+    for (const d of SPOTS[id] || []) this.spawnSpot(d);
     this.player = this.add.image(0, 0, 'p_player_down_0').setOrigin(0.5, 1);
     this.objs.push(this.player);
+    this.partner = this.add.image(0, 0, 'px').setOrigin(0.5, 1).setVisible(false); this.objs.push(this.partner);
     this.placePlayer();
+    this.placePartner();
+    this.wx = weatherOf(id);
     const cam = this.cameras.main;
     cam.setBounds(0, 0, this.mw * 16, this.mh * 16); cam.startFollow(this.player, true, 1, 1); cam.setRoundPixels(true);
     Sound.music(M.music);
-    if (this.ui.dlg) this.ui.banner(M.name);
+    if (this.ui.dlg) this.ui.banner(this.wx && this.wx !== 'clear' ? `${M.name} · ${WEATHER[this.wx].name}` : M.name);
+    this.envTick(true);
+  }
+  // ---------- Phase 5: clock, tint, weather, partner, spots ----------
+  envTick(force) {
+    const S = G.state, env = MAP_ENV[S.map] || {}, tod = timeOfDay(), m = minuteOfDay();
+    // smooth tint between key times
+    const keys = [[0, 0x10104a, 0.45], [300, 0x10104a, 0.45], [390, 0xffc890, 0.12], [450, 0, 0], [1060, 0, 0], [1140, 0xff6a3c, 0.18], [1200, 0x10104a, 0.45], [1440, 0x10104a, 0.45]];
+    let i = 0; while (i < keys.length - 2 && m >= keys[i + 1][0]) i++;
+    const [a0, c0, al0] = keys[i], [a1, c1, al1] = keys[i + 1], t = (m - a0) / Math.max(1, a1 - a0);
+    const col = c0 && c1 ? lerpCol(c0, c1, t) : c0 || c1, al = al0 + (al1 - al0) * t;
+    this.tint.setFillStyle(col, env.indoor ? 0 : al);
+    this.fogLayer.setFillStyle(0xd8d8e8, this.wx === 'fog' && !env.indoor ? 0.22 : this.wx === 'heat' && !env.indoor ? 0.06 : 0);
+    if (this.wx === 'heat') this.fogLayer.setFillStyle(0xff8a3c, env.indoor ? 0 : 0.07);
+    const w = weatherOf(S.map);
+    if (w !== this.wx) { this.wx = w; if (!env.indoor) this.ui.banner(w === 'clear' ? 'The weather cleared.' : `${WEATHER[w].name} rolls in.`, 1400); }
+    this.ui.setHud(`${clockStr()} ${tod === 'night' ? 'NIGHT' : tod.toUpperCase()}${!env.indoor && this.wx !== 'clear' ? ' · ' + WEATHER[this.wx].name : ''}`);
+  }
+  placePartner() {
+    const S = G.state, c = S.team[0];
+    if (!c) { this.partner.setVisible(false); return; }
+    const [dx, dy] = DIRS[S.dir]; let px = S.x - dx, py = S.y - dy;
+    if (this.solid(px, py) || this.tileAt(px, py) === 'w' || this.tileAt(px, py) === '^' || /[0-9]/.test(this.tileAt(px, py))) { px = S.x; py = S.y; }
+    this.pt = { x: px, y: py }; this.partnerId = c.id;
+    this.partner.setTexture('crm_' + c.id).setVisible(true).setPosition(px * 16 + 8, py * 16 + 16).setDepth(py * 16 + 16).setFlipX(S.dir === 'right');
+  }
+  partnerAt(x, y) { return G.state.team.length && this.pt && this.pt.x === x && this.pt.y === y && !(x === G.state.x && y === G.state.y); }
+  movePartner(ox, oy, d) {
+    if (!G.state.team.length) return;
+    const c = G.state.team[0];
+    if (this.partnerId !== c.id) { this.partnerId = c.id; this.partner.setTexture('crm_' + c.id); }
+    const fx = ox - this.pt.x;
+    if (fx) this.partner.setFlipX(fx > 0);
+    this.pt = { x: ox, y: oy };
+    this.tweens.add({ targets: this.partner, x: ox * 16 + 8, y: oy * 16 + 16, duration: 150, onUpdate: () => this.partner.setDepth(this.partner.y) });
+    this.tweens.add({ targets: this.partner, scaleY: 0.9, duration: 75, yoyo: true });
+  }
+  emote(kind, target = this.partner) {
+    if (!target || !target.visible) return;
+    const e = this.add.image(target.x, target.y - target.displayHeight - 2, 'emo_' + kind).setOrigin(0.5, 1).setDepth(99000).setScale(0);
+    this.tweens.add({ targets: e, scale: 1, duration: 160, ease: 'Back.out' });
+    this.time.delayedCall(1300, () => this.tweens.add({ targets: e, alpha: 0, y: e.y - 4, duration: 250, onComplete: () => e.destroy() }));
+  }
+  // the partner reacts to its surroundings now and then
+  partnerMood() {
+    const S = G.state, c = S.team[0];
+    if (this.busy || !c || !this.partner.visible) return;
+    const near = d => Math.abs(d.x - S.x) + Math.abs(d.y - S.y) <= 4;
+    const usable = (SPOTS[S.map] || []).find(d => near(d) && !S.flags[d.id] && (d.kind === 'hidden' ? teamPassive('keen') : SPOT_NEED[d.kind] && teamPassive(SPOT_NEED[d.kind])));
+    if (usable) { this.emote('bang'); return; }
+    if (Math.random() < 0.5) return;
+    const night = isNight();
+    this.emote(c.hp < stats(c).hp / 3 ? 'dots' : night && passiveOf(c) !== 'nightowl' && Math.random() < 0.5 ? 'zz' : hearts(c) >= 4 ? 'heart' : hearts(c) >= 2 ? 'note' : 'q');
+  }
+  spawnSpot(d) {
+    const S = G.state;
+    if (d.kind === 'hidden') {
+      if (S.flags[d.id]) return;
+      this.hidden.push(d);
+      if (teamPassive('keen')) { const g = this.add.image(d.x * 16 + 8, d.y * 16 + 8, 'px').setTint(0xffe14d).setDepth(d.y * 16 + 1); this.objs.push(g); d.glint = g; this.tweens.add({ targets: g, alpha: 0.1, scale: 2, yoyo: true, repeat: -1, duration: 500 }); }
+      return;
+    }
+    const on = d.kind === 'seed' ? S.flags[d.id] === dayNum() : !!S.flags[d.id];
+    const spr = this.add.image(d.x * 16 + 8, d.y * 16 + 16, `spot_${d.kind}${on ? '_on' : ''}`).setOrigin(0.5, 1).setDepth(d.y * 16 + 16);
+    this.objs.push(spr);
+    this.npcs.push({ def: Object.assign({}, d, { spot: d.kind, kind: 'spot' }), x: d.x, y: d.y, spr });
+  }
+  async useSpot(n) {
+    const S = G.state, d = n.def, need = SPOT_NEED[d.spot], u = teamPassive(need), T = SPOT_TEXT[d.spot];
+    if (d.spot === 'glyph') {
+      if (!u) { await this.talk([T.locked]); return; }
+      const log = LOGS[S.map];
+      await this.talk([`${sp(u.id).name} traces the glyphs with its Decoder...`]);
+      if (!S.flags[d.id]) { S.flags[d.id] = true; S.logs[S.map] = true; if (logCount() >= 3) S.flags.logs3 = true; n.spr.setTexture('spot_glyph_on'); Sound.sfx('evolve'); this.cameras.main.flash(300, 94, 242, 214); }
+      await this.talk([`ARCHITECT ${log[0]}`, ...log.slice(1)]);
+      if (S.flags.logs3 && logCount() === 3 && !S.flags.logsMsg) { S.flags.logsMsg = true; await this.talk(['You have read 3 Architect logs. The Explorer outfit is now available in the NETWALKER menu.']); }
+      saveGame(); return;
+    }
+    if (d.spot === 'seed') {
+      if (S.flags[d.id] === dayNum()) { await this.talk([T.used]); return; }
+      if (!u) { await this.talk([T.locked]); return; }
+      const nb = 1 + Math.floor(Math.random() * 2), cake = Math.random() < 0.15;
+      S.flags[d.id] = dayNum(); addItem('databerry', nb); if (cake) addItem('bytecake');
+      n.spr.setTexture('spot_seed_on'); Sound.sfx('heal');
+      await this.talk([`${sp(u.id).name} coaxes the seed bed into bloom!`, `You harvested ${nb} Data Berr${nb > 1 ? 'ies' : 'y'}${cake ? ' and a Byte Cake' : ''}!`]);
+      saveGame(); return;
+    }
+    if (S.flags[d.id]) { await this.talk([T.used]); return; }
+    if (!u) { await this.talk([T.locked]); return; }
+    S.flags[d.id] = true; addItem(d.item, d.n || 1);
+    n.spr.setTexture(`spot_${d.spot}_on`); Sound.sfx('caught');
+    const verb = d.spot === 'terminal' ? `${sp(u.id).name} sends a jolt into the terminal. It flickers to life, and its cache drawer slides open.` : `${sp(u.id).name} breathes on the cold brazier. As it blazes up, a hidden cache melts open.`;
+    await this.talk([verb, `You found ${(d.n || 1) > 1 ? d.n + ' x ' : 'a '}${ITEMS[d.item].name}!`]);
+    saveGame();
+  }
+  async pickHidden(d) {
+    const S = G.state; S.flags[d.id] = true; this.hidden.splice(this.hidden.indexOf(d), 1);
+    addItem(d.item, d.n || 1); Sound.sfx('caught');
+    await this.talk([`You searched the ground... and found ${(d.n || 1) > 1 ? d.n + ' x ' : 'a '}${ITEMS[d.item].name}!`]);
+    if (d.glint) d.glint.destroy();
+    saveGame();
+  }
+  // ---------- care ----------
+  async care() {
+    const S = G.state, c = S.team[0], n = sp(c.id).name;
+    for (;;) {
+      this.dlg.show(`${n} looks up at you. ${['It seems wary of you.', 'It seems to be warming up to you.', 'It seems to like you.', 'It seems really happy with you.', 'It adores you!', 'It would follow you anywhere.'][hearts(c)]}`);
+      const i = await menu(this.ui, { items: ['PET', 'FEED', 'CHAT', 'BACK'], w: 110, x: W - 116, y: 8 });
+      if (i < 0 || i === 3) break;
+      if (i === 0) {
+        if (S.clock - (c.petAt ?? -999) < 60) { this.emote('note'); await this.dlg.say(`${n} enjoyed that, but it's ready for a little break.`); continue; }
+        c.petAt = S.clock; addFriend(c, 3); Sound.sfx('heal'); this.emote('heart');
+        this.tweens.add({ targets: this.partner, y: this.partner.y - 4, yoyo: true, repeat: 1, duration: 120 });
+        await this.dlg.say(`You pet ${n}. It leans into your hand happily.`);
+      }
+      if (i === 1) {
+        const k = await bagPicker(this.ui, { pockets: ['care'], title: 'Feed' });
+        if (!k) continue;
+        const why = itemProblem(k, c); if (why) { Sound.sfx('bump'); await this.dlg.say(why); continue; }
+        S.bag[k]--; Sound.sfx('heal'); this.emote('heart');
+        await this.dlg.say(applyItem(k, c));
+      }
+      if (i === 2) await this.dlg.say(this.chatLine(c));
+    }
+    saveGame(); this.dlg.hide();
+  }
+  chatLine(c) {
+    const S = G.state, n = sp(c.id).name, e = sp(c.id).evo, M = this.M, p = passiveOf(c), L = [];
+    if (e && e.fr && friend(c) >= e.fr) L.push(`${n} looks restless, like it's waiting for something. Maybe something will happen after a battle${e.time ? ' in the ' + (e.time === 'night' ? 'night' : 'daytime') : e.wx ? ' in stormy weather' : ''}...`);
+    if (c.hp < stats(c).hp / 3) L.push(`${n} is exhausted. It could use a Restore Terminal.`);
+    if (isNight()) L.push(p === 'nightowl' ? `${n}'s eyes glow in the dark. It loves the night!` : `${n} yawns. It's getting late.`);
+    if (this.wx === 'rain') L.push(`${n} shakes data-rain off its head.`);
+    if (this.wx === 'snow') L.push(`${n} tries to catch snowflakes.`);
+    if (this.wx === 'fog') L.push(`${n} stays close to you in the fog.`);
+    if (this.wx === 'static') L.push(`${n}'s code crackles with static.`);
+    if (this.wx === 'heat') L.push(`${n} is panting in the heat.`);
+    if (S.map === 'kernel') L.push(`${n} keeps glancing at the dark. Something down here makes it uneasy.`);
+    if (S.map === 'archive') L.push(`${n} sniffs the old books curiously.`);
+    if (PASSIVES[p] && PASSIVES[p].field) L.push(`${n} seems eager to help. (${PASSIVES[p].name}: ${PASSIVES[p].field})`);
+    L.push(hearts(c) >= 4 ? `${n} bumps its head against you affectionately.` : hearts(c) >= 2 ? `${n} hums a happy little tune.` : `${n} watches you carefully.`);
+    return Phaser.Utils.Array.GetRandom(L);
   }
   spawn(def, tx, ty) {
     const S = G.state; let x = tx, y = ty, spr;
@@ -126,14 +283,19 @@ class WorldScene extends Phaser.Scene {
     this.dlg.hide(); this.busy = false; Input.clear();
   }
 
-  update(time) {
-    if (this.busy || this.moving) return;
+  update(time, delta) {
     const S = G.state;
+    S.clock += delta / 1000;
+    if ((this.envAt = (this.envAt || 0) + delta) > 500) { this.envAt = 0; this.envTick(); }
+    if (this.busy || this.moving) return;
     if (Input.take('menu')) { Sound.sfx('select'); this.lock(() => this.startMenu()); return; }
     if (Input.take('dev') && S.team.length) { Sound.sfx('select'); this.lock(() => devMenu(this)); return; }
     if (Input.take('a')) {
       const [dx, dy] = DIRS[S.dir], n = this.npcAt(S.x + dx, S.y + dy);
       if (n) { this.lock(() => this.interact(n)); return; }
+      const hid = this.hidden.find(d => d.x === S.x + dx && d.y === S.y + dy);
+      if (hid) { this.lock(() => this.pickHidden(hid)); return; }
+      if (this.partnerAt(S.x + dx, S.y + dy)) { this.lock(() => this.care()); return; }
       const ab = this.fieldAt(S.x + dx, S.y + dy);
       if (ab && this.solid(S.x + dx, S.y + dy)) { this.lock(() => this.fieldTile(ab, S.x + dx, S.y + dy)); return; }
     }
@@ -147,13 +309,20 @@ class WorldScene extends Phaser.Scene {
     const ab = this.fieldAt(nx, ny);
     if (ab && ab !== 'decrypt' && this.fieldAt(S.x, S.y) !== ab) { const u = fieldUser(ab); Sound.sfx('warp'); this.ui.banner(`${sp(u.id).name} used ${FIELD[ab].name}!`, 900); }
     this.moving = true;
+    this.movePartner(S.x, S.y, d);
     this.player.setTexture(`p_player_${d}_1`);
     this.tweens.add({ targets: this.player, x: nx * 16 + 8, y: ny * 16 + 16, duration: 150,
       onUpdate: () => this.player.setDepth(this.player.y + 0.5),
       onComplete: () => { S.x = nx; S.y = ny; this.player.setTexture(`p_player_${d}_0`); this.moving = false; this.afterStep(); } });
   }
   afterStep() {
-    const S = G.state, ch = this.tileAt(S.x, S.y);
+    const S = G.state, ch = this.tileAt(S.x, S.y), lead = S.team[0];
+    S.steps = (S.steps || 0) + 1;
+    if (lead && S.steps % 64 === 0) { addFriend(lead, 1); if (S.steps % 128 === 0) S.team.forEach(c => addFriend(c, 1)); }
+    if (lead && passiveOf(lead) === 'scavenger' && Math.random() < 1 / 45) {
+      const k = Phaser.Utils.Array.GetRandom(LOOT[S.map] || LOOT.grove); addItem(k);
+      this.emote('bang'); this.ui.banner(`${sp(lead.id).name} found a ${ITEMS[k].name}!`, 1300); Sound.sfx('buy');
+    }
     if (this.M.warps && this.M.warps[ch]) {
       const w = this.M.warps[ch];
       if (w.need && !S.flags[w.need]) { this.lock(() => this.blocked(w)); return; }
@@ -163,7 +332,8 @@ class WorldScene extends Phaser.Scene {
       const t = n.def.trig;
       if (t && !S.flags[n.def.id] && S.x >= t[0] && S.x <= t[2] && S.y >= t[1] && S.y <= t[3]) { this.lock(() => this.spotted(n)); return; }
     }
-    if (ch === ';' && S.team.length && Math.random() < ENC_RATE[DEV.enc]) this.lock(() => this.wild());
+    const lp = lead && passiveOf(lead), encMul = lp === 'intimidate' ? 0.5 : lp === 'lure' ? 2 : 1;
+    if (ch === ';' && S.team.length && Math.random() < ENC_RATE[DEV.enc] * encMul) this.lock(() => this.wild());
   }
   async warp(w) {
     Sound.sfx('warp');
@@ -226,6 +396,13 @@ class WorldScene extends Phaser.Scene {
       S.respawn = { map: S.map, x: S.x, y: S.y };
       const ok = saveGame();
       await this.dlg.say(ok ? 'Your team is fully restored. Progress saved.' : 'Your team is fully restored.');
+      await this.dlg.say(`It's ${clockStr()}. Rest here for a while?`, { noWait: true });
+      const r = await menu(this.ui, { items: ['UNTIL MORNING', 'UNTIL NIGHT', "DON'T REST"], w: 170, x: W - 176, y: 8 });
+      if (r === 0 || r === 1) {
+        await this.ui.transition(); skipTo(r === 0 ? 7 : 20); this.envTick(true); this.wx = weatherOf(S.map);
+        S.team.forEach(c => addFriend(c, 1)); saveGame(); await wait(this, 300); this.ui.clearTransition();
+        await this.dlg.say(`You rested with your team. It's now ${clockStr()}.`);
+      }
     } else if (k === 'cloud') await this.cloud();
     else if (k === 'shop') await this.shop(n);
     else if (k === 'elder') await this.elder(n);
@@ -236,6 +413,7 @@ class WorldScene extends Phaser.Scene {
     else if (k === 'guardian') await this.guardian(n);
     else if (k === 'cache') await this.openCache(n);
     else if (k === 'lift') await this.lift(n);
+    else if (k === 'spot') await this.useSpot(n);
   }
 
   // ---------- field abilities & caches ----------
@@ -267,7 +445,8 @@ class WorldScene extends Phaser.Scene {
     this.cameras.main.shake(200, 0.006);
     await this.ui.transition();
     return new Promise(res => {
-      this.scene.launch('Battle', Object.assign({ theme: this.M.theme }, cfg, { onEnd: r => {
+      const env = MAP_ENV[G.state.map] || {};
+      this.scene.launch('Battle', Object.assign({ theme: this.M.theme, map: G.state.map, weather: env.indoor ? 'clear' : this.wx, tod: timeOfDay(), indoor: !!env.indoor }, cfg, { onEnd: r => {
         this.scene.stop('Battle'); this.scene.resume('World');
         this.cameras.main.fadeIn(250);
         Sound.music(this.M.music); saveGame(); res(r);
@@ -276,10 +455,16 @@ class WorldScene extends Phaser.Scene {
       setTimeout(() => this.ui.clearTransition(), 60);
     });
   }
+  // this zone's encounter table right now: night additions, and weather favors matching types
+  encTable() {
+    const env = MAP_ENV[G.state.map] || {}, W = WEATHER[this.wx] || {};
+    const t = this.M.enc.concat(isNight() && env.night ? env.night : []);
+    return t.map(([id, w]) => [id, W.boost && sp(id).types.includes(W.boost) ? w * 2 : w]);
+  }
   async wild() {
-    const M = this.M, tot = M.enc.reduce((a, e) => a + e[1], 0);
-    let r = Math.random() * tot, id = M.enc[0][0];
-    for (const [s, w] of M.enc) { if ((r -= w) < 0) { id = s; break; } }
+    const M = this.M, enc = this.encTable(), tot = enc.reduce((a, e) => a + e[1], 0);
+    let r = Math.random() * tot, id = enc[0][0];
+    for (const [s, w] of enc) { if ((r -= w) < 0) { id = s; break; } }
     const lv = Phaser.Math.Between(M.lv[0], M.lv[1]);
     const foe = M.echo && !G.state.flags.kernel && Math.random() < M.echo ? makeEcho(id, lv) : makeCreature(id, lv);
     const res = await this.battle({ kind: 'wild', foes: [foe] });
@@ -581,16 +766,102 @@ class WorldScene extends Phaser.Scene {
     let start = 0;
     for (;;) {
       const S = G.state;
-      const i = await menu(this.ui, { title: `${S.credits} credits`, items: ['TEAM', 'CODEX', 'BAG', 'SAVE', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON', { label: 'DEV', color: COL.pink }, 'CLOSE'], w: 140, x: W - 146, y: 8, start });
-      if (i < 0 || i === 6) return;
+      const i = await menu(this.ui, { title: `${S.credits} credits`, items: ['TEAM', 'CODEX', 'BAG', { label: (S.name || 'NETWALKER').toUpperCase(), color: COL.cyan }, 'SAVE', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON', { label: 'DEV', color: COL.pink }, 'CLOSE'], w: 140, x: W - 146, y: 8, start });
+      if (i < 0 || i === 7) { this.refreshPartner(); return; }
       start = i;
-      if (i === 5) { await devMenu(this); return; }
-      if (i === 0) await this.teamMenu();
+      if (i === 6) { await devMenu(this); this.refreshPartner(); return; }
+      if (i === 0) { await this.teamMenu(); this.refreshPartner(); }
       if (i === 1) await codexScreen(this.ui);
-      if (i === 2) await this.bagMenu();
-      if (i === 3) { const ok = saveGame(); Sound.sfx('save'); await this.dlg.say(ok ? 'Progress saved in this browser.' : 'Saving is not available in this browser.'); this.dlg.hide(); }
-      if (i === 4) Sound.toggle();
+      if (i === 2) { await this.bagMenu(); this.refreshPartner(); }
+      if (i === 3) await this.netwalkerMenu();
+      if (i === 4) { const ok = saveGame(); Sound.sfx('save'); await this.dlg.say(ok ? 'Progress saved in this browser.' : 'Saving is not available in this browser.'); this.dlg.hide(); }
+      if (i === 5) Sound.toggle();
     }
+  }
+  refreshPartner() { const c = G.state.team[0]; if (!c) { this.partner.setVisible(false); return; } if (!this.pt) { this.placePartner(); return; } this.partnerId = c.id; this.partner.setTexture('crm_' + c.id).setVisible(true); }
+  // ---------- netwalker card, appearance, Architect logs ----------
+  async netwalkerMenu() {
+    const S = G.state;
+    for (;;) {
+      const ui = this.ui, c = screenBg(ui, 'NETWALKER CARD', 1200);
+      c.add(ui.add.image(70, 150, 'p_player_down_0').setScale(5).setOrigin(0.5, 1));
+      const sig = ['forge', 'tempest', 'rootg', 'kernel', 'champion'].filter(f => S.flags[f]).length;
+      const rows = [['NAME', S.name || '???'], ['TIME', clockStr()], ['CREDITS', String(S.credits)], ['CODEX', `${caughtCount()} bound · ${seenCount()} seen`],
+        ['MILESTONES', `${sig} / 5`], ['ARCHITECT LOGS', `${logCount()} / ${Object.keys(LOGS).length}`], ['OUTFIT', OUTFITS[S.outfit].name], ['STEPS', String(S.steps || 0)]];
+      rows.forEach(([k, v], j) => { c.add(txt(ui, 140, 40 + j * 22, k, { size: 15, color: COL.dim })); c.add(txt(ui, 290, 40 + j * 22, v, { size: 16 })); });
+      if (S.team[0]) { c.add(ui.add.image(70, 230, 'crm_' + S.team[0].id).setScale(3)); c.add(txt(ui, 70, 262, `${sp(S.team[0].id).name} ${'♥'.repeat(hearts(S.team[0]))}`, { size: 14, color: COL.pink, ox: 0.5 })); }
+      const i = await menu(ui, { items: ['APPEARANCE', 'ARCHITECT LOGS', 'BACK'], w: 170, x: W - 180, y: 228, depth: 1250 });
+      c.destroy();
+      if (i === 0) await this.profile(false);
+      else if (i === 1) await this.logsMenu();
+      else return;
+    }
+  }
+  async logsMenu() {
+    const S = G.state, ids = Object.keys(LOGS);
+    for (;;) {
+      const items = ids.map(m => S.logs[m] ? { label: `${LOGS[m][0]} · ${MAPS[m].name}` } : { label: '- - - corrupted - - -', disabled: true });
+      const i = await menu(this.ui, { title: 'ARCHITECT LOGS', items, w: 300, x: 90, y: 20, depth: 1250, max: 9 });
+      if (i < 0) { this.dlg.hide(); return; }
+      await this.talk(LOGS[ids[i]].slice(1));
+    }
+  }
+  // name + look editor. editName: ask for the name first (new game / old save)
+  async profile(editName) {
+    const S = G.state, ui = this.ui;
+    if (editName || !S.name) { S.name = await nameEntry(ui, { start: S.name }); }
+    const outs = Object.keys(OUTFITS);
+    let sel = editName ? 1 : 0, done = false; this.inProfile = true;
+    const c = ui.add.container(0, 0).setDepth(1300);
+    c.add(ui.add.rectangle(0, 0, W, H, COL.ink, 0.96).setOrigin(0).setInteractive());
+    c.add(panel(ui, 14, 12, 452, 296));
+    c.add(txt(ui, W / 2, 20, 'APPEARANCE', { size: 20, color: COL.cyan, ox: 0.5 }));
+    const pv = ui.add.image(110, 200, 'p_player_down_0').setScale(7).setOrigin(0.5, 1); c.add(pv);
+    const labels = ['NAME', 'HOOD', 'SKIN', 'VISOR', 'OUTFIT', 'DONE'], vals = [], keys = [];
+    labels.forEach((l, j) => {
+      const y = 56 + j * 30;
+      const k = txt(ui, 220, y, l, { size: 17 }); c.add(k); keys.push(k);
+      const v = txt(ui, 310, y, '', { size: 17 }); c.add(v); vals.push(v);
+      k.setInteractive({ useHandCursor: true }); k.on('pointerdown', () => { sel = j; act = 'a'; });
+      v.setInteractive({ useHandCursor: true }); v.on('pointerdown', () => { sel = j; act = 'right'; });
+    });
+    const note = txt(ui, 220, 246, '', { size: 14, color: COL.dim, wrap: 230 }); c.add(note);
+    c.add(txt(ui, W / 2, 288, '◀ ▶ change · Z select · X done', { size: 13, color: COL.dim, ox: 0.5 }));
+    let act = null;
+    const L = S.look;
+    const draw = () => {
+      const o = OUTFITS[S.outfit];
+      const v = [S.name, `${L.hood + 1} / ${HOODS.length}`, `${L.skin + 1} / ${SKINS.length}`, VISORS[L.visor] ? `${L.visor} / ${VISORS.length - 1}` : 'NONE', o.name, ''];
+      vals.forEach((t, j) => t.setText(j === 0 || j === 5 ? v[j] : `◀ ${v[j]} ▶`));
+      keys.forEach((t, j) => t.setColor(j === sel ? COL.pink : COL.text));
+      const lock = outs.filter(k => !outfitOpen(k)).map(k => `${OUTFITS[k].name}: ${OUTFITS[k].how}`);
+      note.setText(sel === 1 && o.hood ? `The ${o.name} outfit has its own hood.` : sel === 4 && lock.length ? 'Locked · ' + lock[0] + (lock.length > 1 ? ` (+${lock.length - 1} more)` : '') : '');
+      Art.buildPlayer(this); pv.setTexture('p_player_down_0');
+    };
+    const cyc = (d) => {
+      if (sel === 1) L.hood = (L.hood + d + HOODS.length) % HOODS.length;
+      else if (sel === 2) L.skin = (L.skin + d + SKINS.length) % SKINS.length;
+      else if (sel === 3) L.visor = (L.visor + d + VISORS.length) % VISORS.length;
+      else if (sel === 4) { const open = outs.filter(outfitOpen); S.outfit = open[(open.indexOf(S.outfit) + d + open.length) % open.length]; }
+      else return false;
+      return true;
+    };
+    draw();
+    while (!done) {
+      const r = await until(ui, () => {
+        if (act) { const a = act; act = null; return a; }
+        for (const b of ['up', 'down', 'left', 'right', 'a', 'b']) if (Input.take(b)) return b;
+      });
+      if (r === 'up' || r === 'down') { sel = (sel + (r === 'up' ? -1 : 1) + labels.length) % labels.length; Sound.sfx('move'); }
+      else if (r === 'left' || r === 'right') { if (cyc(r === 'left' ? -1 : 1)) Sound.sfx('move'); }
+      else if (r === 'b' || (r === 'a' && sel === 5)) { Sound.sfx('back'); done = true; }
+      else if (r === 'a' && sel === 0) { c.setVisible(false); S.name = await nameEntry(ui, { start: S.name }); c.setVisible(true); }
+      else if (r === 'a') { if (cyc(1)) Sound.sfx('move'); }
+      if (!done) draw();
+    }
+    c.destroy(); this.inProfile = false;
+    this.player.setTexture(`p_player_${S.dir}_0`);
+    saveGame();
   }
   async teamMenu() {
     const S = G.state; let sel = 0;
@@ -666,13 +937,19 @@ class WorldScene extends Phaser.Scene {
       "VESNA: Ah, you're awake. Welcome to the Circuit Grove, young Netwalker.",
       'Long ago the old myths faded from the world. But they never truly died... they were uploaded.',
       'Now they roam the Network as Mythcodes: half spirit, half program.',
+      "But I'm rambling. Tell me, who are you?",
+    ]);
+    await this.profile(true);
+    await this.talk([
+      "VESNA: {name}. A good name. The Network will remember it.",
       'Deep in the Server Shrine, the Guardian Ouroboot is trapped in an endless boot loop. Its glitches are corrupting everything.',
       'No Netwalker travels alone. Choose your partner.',
     ]);
     const id = await this.starterPick();
-    const c = makeCreature(id, 5); S.team.push(c); S.seen[id] = true; S.caught[id] = true; S.flags.starter = id;
+    const c = makeCreature(id, 5); c.fr = 120; S.team.push(c); S.seen[id] = true; S.caught[id] = true; S.flags.starter = id;
     Sound.sfx('caught');
-    await this.talk([`You bound ${sp(id).name}!`]);
+    await this.talk([`{name} bound ${sp(id).name}!`, `${sp(id).name} already seems fond of you. It will follow you wherever you go.`]);
+    this.placePartner();
     await this.rivalsArrive(id);
     await this.talk([
       'VESNA: Take these as well: five Cores and three Patches.',
