@@ -1299,6 +1299,40 @@ const Art = (() => {
     [[2, 28], [30, 28], [16, 1]].forEach(([x, y]) => { p.rect(x - 1, y - 1, 2, 2, gold); });
     p.outline();
   }
+  // ---------- Side quests ----------
+  // Unicode: a unicorn with a prism horn and a mane of character glyphs (Code/Sun)
+  function unicorn(p) {
+    const body = '#f4f0ff', shade = '#c9c1e8', hoof = '#ffd34d', rainbow = ['#ff4f8b', '#ffb03a', '#ffe14d', '#72d66a', '#5ef2d6', '#6fb7ff', '#b7a6ff'];
+    p.layer(l => l.path([[25, 17], [29, 19], [31, 25]], '#b7a6ff', 3));
+    p.layer(l => { l.rect(10, 21, 3, 9, body); l.rect(14, 22, 3, 8, shade); l.rect(20, 22, 3, 8, shade); l.rect(24, 21, 3, 9, body); });
+    [[10, 29], [14, 29], [20, 29], [24, 29]].forEach(([x, y]) => p.rect(x, y, 3, 2, hoof));
+    p.layer(l => l.ell(18, 18, 10, 5, body));
+    p.layer(l => l.poly([[8, 18], [12, 9], [16, 12], [13, 19]], body));
+    p.layer(l => { l.ell(7, 10, 5, 3, body); l.poly([[9, 7], [11, 3], [12, 8]], body); });
+    for (let i = 0; i < 7; i++) p.layer(l => l.rect(11 + i, 6 + i, 3, 2, rainbow[i]), { shade: false });
+    for (let i = 0; i < 6; i++) p.set(6 - i * 0.5 | 0, 6 - i, rainbow[i]);
+    p.line(6, 6, 3, 0, '#ffffff'); p.set(3, 0, '#ffe14d');
+    eye(p, 5, 9, '#5ef2d6', '#ffffff'); p.set(2, 11, INK);
+    p.path([[15, 17], [19, 17], [19, 20], [23, 20]], '#5ef2d6'); p.set(23, 20, '#ffffff');
+    p.outline();
+    [[1, 3], [5, 1], [0, 7]].forEach(([x, y], i) => p.set(x, y, rainbow[i * 2]));
+  }
+  // Ymirror: the first Mythcode, a sleeping chrome giant whose skin reflects the world (Code/Chrome)
+  function ymirror(p) {
+    const chrome = '#c9d3dc', dark = '#6a7488', sky = '#9fe8ff', land = '#72d66a', glow = '#5ef2d6', frost = '#e8f8ff';
+    p.layer(l => { l.rect(8, 22, 6, 9, chrome); l.rect(18, 22, 6, 9, chrome); });
+    p.layer(l => l.poly([[6, 10], [26, 10], [28, 24], [4, 24]], chrome));
+    p.rect(9, 13, 14, 4, sky); p.rect(9, 17, 14, 3, land); p.line(9, 17, 22, 17, '#3a9a52');
+    p.set(12, 14, '#ffffff'); p.set(19, 15, '#ffffff'); p.rect(15, 18, 2, 2, '#ffd34d');
+    p.layer(l => { l.path([[6, 11], [2, 18], [3, 25]], chrome, 4); l.path([[26, 11], [30, 18], [29, 25]], chrome, 4); });
+    p.layer(l => l.ell(16, 7, 6, 4, chrome));
+    p.rect(12, 6, 3, 1, glow); p.rect(18, 6, 3, 1, glow);
+    p.line(13, 9, 19, 9, dark);
+    p.layer(l => { l.poly([[9, 4], [10, 0], [13, 3]], frost); l.poly([[19, 3], [22, 0], [23, 4]], frost); l.poly([[14, 2], [16, 0], [18, 2]], frost); }, { shade: false });
+    [[3, 26], [29, 26], [10, 31], [22, 31]].forEach(([x, y]) => p.rect(x - 1, y - 1, 2, 2, frost));
+    p.line(6, 24, 26, 24, dark);
+    p.outline();
+  }
   const CREATURES = {
     anubit: p => anubis(p, 0), anubyte: p => anubis(p, 1), quetzbit: p => quetzal(p, 0), quetzalcode: p => quetzal(p, 1),
     yatabit: p => yatagarasu(p, 0), yatagate: p => yatagarasu(p, 1), jormbit: p => jormungandr(p, 0), jormungate: p => jormungandr(p, 1),
@@ -1341,6 +1375,7 @@ const Art = (() => {
     riddlecat: p => sphinx(p, 0), sphinxcode: p => sphinx(p, 1),
     wendibyte: p => wendigo(p, 0), wendigrim: p => wendigo(p, 1),
     wardroid, chimerax: chimera,
+    unicode: unicorn, ymirror,
   };
 
   // ---------- People (16x16) ----------
@@ -2282,6 +2317,17 @@ const Art = (() => {
   const fromHsl = (h, s, l) => { const f = n => { const k = (n + h * 12) % 12, a = s * Math.min(l, 1 - l); return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return hex(f(0) * 255, f(8) * 255, f(4) * 255); };
   const idHash = id => { let h = 7; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; };
   // a Glitched variant: hues rotated, with a scanline shimmer and a few stray pixels
+  // side-quest variant: every coloured pixel takes the variant's hue, with a little sparkle
+  function variantOf(p, V) {
+    const q = new PX(p.w, p.h);
+    q.p = p.p.map(c => {
+      if (!c) return c;
+      const [, sa, l] = toHsl(c); if (sa < 0.08 && (l < 0.15 || l > 0.9)) return c;
+      return fromHsl(V.hue, Math.min(1, sa * 0.9 + 0.2), Math.min(0.85, l * 1.05 + 0.04));
+    });
+    [[3, 4], [27, 6], [5, 24], [28, 27]].forEach(([x, y]) => { q.set(x, y, '#ffffff'); q.set(x + 1, y, '#fff4b0'); });
+    return q;
+  }
   function glitchedOf(p, id) {
     const rot = 0.3 + (idHash(id) % 40) / 100, q = new PX(p.w, p.h);
     q.p = p.p.map((c, i) => {
@@ -2330,11 +2376,11 @@ const Art = (() => {
   }
   // texture key for creature c (big sprite, or 'm' for the 16px overworld mini), created on first use
   function tex(c, kind = '') {
-    const id = c.id, g = c.gl ? 'g' : '';
+    const id = c.id, g = c.gl ? 'g' : '', v = c.var && typeof VARIANTS !== 'undefined' && VARIANTS[c.var] ? c.var : '';
     if (c.echo && !kind) return 'cre_' + id;
-    const key = `cr${g}${kind}_${id}`, T = game.textures;
+    const key = `cr${g}${v}${kind}_${id}`, T = game.textures;
     if (T.exists(key)) return key;
-    let p = baseArt(id); if (g) p = glitchedOf(p, id);
+    let p = baseArt(id); if (g) p = glitchedOf(p, id); if (v) p = variantOf(p, VARIANTS[v]);
     if (kind === 'm') p = downsample(p);
     T.addCanvas(key, p.canvas());
     if (!kind && !T.exists('crs_' + id)) T.addCanvas('crs_' + id, p.silhouette('#2c2442').canvas());

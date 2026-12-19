@@ -47,6 +47,7 @@ function calcDamage(u, t, m, su, stt) {
   const amp = u.held && ITEMS[u.held].amp === m.type ? 1.2 : 1;
   let eff = effectiveness(m.type, sp(t.id).types);
   if (pu === 'rootaccess' && eff < 1) eff = 1;
+  if (t.held === 'betapatch' && eff > 1) eff = 1;
   const gate = pt === 'twofaced' && eff > 1 ? 0.7 : 1;
   const stab = m.type && sp(u.id).types.includes(m.type) ? 1.5 : 1;
   const mine = G.state && G.state.team && G.state.team.includes(u);
@@ -62,7 +63,7 @@ class BattleScene extends Phaser.Scene {
     const C = this.cfg;
     this.th = BTHEME[C.theme] || BTHEME.grove;
     this.stage = new Map(); this.disp = {}; this.runTries = 0;
-    ENV.weather = C.weather || 'clear'; ENV.tod = C.tod || 'day'; ENV.night = ENV.tod === 'night';
+    ENV.weather = C.weather || 'clear'; ENV.tod = C.tod || 'day'; ENV.night = ENV.tod === 'night'; ENV.invert = !!C.invert;
     this.drawBg();
     this.drawEnv();
     this.dlg = new Dialog(this);
@@ -83,6 +84,7 @@ class BattleScene extends Phaser.Scene {
     let r;
     try { r = await this.battle(); } catch (e) { console.error(e); r = 'run'; }
     G.state.team.forEach(c => { delete c.boost; });
+    ENV.invert = false;
     await wait(this, 150);
     this.cfg.onEnd(r);
   }
@@ -142,7 +144,7 @@ class BattleScene extends Phaser.Scene {
   drawMyBox() {
     const c = this.myBox, m = this.mine, s = sp(m.id); c.removeAll(true);
     c.add(panel(this, 262, 150, 212, 70));
-    c.add(txt(this, 274, 154, s.name, { size: 20, fit: 140 }));
+    c.add(txt(this, 274, 154, s.name + (m.var ? ' ★' : ''), { size: 20, fit: 140, color: m.var ? '#ffd34d' : COL.text }));
     c.add(txt(this, 462, 154, 'Lv' + m.lvl, { size: 18, color: COL.cyan, ox: 1 }));
     this.myHp = this.add.graphics(); c.add(this.myHp);
     this.myHpT = txt(this, 462, 186, '', { size: 16, ox: 1 }); c.add(this.myHpT);
@@ -240,6 +242,7 @@ class BattleScene extends Phaser.Scene {
       const ts = this.add.image(FOE.x, FOE.y, `p_${tr.look}_down_0`).setOrigin(0.5, 1).setScale(6).setDepth(11);
       this.foeSpr.setVisible(false);
       await this.say(`${tr.name} wants to battle!`);
+      if (C.invert) { this.glitchFx(); await this.say('The type chart flickers and flips! Super effective is now weak, and weak is now super effective!'); }
       await tween(this, { targets: ts, x: W + 80, duration: 400, ease: 'Quad.in' }); ts.destroy();
       this.foeSpr.setVisible(true).setScale(0);
       Sound.sfx('throw');
@@ -251,7 +254,7 @@ class BattleScene extends Phaser.Scene {
       await tween(this, { targets: this.foeSpr, x: FOE.x, duration: 550, ease: 'Cubic.out' });
       this.drawFoeBox();
       if (C.kind === 'boss') { this.cameras.main.shake(500, 0.012); for (const l of C.bossLines || []) await this.say(l); }
-      else if (C.legend) await this.say(`${sp(this.foe.id).name} descends from its altar!`);
+      else if (C.legend) await this.say(C.legendLine || `${sp(this.foe.id).name} descends from its altar!`);
       else if (this.foe.echo) { this.cameras.main.flash(200, 255, 79, 139); await this.say(`An Echo of ${sp(this.foe.id).name} glitched into existence!`); }
       else if (this.foe.gl) { this.glitchFx(); Sound.sfx('evolve'); await this.say(`A GLITCHED ${sp(this.foe.id).name} flickered out of the static! Its colours are all wrong...`); }
       else await this.say(`A wild ${sp(this.foe.id).name} materialized from the static!`);
@@ -438,7 +441,7 @@ class BattleScene extends Phaser.Scene {
     const m = MOVES[id];
     await this.say(`${un} used ${m.name}!`, { auto: 450, quiet: true });
     const acc = Math.min(100, m.acc * (passiveOf(u) === 'keen' ? 1.2 : 1) * (ENV.weather === 'fog' && !sp(u.id).types.includes('Moon') ? 0.9 : 1));
-    if (m.acc && Math.random() * 100 >= acc) { Sound.sfx('miss'); await this.say('But it missed!', { auto: 700 }); return; }
+    if (m.acc && u.held !== 'starchart' && Math.random() * 100 >= acc) { Sound.sfx('miss'); await this.say('But it missed!', { auto: 700 }); return; }
     if (m.pow) {
       await this.lunge(us, mine);
       const r = calcDamage(u, t, m, this.st(u), this.st(t));
@@ -593,6 +596,7 @@ class BattleScene extends Phaser.Scene {
   }
   async giveExp(m, gain) {
     if (m.lvl >= 100) return;
+    if (m.held && ITEMS[m.held].expx) gain = Math.floor(gain * ITEMS[m.held].expx);
     const active = this.onField(m);
     if (active) await this.say(`${sp(m.id).name} gained ${gain} EXP!`, { auto: 700 });
     let left = gain;

@@ -199,6 +199,19 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 - **Late zones keep pace.** Trainers in Null Shore, the Foundry and The Hollow are 1-2 levels higher. Sable & Lt. Brask (Lv 67-69) now outrank the Foundry engineers. The Maw is Lv 74, the Threshold trainers are Lv 73-75, the final doubles are Lv 76-78, the Door is Lv 79 and the Rootkeeper is Lv 80.
 - **Fixes:** the EXP bar now fills properly past Lv 50. The Maw, final-boss and LOOPBACK levels now come from the game data instead of numbers written into the story code.
 
+**Hidden side quests.** Five optional quest chains are tucked into quiet corners of the Network. None of them is needed to finish the game, and every one can be missed. Once you find one, it shows in the Quest Log as a SIDE QUEST. Some steps only work at night, in certain weather, or with a certain Mythcode leading your team. Sleeping skips time if you're waiting for dark.
+
+<details><summary>Hints (spoilers)</summary>
+
+- **Ada's Echo:** something glints in a dead end of Circuit Grove. Reward: Lantern, a one-of-a-kind golden Lunarray with its own move, Old Light, and the Old Netlink (held: +50% EXP).
+- **The Swap Meet:** someone in a Glitch City back alley needs a lens. A trade chain through the Static Wastes and Firewall Volcano (in a heat wave). Reward: the secret Mythcode Unicode (Code/Sun) with its signature move Prism Horn.
+- **The Stargazer:** a lookout near the Cloud Peaks summit. Stars fall on snowy nights; the Sunken Archive reads them. Reward: the Star Chart (held: moves never miss) and the Stargazer outfit.
+- **Beta Build:** an old sign in a Deprecated Fields dead end. Patch notes in the Bazaar and in the Woods at night, then a battle in the Citadel on an inverted type chart. Reward: the Beta Patch (held: super-effective hits deal normal damage).
+- **The First Myth:** after The Hollow, a mirror shard on the far Null Shore. More in the Foundry (lead with a Chrome type) and the Threshold at night, then a pool in the Static Sea. Reward: a battle with the legendary Ymirror (Code/Chrome), which you can bind.
+
+Each one also has a secret achievement, and finishing all five earns one more.
+</details>
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map
@@ -215,6 +228,7 @@ Saves are stored in the browser under the key `mythcode-save-v2`.
 | `js/double.js` | Double battles (extends the battle scene). |
 | `js/world.js`  | The overworld, the UI overlay, the title and boot scenes, and game setup. |
 | `js/story.js`  | Acts 2 and 3 and the finale: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
+| `js/sidequests.js` | The five hidden side quests (adds to `QUESTS` and `STORY`). |
 
 ## Adding gift codes
 

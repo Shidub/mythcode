@@ -53,6 +53,7 @@ async function questScreen(scene) {
       const fc = Q.faction ? FACTIONS[Q.faction].color : COL.cyan;
       list.add(txt(scene, 22, y, (done ? '✓ ' : '◆ ') + Q.name, { size: 18, color: done ? COL.dim : fc }));
       if (Q.faction) list.add(txt(scene, W - 22, y + 2, FACTIONS[Q.faction].name, { size: 13, color: fc, ox: 1 }));
+      else if (Q.side) list.add(txt(scene, W - 22, y + 2, 'SIDE QUEST', { size: 13, color: '#ffd34d', ox: 1 }));
       list.add(txt(scene, 40, y + 20, done ? Q.end[q.end] : Q.stages[q.stage], { size: 14, color: done ? '#8a82a6' : '#c9c1e0', wrap: 410 }));
     });
   };

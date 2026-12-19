@@ -17,7 +17,8 @@ function effectiveness(mt, defTypes) {
     if (STRONG[mt].includes(d)) m *= 1.6;
     else if (STRONG[d].includes(mt) || d === mt) m *= 0.625;
   }
-  return m;
+  // the Beta Tester's battle runs on the inverted chart
+  return typeof ENV !== 'undefined' && ENV.invert ? 1 / m : m;
 }
 
 // ---------- Moves ----------
@@ -139,6 +140,10 @@ const MOVES = {
   rollback:  { name: 'Rollback', type: 'Code', pow: 130, acc: 90 },
   restorelight:{ name: 'Restore Light', type: 'Sun', pow: 0, acc: 0, heal: 0.5 },
   rootaccess:  { name: 'Root Access', type: 'Virus', pow: 0, acc: 0, self: { atk: 1, spd: 1 } },
+  // side-quest signatures
+  oldlight:    { name: 'Old Light', type: 'Moon', pow: 80, acc: 100, drain: 0.3 },
+  prismhorn:   { name: 'Prism Horn', type: 'Code', pow: 90, acc: 95, self: { spd: 1 } },
+  worldframe:  { name: 'World Frame', type: 'Chrome', pow: 110, acc: 90, self: { def: 1 } },
 };
 
 // ---------- Statuses ----------
@@ -568,6 +573,13 @@ const SPECIES = [
   { id: 'rootkeeper', name: 'ROOTKEEPER', types: ['Code', 'Chrome'], base: { hp: 126, atk: 128, def: 128, spd: 108 }, exp: 360, catch: 0.05,
     learn: [[1, 'bitbite'], [1, 'chromebash'], [16, 'firewall'], [28, 'recursion'], [40, 'solarflare'], [52, 'restorelight'], [62, 'rollback']],
     desc: 'The Architect\'s backup, made of pale light and every log the Architect ever wrote. It remembers how things were meant to be.' },
+  // secret Mythcodes from side quests
+  { id: 'unicode', name: 'Unicode', types: ['Code', 'Sun'], base: { hp: 80, atk: 100, def: 78, spd: 112 }, exp: 220, catch: 0.1,
+    learn: [[1, 'bitbite'], [1, 'ember'], [1, 'glare'], [22, 'recursion'], [30, 'prismhorn'], [38, 'solarflare'], [48, 'infinite'], [58, 'supernova']],
+    desc: 'A unicorn whose horn is a prism of every character ever encoded. It can only be seen by those who trade honestly.' },
+  { id: 'ymirror', name: 'Ymirror', types: ['Code', 'Chrome'], base: { hp: 130, atk: 120, def: 130, spd: 96 }, exp: 360, catch: 0.05,
+    learn: [[1, 'bitbite'], [1, 'chromebash'], [16, 'firewall'], [28, 'recursion'], [40, 'heavyrack'], [52, 'akashic'], [62, 'worldframe'], [72, 'titanframe']],
+    desc: 'The first Mythcode. The Architect built the Network out of its sleeping body. Its mirror-skin still reflects the world it became.' },
 ];
 const SPECIES_BY_ID = Object.fromEntries(SPECIES.map((s, i) => [s.id, Object.assign(s, { num: i + 1 })]));
 
@@ -619,6 +631,16 @@ const ITEMS = {
   backupshard: { name: 'Backup Shard', cat: 'key', story: true, stack: true, price: 0, desc: 'A sliver of ROOTKEEPER\'s backup. It hums in an almost-human voice. ROOTKEEPER wants three.' },
   harness:   { name: 'Ride Harness', cat: 'key', price: 0, desc: 'Lets you ride a big Mythcode. Choose RIDE from the menu when one leads your team.' },
   skysaddle: { name: 'Sky Saddle', cat: 'key', price: 0, desc: 'Lets a flying Mythcode carry you to any zone you have visited. Choose FLY from the menu.' },
+  oldnetlink: { name: 'Old Netlink', cat: 'held', price: 0, expx: 1.5, desc: 'Held: Ada\'s first-generation Netlink. The holder gains 50% more EXP.' },
+  starchart: { name: 'Star Chart', cat: 'held', price: 0, truesight: true, desc: 'Held: a map of the Network\'s first stars. The holder\'s moves never miss.' },
+  betapatch: { name: 'Beta Patch', cat: 'held', price: 0, betapatch: true, desc: 'Held: an unshipped patch. Super-effective hits on the holder deal only normal damage.' },
+  rustylink: { name: 'Rusted Netlink', cat: 'key', story: true, price: 0, desc: 'A first-generation Netlink found in Circuit Grove. It still plays one message, over and over.' },
+  oldradio:  { name: 'Broken Radio', cat: 'key', story: true, price: 0, desc: 'Tinker\'s broken radio. A scrapper in the Static Wastes might want it.' },
+  desertglass:{ name: 'Desert Glass', cat: 'key', story: true, price: 0, desc: 'Static fused into glass by lightning. The glassblower at Firewall Volcano could shape it.' },
+  prismlens: { name: 'Prism Lens', cat: 'key', story: true, price: 0, desc: 'A lens that splits light into every character set. Tinker in Glitch City is waiting for it.' },
+  starfrag:  { name: 'Star Fragment', cat: 'key', story: true, stack: true, price: 0, desc: 'A fallen star from the Cloud Peaks sky. It flickers like a cursor.' },
+  patchnote: { name: 'Patch Note', cat: 'key', story: true, stack: true, price: 0, desc: 'A page of deprecated patch notes from Beta Build 0.3.' },
+  mirrorshard:{ name: 'Mirror Shard', cat: 'key', story: true, stack: true, price: 0, desc: 'A sliver of mirror-chrome, older than the Network. It shows places that are not there.' },
   sigil_root:   { name: 'Root Sigil', cat: 'key', price: 0, desc: 'Grants DECRYPT: a Code or Virus Mythcode can open sealed gates.' },
 };
 const POCKETS = [
@@ -840,6 +862,8 @@ const TRAINERS = {
   door_final: { name: 'The Door', look: 'echo', monsters: true, double: true, music: 'final', team: [['janusgate', 79], ['hollowmaw', 79]], reward: 0,
     before: [], win: 'The Door shudders. For the first time, both of its faces close their eyes.' },
   rkboss: { name: 'ROOTKEEPER', team: [['rootkeeper', 80]], reward: 0 },
+  betatester: { name: 'Beta Tester', look: 'pip', team: [['gremlinux', 60], ['lunarray', 60], ['dracodex', 61], ['colossync', 62]], reward: 6000,
+    win: 'BETA TESTER: Bug report: you. You are the bug. Fantastic.' },
   ar9: { name: 'Legend Kade', look: 'kade', team: [['x_colossync_infernode', 79], ['tenguard', 79], ['jormungate', 79], ['sleipnode', 80], ['$kade', 82]], reward: 0, win: 'KADE: Still not enough. Still my favourite way to lose.' },
   ar10: { name: 'Legend Mira', look: 'mira', team: [['oberonix', 79], ['nekomatrix', 79], ['quetzalcode', 80], ['grimwyrm', 80], ['$mira', 82]], reward: 0, win: 'MIRA: Every battle teaches me something. This one taught me humility.' },
   legend: { name: 'Champion Vega, Unchained', look: 'vega', music: 'final', team: [['kitsunexus', 80], ['anubyte', 80], ['yagafort', 81], ['manticode', 81], ['qilink', 83]], reward: 0,
@@ -922,7 +946,7 @@ const MAPS = {
       '#.M*...q..E.....*..~~#....;;;;....#######',
       '#..*............*..~~##.......##.....####',
       '#,,.........,,.....~~#".......###....####',
-      '#,,........p.......~~..........##.......#',
+      '#,,........p.......~~..........##......r#',
       '#..================__=======.........*..#',
       '#.......=..........~~......=...;;;;;....#',
       '#..#....=..,,......~~..K...=..;;;;;;Y...#',
@@ -942,6 +966,7 @@ const MAPS = {
       '#########################################',
     ],
     objs: {
+      r: { kind: 'story', id: 'ada_link', mon: 'shard', tint: 0xc8843a },
       H: { kind: 'heal' }, C: { kind: 'cloud' }, M: { kind: 'shop', look: 'merchant', stock: 'basic' },
       a: { kind: 'cache', id: 'c_grove1', item: 'wakeping', n: 2 },
       b: { kind: 'cache', id: 'c_grove2', item: 'supercore', n: 2 },
@@ -962,7 +987,7 @@ const MAPS = {
     rows: [
       '#############################33#############',
       '#########################....==#############',
-      '##..#.....############..;;;;.==.R.###....###',
+      '##..#.....############..;;;;.==.R.###..d.###',
       '#..wwwww...###.....#.##;;;;;.==....##....a##',
       '#.wwwwwwww..##...;;..#.#;;;..==............#',
       '#bwwwwwwww.....;;;;;.###...====..####.....##',
@@ -986,6 +1011,7 @@ const MAPS = {
       '############################################',
     ],
     objs: {
+      d: { kind: 'story', id: 'ada_ghost', look: 'echo', ghost: true },
       H: { kind: 'heal' }, C: { kind: 'cloud' },
       A: { kind: 'trainer', id: 'juno', look: 'juno', after: { x: 26, y: 11 } },
       M: { kind: 'shop', look: 'merchant', stock: 'marsh' },
@@ -1005,7 +1031,7 @@ const MAPS = {
     rows: [
       '##################################',
       '################5#################',
-      '##c......##~~........~~#####^^^..#',
+      '##c....l.##~~........~~#####^^^..#',
       '##.......##~~...G....~~#####^^^.a#',
       '##..###..##.....=......#....^^^..#',
       '##..###..##.....=......#....^^^..#',
@@ -1035,6 +1061,7 @@ const MAPS = {
       '################44################',
     ],
     objs: {
+      l: { kind: 'story', id: 'ada_lantern', mon: 'lunarray', var: 'lantern' },
       H: { kind: 'heal' }, C: { kind: 'cloud' },
       B: { kind: 'trainer', id: 'sol', look: 'sol', after: { x: 15, y: 9 } },
       G: { kind: 'guardian', id: 'ouroboot' },
@@ -1058,7 +1085,7 @@ const MAPS = {
       '####################################################',
       '############################..;...##################',
       '#####~~.#..##############..;;;;;....#########.....##',
-      '##.~~~....###############............#######......##',
+      '##.~~~....###############............#######.....s##',
       '6======....#.############...........#..#..##.......#',
       '6.;;;.=.p...##############.#.....##.;;;;;.........##',
       '#.;;;.=.............##############.;;;;;;;...##..###',
@@ -1080,6 +1107,7 @@ const MAPS = {
       '####################################################',
     ],
     objs: {
+      s: { kind: 'story', id: 'swap_scrapper', look: 'fisher' },
       H: { kind: 'heal' }, C: { kind: 'cloud' },
       B: { kind: 'trainer', id: 'echo1', look: 'echo', trig: [11, 9, 12, 11] },
       E: { kind: 'trainer', id: 'echo2', look: 'echo', trig: [34, 9, 36, 10] },
@@ -1100,7 +1128,7 @@ const MAPS = {
       '#..@@@@@@@@..####.@@@@@@.####...@@@@@@@@...#',
       '#!.@@@@@@@@..####.@@@@@@.####...@@@@@@@@..!#',
       '#..@@@@@@@@..####.@@@@@@.####...@@@@@@@@...#',
-      '#..@@@@@@@@.*....*@@@@@@*.R.....@@@@@@@@...#',
+      '#..@@@@@@@@.*....*@@@@@@*.R.....@@@@@@@@..t#',
       '#..@@@@@@@@.........L...........@@@@@@@@...#',
       '#!.@@@1@@@@.....................@@@@2@@@..!#',
       '#==========================================#',
@@ -1127,6 +1155,7 @@ const MAPS = {
       '####################99######################',
     ],
     objs: {
+      t: { kind: 'story', id: 'swap_tinker', look: 'pip' },
       e: { kind: 'sign', holo: true, lines: ['GLITCH CITY', 'North: Netwalker Center, Cloud Lift and Mart. East: the Arena. South: Firewall Volcano.'] },
       f: { kind: 'sign', holo: true, lines: ['SOUTH GATE', 'Firewall Volcano ahead. Heat warning: bring Coolant.'] },
       L: { kind: 'lift', look: 'fisher' },
@@ -1191,7 +1220,7 @@ const MAPS = {
       '######....=...;;;;;;.....~~~~~~~~...##',
       '####.###..=...;;;;..........~~~....###',
       '##....####=###########################',
-      '##.;;..###=.K....~~~......~~~.......##',
+      '##g;;..###=.K....~~~......~~~.......##',
       '##.;;;.###===....~~.........~...;;..##',
       '##....####..=.....................;;##',
       '###..#####..==========....G......~~.##',
@@ -1201,6 +1230,7 @@ const MAPS = {
       '######################################',
     ],
     objs: {
+      g: { kind: 'story', id: 'swap_glass', look: 'merchant' },
       H: { kind: 'heal' }, C: { kind: 'cloud' },
       M: { kind: 'shop', look: 'merchant', stock: 'volcano' },
       E: { kind: 'trainer', id: 'echo3', look: 'echo', trig: [3, 6, 4, 8] },
@@ -1222,7 +1252,7 @@ const MAPS = {
       '#~~~~~~~~~####........####~~~~~~~~~#',
       '#~~~~~~~###......G....;;###~~~~~~~~#',
       '#~~~~~~##....;;.........;;.##~~~~~~#',
-      '#~~~~~##.....;;...........;.##~~~~~#',
+      '#~~~~~##....w;;...........;z##~~~~~#',
       '#~~~~~#.......====..........##~~~~~#',
       '#~~~~##...#####==#####......#~~~~~~#',
       '#~~~##...##;;;;.==.E.####...##~~~~~#',
@@ -1233,7 +1263,7 @@ const MAPS = {
       '#~~#..##..;;...#~~~~~#=;;;.##..##~~#',
       '#~~#..#.......##~~~~##=;;;..#...#~~#',
       '#~~##.#..==============......#..#~~#',
-      '#~~~#.##.=..........;;;;;....##.#~~#',
+      '#~~~#.##.=..........;;;;;....##x#~~#',
       '#~~~#..#.=.;;;;....;;;;;;.....#a##~#',
       '#~~~~~~~~^^^~~~~~~~~~~~~~~~~~~~~~~~#',
       '#~~~~~~~~^^^~~~~~~~~~~~~~~~~~~~~~~~#',
@@ -1244,7 +1274,7 @@ const MAPS = {
       '#~~#..###==========..#~~#....;;;;#~#',
       '#~##..#.;;;......=.F.####.....;;##~#',
       '#~#...#.;;;......=..............#~~#',
-      '#~#....;;;.......=======........#~~#',
+      '#~#..y.;;;.......=======........#~~#',
       '#~##..........;;;......=...;;;..#~~#',
       '#~~##...H.C.M........===........##~#',
       '#~~~#........N.......=..........#~~#',
@@ -1254,6 +1284,10 @@ const MAPS = {
       '#####################11#############',
     ],
     objs: {
+      z: { kind: 'story', id: 'star_gazer', look: 'elder' },
+      x: { kind: 'story', id: 'star1', mon: 'shard', tint: 0xfff4b0 },
+      y: { kind: 'story', id: 'star2', mon: 'shard', tint: 0xfff4b0 },
+      w: { kind: 'story', id: 'star3', mon: 'shard', tint: 0xfff4b0 },
       H: { kind: 'heal' }, C: { kind: 'cloud' }, M: { kind: 'shop', look: 'merchant', stock: 'peaks' },
       E: { kind: 'trainer', id: 'echo5', look: 'echo', trig: [15, 6, 17, 8] },
       F: { kind: 'trainer', id: 'echo6', look: 'echo', trig: [17, 23, 17, 26] },
@@ -1283,7 +1317,7 @@ const MAPS = {
       '#wwwwwwwwwwwwww.w........w.www########w#',
       '#wwwwwwwwwwww.........R....www#......#w#',
       '#wwwww#######..##########..####.b.c.d#w#',
-      '#wwwwwww.......#...........#..#......#w#',
+      '#wwwwwwws......#...........#..#......#w#',
       '#wwww..w.......#...........#..#......#w#',
       '#www######..#########..########......#w#',
       '#www......#..E..........#.....###%####w#',
@@ -1307,6 +1341,7 @@ const MAPS = {
       '########################################',
     ],
     objs: {
+      s: { kind: 'story', id: 'star_cat', look: 'sol' },
       H: { kind: 'heal' }, C: { kind: 'cloud' }, M: { kind: 'shop', look: 'merchant', stock: 'archive' },
       E: { kind: 'trainer', id: 'echo7', look: 'echo', trig: [16, 13, 18, 14] },
       F: { kind: 'trainer', id: 'echo8', look: 'echo', trig: [6, 17, 8, 19] },
@@ -1463,7 +1498,7 @@ const MAPS = {
       '########....####....=.....+.........+..#',
       '########.........;;;=.....+.;;;;;;;.+..#',
       '########.........;;;=;.....;;;;T;;###..#',
-      '#.####*#..........;;=;....+.;;;;;#####.#',
+      '#z####*#..........;;=;....+.;;;;;#####.#',
       '#.#####.......#####.=.....+.....######.#',
       '#...#.........#####.=.....+++++.+#####.#',
       '#...;;;.###....###..=...*..........#...#',
@@ -1484,6 +1519,7 @@ const MAPS = {
       '########1###############################',
     ],
     objs: {
+      z: { kind: 'story', id: 'beta_sign', img: 'sign' },
       L: { kind: 'story', id: 'lb_fields', look: 'loopback' },
       W: { kind: 'trainer', id: 'wardens1', look: 'warden', trig: [20, 15, 21, 17] },
       b: { kind: 'trainer', id: 'synd1', look: 'syndicate', trig: [13, 19, 14, 22] },
@@ -1503,7 +1539,7 @@ const MAPS = {
     name: 'Patch Bazaar', theme: 'bazaar', music: 'bazaar', lv: [1, 1], enc: [],
     rows: [
       '#################44#################',
-      '#....##....##....==....##........S.#',
+      '#j...##....##....==....##........S.#',
       '#.**.##.!.M##....==....##..##..##..#',
       '#....##....##.!..==..!.##..##..##..#',
       '#.##.......##....==...n...*........#',
@@ -1528,6 +1564,7 @@ const MAPS = {
       '#################22#################',
     ],
     objs: {
+      j: { kind: 'story', id: 'beta_junk', look: 'merchant' },
       H: { kind: 'heal' }, C: { kind: 'cloud' },
       M: { kind: 'shop', look: 'merchant', stock: 'bazaar', greet: 'FENCE: Everything here fell off a server somewhere. No questions, no refunds.' },
       S: { kind: 'story', id: 'sable', look: 'sable' },
@@ -1564,7 +1601,7 @@ const MAPS = {
       '########.######.....~~~~..###..========4',
       '###########........#..########...;;;;;.4',
       '#########...;.....############...;;;;;.#',
-      '########.;;;;;;;;;#######.#####..;;;;;##',
+      '########.;;;;;;;;;#######n#####..;;;;;##',
       '###...#..;;;;;;;;;.###.......####....###',
       '##........;;;g;;;;.....;;;;;;;..########',
       '##.....##...;.....##...;;;;;;;;.########',
@@ -1574,6 +1611,7 @@ const MAPS = {
       '########################################',
     ],
     objs: {
+      n: { kind: 'story', id: 'beta_note', mon: 'shard', tint: 0xe8e4f4 },
       H: { kind: 'heal' }, C: { kind: 'cloud' },
       E: { kind: 'story', id: 'elder_u', look: 'unbound' },
       R: { kind: 'story', id: 'mira_w', look: 'mira' },
@@ -1604,7 +1642,7 @@ const MAPS = {
       '#~~~~~#........#X#..........~#',
       '#.....#.;;;;;;.....;;;;;;;..~#',
       '#.....#.;;;;;;.....;;;;;;;...#',
-      '#.##..#.......####........##.#',
+      '#t##..#.......####........##.#',
       '#.##..####....####..v.....##.#',
       '#...........w.####...........#',
       '#######.......####.......#####',
@@ -1623,6 +1661,7 @@ const MAPS = {
       '##############11##############',
     ],
     objs: {
+      t: { kind: 'story', id: 'beta_tester', look: 'pip', ghost: true },
       H: { kind: 'heal' },
       R: { kind: 'story', id: 'rk_core', look: 'rootkeeper' },
       P: { kind: 'story', id: 'prime', look: 'prime' },
@@ -1646,7 +1685,7 @@ const MAPS = {
       '#~~~~~~~~~~~~~~~~..~~~~~~~~~~~~~~#',
       '#~~~~~~~~~~~~~...V...~~~~~~~~~~~~#',
       '#~~~~~~~~~~~~.........~~~~~~~~~~~#',
-      '#~~~~~~~~~~~..........~~~~~.~~~~~#',
+      '#~~~~~~~~~~~..........~~~~~m~~~~~#',
       '#~~~~~~~~~~~~~......._____.;;..~~#',
       '#~~..;;;..~~~~~~~~~~~~~~...;;;;..#',
       '#~~.;;;;;.~~~~~~~~~~~~~~...;;;b.~#',
@@ -1672,6 +1711,7 @@ const MAPS = {
       '#################11###############',
     ],
     objs: {
+      m: { kind: 'story', id: 'ymir_shard3', mon: 'shard', tint: 0xe8f8ff },
       V: { kind: 'story', id: 'vesna_t', look: 'elder' },
       L: { kind: 'story', id: 'lb_t', look: 'loopback' },
       w: { kind: 'trainer', id: 'tw1', look: 'warden', trig: [6, 17, 9, 19] },
@@ -1729,7 +1769,7 @@ const MAPS = {
       '#~~~www...wwwwwww...wwwwwwww....ww~#',
       '#~~~~~wwwwwwwwwwwwwwww###wwwwwwwww~#',
       '#~~~~~~~w~w#wwwwwwwwww###w~~~~~~~~~#',
-      '#~~~~~~~ww###wwww...ww###wwwww~~~~~#',
+      '#~~~~~~~ww###wwww.y.ww###wwwww~~~~~#',
       '#~~~~~~wwww#www......wwwwwwwwww~~~~#',
       '#~~~~...wwwwww..;;;;;.wwwwwww..~~~~#',
       '#~~~......www#....;...wwww.;;;;;w~~#',
@@ -1750,6 +1790,7 @@ const MAPS = {
       '#################33#################',
     ],
     objs: {
+      y: { kind: 'story', id: 'ymir_pool', mon: 'shard', tint: 0x5ef2d6 },
       M: { kind: 'story', id: 'maw_sea', mon: 'hollowmaw' },
       G: { kind: 'story', id: 'glitchhunter', look: 'juno' },
       H: { kind: 'heal' },
@@ -1769,7 +1810,7 @@ const MAPS = {
     rows: [
       '##########################################',
       '##########################################',
-      '#######################################.##',
+      '#######################################m##',
       '#####;;;#..#########################..v..#',
       '##u;;;;;..##############...;P;;;####.....#',
       '#..;;;;;...a.###.######...;;;;;;;........#',
@@ -1795,6 +1836,7 @@ const MAPS = {
       '##########################################',
     ],
     objs: {
+      m: { kind: 'story', id: 'ymir_shard1', mon: 'shard', tint: 0xe8f8ff },
       T: { kind: 'story', id: 'rk_shore', look: 'rootkeeper' },
       K: { kind: 'story', id: 'kade_shore', look: 'kade' },
       L: { kind: 'story', id: 'lb_shore', look: 'loopback' },
@@ -1831,7 +1873,7 @@ const MAPS = {
       '#......~~~~~~___~~~~~~.e..##.....#',
       '#..*.............................#',
       '####.#####......=......######.####',
-      '#.........#.....=......#.........#',
+      '#.........#.....=......#........k#',
       '#.~~~.....#.....=......#.....~~~.#',
       '#.~~~..a..#..*..=..*...#..b..~~~.#',
       '#.........#.....=......#.........#',
@@ -1845,6 +1887,7 @@ const MAPS = {
       '################55################',
     ],
     objs: {
+      k: { kind: 'story', id: 'ymir_keeper', look: 'syndicate' },
       H: { kind: 'heal' },
       S: { kind: 'story', id: 'ritual', look: 'sable' },
       G: { kind: 'story', id: 'fguard', look: 'syndicate' },
@@ -2074,7 +2117,7 @@ levibit: 'stormrider', leviathread: 'stormrider', leviacore: 'thickshell', fenri
   anubit: 'nightowl', anubyte: 'decoder', quetzbit: 'solar', quetzalcode: 'stormrider', yatabit: 'keen', yatagate: 'solar', jormbit: 'thickshell', jormungate: 'thickshell',
   yagahut: 'insulated', yagafort: 'thickshell', mothbit: 'lure', mothmanix: 'conductor', sleipbit: 'quickboot', sleipnode: 'quickboot', ammitot: 'leech', ammitron: 'leech',
   cockabit: 'intimidate', cockatrix: 'scrambler', pixibit: 'scavenger', pixiuvault: 'scavenger', mantibit: 'pinch', manticode: 'pinch', tikbalink: 'stormrider', nekomatrix: 'nightowl',
-  janusgate: 'twofaced', rootkeeper: 'architect',
+  janusgate: 'twofaced', rootkeeper: 'architect', unicode: 'keen', ymirror: 'thickshell',
   ouroboot: 'eternal', hephaestack: 'forgeheart', raijinet: 'thunderlord', akashroot: 'worldmemory', loopback: 'rootaccess',
 };
 const passiveOf = c => PASSIVE_OF[c.id] || (c.id.startsWith('x_') ? PASSIVE_OF[c.id.split('_')[2]] : null) || null;
@@ -2128,6 +2171,7 @@ const OUTFITS = {
   threshold: { name: 'Threshold', coat: '#1a1838', trim: '#ffd34d', hood: '#e8e4f0', need: 'finale', how: 'Reach an ending.' },
   glitched:  { name: 'Glitch Hunter', coat: '#2a2a32', trim: '#ff4f8b', hood: '#5ef2d6', need: 'gh3', how: 'Help the Glitch Hunter in the Static Sea.' },
   legend:    { name: 'Legend', coat: '#f4f0ff', trim: '#ffd34d', hood: '#ffd34d', need: 'arena3', how: 'Clear the Legend Tier.' },
+  stargazer: { name: 'Stargazer', coat: '#1a1a48', trim: '#ffe9a0', hood: '#3a3a8a', need: 'sq_stars', how: 'Help the old stargazer.' },
 };
 
 // The Architect's logs: glyphs that a Decoder can read
@@ -2296,7 +2340,19 @@ const ACHIEVEMENTS = [
   { id: 'glitch10', name: 'Error Collector', desc: 'Bind 10 different Glitched species.', test: S => Object.keys(S.glitched || {}).length >= 10 },
   { id: 'legends3', name: 'Mythbound', desc: 'Bind Hollowmaw, Janusgate and ROOTKEEPER.', test: S => ['hollowmaw', 'janusgate', 'rootkeeper'].every(i => S.caught[i]) },
   { id: 'bind75', name: 'Legacy Archivist', desc: 'Bind 75 species.', test: () => caughtCount() >= 75, reward: { items: { goldbyte: 3 } } },
+  // side quests
+  { id: 'sq_ada', name: 'Lights Out', desc: '???', show: 'Finish Ada\'s Echo.', test: S => !!S.flags.sq_ada },
+  { id: 'sq_swap', name: 'Fair Trade', desc: '???', show: 'Finish the Swap Meet.', test: S => !!S.flags.sq_swap },
+  { id: 'sq_stars', name: 'Stargazer', desc: '???', show: 'Finish the Stargazer\'s quest.', test: S => !!S.flags.sq_stars },
+  { id: 'sq_beta', name: 'Beta Tester', desc: '???', show: 'Finish Beta Build.', test: S => !!S.flags.sq_beta },
+  { id: 'sq_ymir', name: 'First Light', desc: '???', show: 'Finish The First Myth.', test: S => !!S.flags.sq_ymir },
+  { id: 'sq_all', name: 'Side Quester', desc: 'Finish all five hidden side quests.', test: S => ['sq_ada', 'sq_swap', 'sq_stars', 'sq_beta', 'sq_ymir'].every(f => S.flags[f]), reward: { items: { goldbyte: 3, omnicore: 1 } } },
 ];
+
+// one-of-a-kind creatures from side quests: a recoloured individual with its own name
+const VARIANTS = {
+  lantern: { name: 'LANTERN', hue: 0.13, desc: 'Ada\'s partner. It waited in the Server Shrine for twenty years.' },
+};
 
 // ---------- Phase 7: allies for double battles ----------
 // team levels below 0 mean "this many levels above the player's best", floored at the given minimum

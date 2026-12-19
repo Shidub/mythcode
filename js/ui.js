@@ -198,7 +198,7 @@ async function teamScreen(scene, o = {}) {
     const y = 38 + i * 46, g = scene.add.graphics(); c.add(g);
     const st = stats(m), s = sp(m.id);
     c.add(scene.add.image(38, y + 21, Art.tex(m)).setScale(1.2));
-    c.add(txt(scene, 64, y + 2, s.name + (m.gl ? ' ◆' : ''), { size: 18, color: m.gl ? '#ffd34d' : COL.text, fit: 146 }));
+    c.add(txt(scene, 64, y + 2, s.name + (m.gl ? ' ◆' : '') + (m.var ? ' ★' : ''), { size: 18, color: m.gl || m.var ? '#ffd34d' : COL.text, fit: 146 }));
     c.add(txt(scene, 252, y + 2, 'Lv' + m.lvl, { size: 18, color: COL.cyan, ox: 1 }));
     c.add(chips(scene, 64, y + 24, s.types));
     const hb = scene.add.graphics(); c.add(hb); bar(hb, 260, y + 12, 140, 6, m.hp / st.hp);
@@ -229,7 +229,7 @@ async function teamScreen(scene, o = {}) {
 function tapToClose(scene, c) { const z = scene.add.zone(0, 0, W, H).setOrigin(0).setInteractive(); z.on('pointerdown', () => { Input.pressed.a = true; }); c.add(z); }
 
 async function summaryScreen(scene, m) {
-  const s = sp(m.id), st = stats(m), c = screenBg(scene, s.name.toUpperCase() + (m.gl ? ' ◆ GLITCHED' : '') + (s.splice ? ' · SPLICE' : ''), 1300);
+  const s = sp(m.id), st = stats(m), c = screenBg(scene, s.name.toUpperCase() + (m.gl ? ' ◆ GLITCHED' : '') + (m.var ? ' ★ ' + VARIANTS[m.var].name : '') + (s.splice ? ' · SPLICE' : ''), 1300);
   c.add(scene.add.image(84, 120, Art.tex(m)).setScale(4));
   c.add(txt(scene, 18, 186, `Lv ${m.lvl}`, { size: 22, color: COL.cyan }));
   c.add(txt(scene, 150, 186, '♥'.repeat(hearts(m)) + '♡'.repeat(5 - hearts(m)), { size: 16, color: COL.pink, ox: 1 }));
@@ -465,7 +465,7 @@ async function trophyScreen(scene) {
       const y = 42 + i * 38, got = S.ach && S.ach[a.id];
       list.add(txt(scene, 22, y, got ? '★' : '☆', { size: 20, color: got ? '#ffd34d' : '#4a4266' }));
       list.add(txt(scene, 46, y - 2, got ? a.name : '? ? ?', { size: 17, color: got ? COL.text : COL.dim }));
-      list.add(txt(scene, 46, y + 17, a.desc + (a.reward && a.reward.flag === 'glitchlens' ? ' (reward: Glitch Lens)' : ''), { size: 13, color: got ? '#c9c1e0' : '#6b6482' }));
+      list.add(txt(scene, 46, y + 17, (got && a.show ? a.show : a.desc) + (a.reward && a.reward.flag === 'glitchlens' ? ' (reward: Glitch Lens)' : ''), { size: 13, color: got ? '#c9c1e0' : '#6b6482' }));
     });
   };
   c.add(txt(scene, W - 14, 10, '▲▼ scroll · X back', { size: 14, color: COL.dim, ox: 1 }));

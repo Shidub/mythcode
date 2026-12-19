@@ -12,7 +12,7 @@ class DoubleScene extends BattleScene {
     const C = this.cfg, S = G.state;
     this.th = BTHEME[C.theme] || BTHEME.grove;
     this.stage = new Map(); this.disp = {}; this.runTries = 0;
-    ENV.weather = C.weather || 'clear'; ENV.tod = C.tod || 'day'; ENV.night = ENV.tod === 'night';
+    ENV.weather = C.weather || 'clear'; ENV.tod = C.tod || 'day'; ENV.night = ENV.tod === 'night'; ENV.invert = !!C.invert;
     this.drawBg();
     this.drawEnv();
     this.dlg = new Dialog(this);
