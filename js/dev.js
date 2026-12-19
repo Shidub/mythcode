@@ -307,7 +307,7 @@ async function devPhase8(w) {
     }
     if (i === 9) {
       dlg.hide();
-      const boss = makeCreature('hollowmaw', 72); boss.boost = 1.4; boss.hp = stats(boss).hp;
+      const boss = makeCreature('hollowmaw', TRAINERS.maw.team[0][1]); boss.boost = 1.4; boss.hp = stats(boss).hp;
       const r = await w.battle({ kind: 'boss', trainer: 'maw', foes: [boss], music: 'final', noBind: 'Hollowmaw swallows the Core whole!' });
       if (r === 'lose') healAll();
       return 'warped';
@@ -338,7 +338,7 @@ async function devPhase9(w) {
     }
     if (i === 9) {
       dlg.hide();
-      const boss = makeCreature('rootkeeper', 78); boss.boost = 1.6; boss.hp = stats(boss).hp;
+      const boss = makeCreature('rootkeeper', TRAINERS.rkboss.team[0][1]); boss.boost = 1.6; boss.hp = stats(boss).hp;
       const r = await w.battle({ kind: 'boss', trainer: 'rkboss', foes: [boss], music: 'final', noBind: 'It is far too strong to bind right now!' });
       if (r === 'lose') healAll();
       return 'warped';

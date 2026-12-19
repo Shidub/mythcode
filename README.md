@@ -191,12 +191,13 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 - **Syndicate Foundry:** a loading hall, a works floor with molten channels and catwalks, and the guarded gate to the ritual chamber.
 - **The Hollow:** a cavern that winds up past black pools to where the Maw sleeps.
 
-**Late-game balance.**
+**Mid- and late-game balance.** Levels were tuned so a player who fights every story trainer and a handful of wild Mythcodes per zone meets trainers about 0-4 levels above their team, and bosses about 4-8 above.
 
-- **The Kernel is no longer a wall.** Its trainers are 2 to 4 levels lower (Kade's ace is Lv 51, not 54), LOOPBACK's final form is Lv 57, not 61, and wild Mythcodes are Lv 45-50.
+- **Mid-game:** story trainers from the Server Shrine to the Sunken Archive are 1-3 levels lower. The guardians are lower too: Hephaestack is Lv 33 (was 36), Raijinet Lv 39 (was 43) and Akashroot Lv 45 (was 49). When you return to bind them, they are Lv 36, 42 and 47.
+- **The Kernel is no longer a wall.** Its trainers are 3-5 levels lower (Kade's ace is Lv 49, not 54), LOOPBACK's final form is Lv 55, not 61, and wild Mythcodes are Lv 45-50.
 - **Fuller late teams.** Ten trainers who had only two Mythcodes now have three, from the Fields to the Threshold (Syndicate scouts, a hunter, Citadel Wardens, the Entranced Unbound, Foundry engineers and the Syndicate Elite).
-- **Bosses outrank their zones.** Sable & Lt. Brask (Lv 66-68) now sit above the Foundry engineers. The Maw is Lv 73, the Threshold trainers are Lv 73-75, the final doubles are Lv 76-78, the Door is Lv 79 and the Rootkeeper is Lv 80.
-- **Fix:** the EXP bar now fills properly past Lv 50.
+- **Late zones keep pace.** Trainers in Null Shore, the Foundry and The Hollow are 1-2 levels higher. Sable & Lt. Brask (Lv 67-69) now outrank the Foundry engineers. The Maw is Lv 74, the Threshold trainers are Lv 73-75, the final doubles are Lv 76-78, the Door is Lv 79 and the Rootkeeper is Lv 80.
+- **Fixes:** the EXP bar now fills properly past Lv 50. The Maw, final-boss and LOOPBACK levels now come from the game data instead of numbers written into the story code.
 
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
