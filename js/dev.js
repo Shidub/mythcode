@@ -133,7 +133,7 @@ async function devEditMoves(w, c) {
 async function devTeleport(w) {
   const dests = [
     ['Circuit Grove: start', 'grove', MAPS.grove.start.x, MAPS.grove.start.y],
-    ['Circuit Grove: east exit', 'grove', 33, 12],
+    ['Circuit Grove: east exit', 'grove', 38, 12],
     ['Glitch Marsh: entrance', 'marsh', 1, 12],
     ['Glitch Marsh: Juno bridge', 'marsh', 20, 10],
     ['Glitch Marsh: north exit', 'marsh', 20, 1],
@@ -145,13 +145,14 @@ async function devTeleport(w) {
     ['Shrine: sealed gate (Decrypt)', 'shrine', 5, 26],
     ['Static Wastes: entrance', 'wastes', 1, 9],
     ['Static Wastes: outpost', 'wastes', 27, 9],
-    ['Glitch City: plaza', 'city', 19, 13],
-    ['Glitch City: Arena', 'city', 36, 14],
+    ['Glitch City: plaza', 'city', 20, 14],
+    ['Netwalker Center', 'center', 9, 6], ['Glitch Mart', 'mart', 9, 5],
+    ['Glitch City: Arena', 'city', 36, 16],
     ['Volcano: entrance', 'volcano', 17, 1],
     ['Volcano: outpost', 'volcano', 17, 11],
     ['Volcano: Guardian chamber', 'volcano', 18, 25],
-    ['Glitch City: Cloud Lift', 'city', 19, 2],
-    ['Glitch City: dive point', 'city', 37, 19],
+    ['Glitch City: Cloud Lift', 'city', 21, 6],
+    ['Glitch City: dive point', 'city', 39, 23],
     ['Cloud Peaks: lift', 'peaks', 17, 27],
     ['Cloud Peaks: chasm edge', 'peaks', 17, 18],
     ['Cloud Peaks: summit', 'peaks', 18, 4],
@@ -163,7 +164,7 @@ async function devTeleport(w) {
     ['Kernel: entrance', 'kernel', 14, 4],
     ['Kernel: Kade', 'kernel', 14, 14],
     ['Kernel: Core (LOOPBACK)', 'kernel', 14, 30],
-    ['Glitch City: rematches', 'city', 3, 8],
+    ['Glitch City: rematches', 'city', 4, 14],
   ];
   const i = await menu(w.ui, { title: 'Teleport', items: dests.map(d => d[0]), w: 250, x: 220, y: 8, max: 9, depth: 1300 });
   if (i < 0) return false;

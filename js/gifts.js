@@ -1,7 +1,7 @@
 // ============================================================
 //  GIFT CODES
 //  Secret codes players type at a Gift Terminal for a reward.
-//  Terminals: Glitch City (top-left building) and the Home Node.
+//  Terminals: the Netwalker Center in Glitch City, and the Home Node.
 //
 //  TO ADD A CODE: add a line to GIFTS below.
 //  TO REMOVE A CODE: delete its line (or comment it out with //).

@@ -110,7 +110,7 @@ After the credits roll, the post-game opens:
 - **Glitched Mythcodes.** About 1 wild Mythcode in 256 loads with the wrong colours. Bind 25 species to get the Glitch Lens, which doubles the odds.
 - **Rides and flying.** PIP gives you a Ride Harness: when a big Mythcode leads your team, choose RIDE from the menu to move twice as fast. After the Ember Sigil you also get a Sky Saddle: a flying Mythcode can FLY you to any zone you've visited, including home.
 - **Achievements.** 22 of them, some with rewards. See them on the trophy shelf or the Netwalker card, which now shows your trainer ID.
-- **Gift and trade codes.** Redeem gift codes at a Gift Terminal: one in Glitch City's top-left building and one at home (try HELLOWORLD). Codes live in `js/gifts.js`; see *Adding gift codes* below. SEND TRADE turns a Mythcode into a short code and removes it from your save; RECEIVE TRADE in another save brings it in. Codes can be pasted.
+- **Gift and trade codes.** Redeem gift codes at a Gift Terminal: one in Glitch City's Netwalker Center and one at home (try HELLOWORLD). Codes live in `js/gifts.js`; see *Adding gift codes* below. SEND TRADE turns a Mythcode into a short code and removes it from your save; RECEIVE TRADE in another save brings it in. Codes can be pasted.
 
 **Act 2: the Legacy Net (Phase 7).**
 
@@ -157,6 +157,15 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 
 **Quality pass.** Wild-monster double battles (the Door, the Hollow Swarm) no longer show a trainer sprite. Hollowmaw now learns its signature move Endless Hunger at Lv 75. Long names shrink to fit in battle boxes, the Team and Summary screens and the Codex, and Codex entries no longer overlap.
 
+**Map revision, part 1 (pilot).**
+
+- **New look for every map:** water, paths and static grass now have rounded, blended edges, and banks shade the water. Forests are a continuous leafy canopy with trunks along the edge. Water, lava, data-sea, city windows and lamps animate gently.
+- **Circuit Grove redesigned:** a winding route east across a stream and its wooden bridge, Vesna's cottage, your Home Node as a real house, a fenced garden, a pond, and two hidden corners (one with a new cache).
+- **Glitch City redesigned:** real buildings, including a Cloud Lift station, an Arena hall and apartment blocks. There's a holo-fountain plaza, a two-lane avenue, a canal with a bridge, a park, and a sealed back alley.
+- **Two new interiors:** the **Netwalker Center** (heal, Cloud and gift terminals) and the **Glitch Mart** (shop and boutique). Walk through their doors.
+- **Signposts** you can read.
+- Old saves that stood somewhere that's now a wall are moved to the map's safe spot.
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map
@@ -192,5 +201,10 @@ TEST2: { creature: { id: 'mimicache', lvl: 5 }, text: 'A test Mythcode.' },
 ## How to extend it
 
 - **Add a creature:** add an entry to `SPECIES` in `js/data.js` and a drawing function to `CREATURES` in `js/art.js`.
-- **Add a map:** add an ASCII map to `MAPS`. The legend is `#` for walls or trees, `~` for water, `;` for static grass, `=` for paths, `^`/`w`/`%` for field-ability tiles, digits for warps, and letters for the objects listed in `objs` (including `cache` pickups).
+- **Add a map:** add an ASCII map to `MAPS`. The legend:
+  - `#` walls, trees or city blocks; `~` water; `;` static grass; `=` paths; `_` a bridge over water.
+  - `*` a bush, rock, planter or crate; `+` a fence or railing; `!` a lamp post; `"` small ground detail you can walk over.
+  - `@` a building's footprint. List each building in the map's `buildings` (`x`, `y`, `w`, `h`, `style`, `door` column, `open: true` for a door you can enter); put a warp digit at the door to lead inside.
+  - `^`, `w` and `%` are field-ability tiles; digits are warps; letters are the objects in `objs` (including `cache` pickups and `sign`s with `lines`).
+  - Interiors use a theme with a `room` palette in `THEMES` (see `center` and `mart`).
 - **Add an item:** add it to `ITEMS` with a `cat` (pocket). Shops list item keys in `STOCK`.

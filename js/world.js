@@ -1,4 +1,6 @@
 'use strict';
+// tiles you can't walk through: walls, water, props (* + !) and building footprints (@)
+const SOLID_TILES = '#~*+!@';
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const OPP = { up: 'down', down: 'up', left: 'right', right: 'left' };
 
@@ -64,8 +66,11 @@ class WorldScene extends Phaser.Scene {
     Art.buildPlayer(this);
     this.tint = this.add.rectangle(0, 0, W, H, 0x000000, 0).setOrigin(0).setScrollFactor(0).setDepth(90000);
     this.fogLayer = this.add.rectangle(0, 0, W, H, 0xd8d8e8, 0).setOrigin(0).setScrollFactor(0).setDepth(89999);
+    [S.x, S.y] = this.safeSpot(S.map, S.x, S.y);
     this.enter(S.map, S.x, S.y, S.dir);
     this.time.addEvent({ delay: 180, loop: true, callback: () => this.sparkle() });
+    // animated tiles: water, lava, screens and lamps cycle through three baked frames
+    this.time.addEvent({ delay: 420, loop: true, callback: () => { this.mapTick = ((this.mapTick || 0) + 1) % 4; if (this.mapImg && this.mapImg.active) this.mapImg.setTexture(this.mapFr[[0, 1, 2, 1][this.mapTick]]); } });
     this.time.addEvent({ delay: 60, loop: true, callback: () => { if (this.wx !== 'clear' && !this.M.indoor) { const v = this.cameras.main.worldView; weatherParticle(this, this.wx, v.x, v.y, v.width, v.height, 89990); } } });
     this.time.addEvent({ delay: 7000, loop: true, callback: () => this.partnerMood() });
     this.cameras.main.fadeIn(300);
@@ -79,7 +84,7 @@ class WorldScene extends Phaser.Scene {
     const S = G.state, M = MAPS[id];
     this.M = M; S.map = id; S.x = x; S.y = y; if (dir) S.dir = dir;
     this.mw = M.rows[0].length; this.mh = M.rows.length;
-    this.objs.push(this.add.image(0, 0, 'map_' + id).setOrigin(0).setDepth(-10));
+    this.mapFr = Art.mapFrames(this, id); this.mapImg = this.add.image(0, 0, this.mapFr[0]).setOrigin(0).setDepth(-10); this.objs.push(this.mapImg);
     M.rows.forEach((row, ty) => [...row].forEach((ch, tx) => {
       if (M.objs[ch]) this.spawn(M.objs[ch], tx, ty);
       if (ch === '%' && S.flags[this.sealKey(tx, ty)]) this.objs.push(this.add.image(tx * 16, ty * 16, 'ground_' + M.theme).setOrigin(0).setDepth(-9));
@@ -256,7 +261,7 @@ class WorldScene extends Phaser.Scene {
     if (def.kind === 'cache') {
       spr = this.add.image(x * 16 + 8, y * 16 + 16, 'cache').setOrigin(0.5, 1);
       this.tweens.add({ targets: spr, y: '-=2', yoyo: true, repeat: -1, duration: 700, ease: 'Sine.inOut' });
-    } else if (['heal', 'cloud', 'bed', 'splicer', 'gift', 'trophies'].includes(def.kind)) spr = this.add.image(x * 16 + 8, y * 16 + 16, def.kind).setOrigin(0.5, 1);
+    } else if (['heal', 'cloud', 'bed', 'splicer', 'gift', 'trophies', 'sign'].includes(def.kind)) spr = this.add.image(x * 16 + 8, y * 16 + 16, def.kind === 'sign' && def.holo ? 'sign_holo' : def.kind).setOrigin(0.5, 1);
     else if (def.mon === 'shard') {
       spr = this.add.image(x * 16 + 8, y * 16 + 14, 'core').setOrigin(0.5, 1).setTint(0x9fe8ff);
       this.tweens.add({ targets: spr, y: '-=3', alpha: 0.6, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.inOut' });
@@ -288,10 +293,16 @@ class WorldScene extends Phaser.Scene {
     this.player.setPosition(S.x * 16 + 8, S.y * 16 + 16 - lift).setTexture(`p_player_${S.dir}_0`).setDepth(S.y * 16 + 16.5);
   }
   npcAt(x, y) { return this.npcs.find(n => (n.x === x && n.y === y) || (n.def.kind === 'guardian' && n.y === y && Math.abs(n.x - x) <= 1)); }
+  // a saved position that a map revision turned into a wall falls back to the map's respawn point
+  safeSpot(id, x, y) {
+    const M = MAPS[id], c = M && (M.rows[y] || '')[x];
+    if (c !== undefined && !SOLID_TILES.includes(c) && !M.objs[c] && c !== '^' && c !== '%') return [x, y];
+    const r = (M && (M.respawn || M.start)) || { x, y }; return [r.x, r.y];
+  }
   tileAt(x, y) { return (x < 0 || y < 0 || x >= this.mw || y >= this.mh) ? '#' : this.M.rows[y][x]; }
   solid(x, y) {
     const c = this.tileAt(x, y);
-    if (c === '#' || c === '~' || this.npcAt(x, y) || this.roamerAt(x, y)) return true;
+    if (SOLID_TILES.includes(c) || this.npcAt(x, y) || this.roamerAt(x, y)) return true;
     const ab = this.fieldAt(x, y);
     if (ab === 'decrypt') return !G.state.flags[this.sealKey(x, y)];
     if (ab) return !fieldUser(ab);
@@ -637,6 +648,7 @@ class WorldScene extends Phaser.Scene {
     } else if (k === 'cloud') await this.cloud();
     else if (k === 'shop') await this.shop(n);
     else if (k === 'elder') await this.elder(n);
+    else if (k === 'sign') await this.talk(n.def.lines);
     else if (k === 'talk') { this.faceNpc(n); await this.talk(n.def.post && S.flags[n.def.post.flag] ? n.def.post.lines : n.def.lines); }
     else if (k === 'quest') await this.quest(n);
     else if (k === 'arena') await this.arena(n);
@@ -717,6 +729,7 @@ class WorldScene extends Phaser.Scene {
     await this.talk(["Your team's signal was lost...", 'You were pulled back to the last Restore Terminal you used.']);
     healAll(); S.credits = Math.floor(S.credits / 2);
     this.cameras.main.fadeOut(300); await wait(this, 320);
+    [S.respawn.x, S.respawn.y] = this.safeSpot(S.respawn.map, S.respawn.x, S.respawn.y);
     this.enter(S.respawn.map, S.respawn.x, S.respawn.y, 'down');
     this.cameras.main.fadeIn(300);
     saveGame();
@@ -1216,7 +1229,7 @@ class WorldScene extends Phaser.Scene {
   async rivalsArrive(id) {
     const S = G.state, [kp, mp] = RIVAL_PICK[id];
     S.seen[kp] = S.seen[mp] = true;
-    const mk = (look, ty) => { const s = this.add.image(20 * 16 + 8, ty * 16 + 16, `p_${look}_left_0`).setOrigin(0.5, 1).setDepth(ty * 16 + 16); this.objs.push(s); return s; };
+    const mk = (look, ty) => { const s = this.add.image((S.x + 12) * 16 + 8, ty * 16 + 16, `p_${look}_left_0`).setOrigin(0.5, 1).setDepth(ty * 16 + 16); this.objs.push(s); return s; };
     const kade = mk('kade', S.y), mira = mk('mira', S.y + 1);
     S.dir = 'right'; this.player.setTexture('p_player_right_0');
     await Promise.all([tween(this, { targets: kade, x: (S.x + 2) * 16 + 8, duration: 900 }), tween(this, { targets: mira, x: (S.x + 3) * 16 + 8, duration: 1050 })]);
@@ -1227,7 +1240,7 @@ class WorldScene extends Phaser.Scene {
       "KADE: Feelings. Ugh. Strength is what matters. I'll be waiting at the east edge of the Grove, newbie.",
       "MIRA: Don't mind him. See you out there!",
     ]);
-    await Promise.all([tween(this, { targets: kade, x: 24 * 16, alpha: 0, duration: 700 }), tween(this, { targets: mira, x: 24 * 16, alpha: 0, duration: 900 })]);
+    await Promise.all([tween(this, { targets: kade, x: (S.x + 14) * 16, alpha: 0, duration: 700 }), tween(this, { targets: mira, x: (S.x + 14) * 16, alpha: 0, duration: 900 })]);
     kade.destroy(); mira.destroy();
   }
   async starterPick() {
