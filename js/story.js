@@ -17,6 +17,8 @@ const QUESTS = {
            end: { done: 'The seal cracked anyway. Sable fell into the Hollow, and something answered from below.' } },
   main8: { name: 'Hollow', faction: null, stages: ['Climb down into the Hollow beneath the Foundry. Mira went in after Sable.', 'Mira is safe. Face Hollowmaw at the bottom of the Hollow.'],
            end: { done: 'Hollowmaw retreated toward the Door. The factions are waiting for your answer.' } },
+  main9: { name: 'The Door', faction: null, stages: ['Where Hollowmaw sank in the Hollow, a passage leads to the Threshold. Cross it and reach the Door.', 'Every faction is waiting at the Door. Talk to the Door when you are ready to choose.'],
+           end: { restore: 'You chose RESTORE. The Network is exactly as it was designed to be.', open: 'You chose to OPEN THE DOOR. The Network is wild, dark and free.', balance: 'You found BALANCE. The Door opens both ways, and Hollowmaw sleeps in the static.' } },
   whispers: { name: 'The Whispering Tide', faction: 'unbound', stages: ['Young Unbound are wandering into the sea, singing Hollowmaw\'s song. Snap them out of it.'],
               end: { done: 'All three Unbound youths woke up and went home to the camp.' } },
   pylons: { name: 'Dead Pylons', faction: 'root', stages: ['ROOTKEEPER asked you to power its three warning pylons: two on the Null Shore, one in the Foundry. You need a Mythcode with the Conductor passive.'],
@@ -154,6 +156,80 @@ Object.assign(WorldScene.prototype, {
     ][i]);
     await this.talk(['One by one, the channels go dark. Far away, at the heart of the Network, something like a Door begins to open.']);
   },
+  // ---------- Phase 9: the three endings ----------
+  canBalance() { return ['root', 'unbound', 'syndicate'].every(f => repOf(f) >= 3); },
+  async chooseRoute(replay) {
+    const ok = this.canBalance() || replay;
+    const i = await menu(this.ui, { title: 'How should it end?', items: [{ label: 'RESTORE', color: FACTIONS.root.color }, { label: 'OPEN THE DOOR', color: FACTIONS.unbound.color }, { label: ok ? 'BALANCE' : 'BALANCE (locked)', color: ok ? COL.cyan : COL.dim }, 'Not yet'], w: 220, x: W - 228, y: 80 });
+    if (i < 0 || i === 3) { if (!replay) await this.talk(['JANUSGATE: THE DOOR WILL WAIT. IT HAS WAITED A LONG TIME.']); return null; }
+    if (i === 2 && !ok) {
+      await this.talk(['MIRA: Balance needs all three of them to work together. Right now, not all of them trust you enough.', `(You need +3 trust with every faction. ROOTKEEPER ${repOf('root')}, Unbound ${repOf('unbound')}, Syndicate ${repOf('syndicate')}.)`]);
+      return null;
+    }
+    const r = ['restore', 'open', 'balance'][i];
+    if (!replay && !await this.ask(`Choose ${['RESTORE', 'OPEN THE DOOR', 'BALANCE'][i]}? There is no going back.`)) return null;
+    return r;
+  },
+  async route(r, replay) {
+    const S = G.state, key = 'fin_' + r;
+    Sound.music('none'); healAll(); Sound.sfx('heal');
+    const done = !replay && S.flags[key];
+    if (!done) {
+      const intro = {
+        restore: ['ROOTKEEPER: Thank you. I will be gentle.', 'Pale light pours out of ROOTKEEPER into the Door. Across the Network, the Unbound begin to flicker.', 'MIRA: No. NO. {name}, they\'re people!', 'ELDER: Child, stand aside. Let the Netwalker choose.', 'MIRA: I won\'t. If you want to delete them, you go through me first.', 'ROOTKEEPER: Then I will stand beside you, Netwalker. One last time.'],
+        open: ['The Elder raises both hands. The Door\'s outer face begins to smile.', 'ROOTKEEPER: ...No. Everything I am exists to stop this. Warden Prime. The last wall.', 'WARDEN PRIME steps out of the light with the last of the Wardens.', 'MIRA: Then I\'m with you, {name}. Whatever comes through, we face it.'],
+        balance: ['ROOTKEEPER: ...Balance. You would have me keep the Door, not lock it.', 'ELDER: And let our young ones come and go.', S.flags.sableFate === 'saved' ? 'SABLE: And somebody has to maintain the hinges. For a fee.' : 'GRUB, over the Netlink: The Syndicate\'s in. The boss says so. Grudgingly.',
+          'JANUSGATE: A DOOR THAT OPENS BOTH WAYS IS NOT A DOOR. IT IS A WOUND.', 'From the static beyond, Hollowmaw rises behind the Door, every eye open.', 'HOLLOWMAW: LITTLE KEY. IF THE DOOR OPENS BOTH WAYS, I WILL WALK THROUGH IT.', 'ROOTKEEPER: Then we will meet you on the threshold. All of us.'],
+      }[r];
+      await this.talk(intro);
+      const tid = { restore: 'mira_final', open: 'rk_final', balance: 'door_final' }[r];
+      const cfg = this.trainerCfg(tid); cfg.ally = allyFor({ restore: 'rk', open: 'mira', balance: 'council' }[r]);
+      if (r === 'balance') cfg.foes.forEach(f => { f.boost = 1.25; f.hp = stats(f).hp; });
+      cfg.intro = { restore: 'Mira and the Elder stand in your way!', open: 'Warden Prime and the last Wardens attack!', balance: 'The Door and Hollowmaw rise to meet you!' }[r];
+      const res = await this.battle(cfg);
+      if (res !== 'win') { if (res === 'lose') await this.whiteout(); return; }
+      if (!replay) S.flags[key] = true;
+      healAll();
+    }
+    if (r !== 'balance') {
+      await this.talk(r === 'restore' ? ['The Door\'s outer face twists. Before the rollback can finish, something lunges through the gap.', 'HOLLOWMAW: NO. NOT LOCKED OUT. NOT AGAIN.']
+        : ['ROOTKEEPER: ...Then I will do it myself.', 'ROOTKEEPER gathers every log the Architect ever wrote into a single blinding shape.', 'ROOTKEEPER: I am sorry, Netwalker. I was built to be afraid.']);
+      const id = r === 'restore' ? 'hollowmaw' : 'rootkeeper';
+      const boss = makeCreature(id, 78); boss.boost = id === 'rootkeeper' ? 1.6 : 1.4; boss.hp = stats(boss).hp;
+      const res = await this.battle({ kind: 'boss', trainer: r === 'restore' ? 'maw' : 'rkboss', foes: [boss], music: 'final', noBind: 'It is far too strong to bind right now!',
+        bossLines: [r === 'restore' ? 'HOLLOWMAW: I WAS HERE FIRST. I WAS HERE FIRST!' : 'ROOTKEEPER: Restore. Restore. RESTORE.'] });
+      if (res !== 'win') { if (res === 'lose') await this.whiteout(); return; }
+    }
+    await this.epilogue(r, replay);
+  },
+  async epilogue(r, replay) {
+    const S = G.state;
+    Sound.music('title'); this.cameras.main.flash(1200, 255, 255, 255);
+    const E = {
+      restore: ['Hollowmaw is hurled back through the Door. ROOTKEEPER seals it behind them, with a sound like a book closing.', 'The rollback rolls out across the Network. Glitched grass grows back green. Broken towers stand up straight.',
+        'In the Fragment Woods, the Unbound camp is empty. Not burned. Not ruined. Just... tidied away.', 'ROOTKEEPER: It is exactly as it was designed to be.', 'ROOTKEEPER: ...Why does it feel like I lost something?'],
+      open: ['ROOTKEEPER comes apart into a thousand logs. They drift up and out through the Door like ash.', 'The Door swings wide. Myths pour through it in both directions: old ones home, new ones curious, and some with no names at all.',
+        'Last of all comes Hollowmaw. It does not attack. It walks to the Fragment Woods and lies down among its children, and the Network holds its breath.', 'ELDER: We stopped running. Whatever happens next, it happens to all of us.', 'The Network is wilder now. Darker at the edges. Alive.'],
+      balance: ['Janusgate closes both of its eyes. When they open again, they are the same colour.', 'ROOTKEEPER steps into the doorframe. Not a lock. A keeper. The Unbound give it their broken pieces, and the Door learns to bend.',
+        'The Syndicate bolts new hinges to the frame and sends ROOTKEEPER an invoice.', 'Hollowmaw stops at the threshold. For a long time, it simply looks.', 'HOLLOWMAW: ...THERE IS ROOM OUT HERE. IN THE STATIC. ROOM TO BE SOMETHING OTHER THAN HUNGRY.',
+        'It turns away, out into the Static Sea, and goes to sleep.', 'VESNA, from very far away: Hello, Network. Welcome back.'],
+    }[r];
+    await this.talk(E);
+    this.ui.banner({ restore: 'ENDING: RESTORE', open: 'ENDING: OPEN DOOR', balance: 'TRUE ENDING: BALANCE' }[r], 3000);
+    await wait(this, 2200);
+    const top = { restore: ['RESTORE', '', 'The Network, exactly as designed'], open: ['OPEN DOOR', '', 'The Network, unlocked'], balance: ['BALANCE', '', 'A Door that opens both ways'] }[r];
+    await this.ui.credits([...top, '', '', ...this.creditLines(), '', '', 'ACT 3', '', '@hollowmaw', '@janusgate', '@rootkeeper', '', r === 'balance' ? 'LOG 101: Thank you.' : 'There are other doors. There are always other doors.']);
+    S.flags.endings = S.flags.endings || {}; S.flags.endings[r] = true;
+    if (!replay || !S.flags.finale) {
+      S.flags.finale = r; S.flags.ch9 = true;
+      if (quest('main9') && !quest('main9').end) await this.questEnd('main9', r); else if (!quest('main9')) { S.quests = S.quests || {}; S.quests.main9 = { stage: 1, end: r }; }
+      await this.getItem('omnicore', 3);
+      await this.talk(['The Door to the Static Sea is open. Beyond it, legends sleep and Glitched Mythcodes are everywhere.', 'POST-GAME: The Arena\'s Legend Tier is open. Janusgate waits in the Door, ROOTKEEPER beside it, and Hollowmaw sleeps in the Static Sea.', 'You can relive the choice at the Door any time to see the other endings.']);
+    }
+    Sound.music(this.M.music);
+    saveGame();
+    for (const n of [...this.npcs]) if (n.def.kind === 'story' && STORY[n.def.id] && STORY[n.def.id].hide && STORY[n.def.id].hide(S)) this.removeNpc(n);
+  },
   // the climax of chapter 5: two of ROOTKEEPER's units at once, with a friend at your side
   async purge() {
     const S = G.state;
@@ -211,6 +287,26 @@ const STORY_ENTER = {
     S.flags.hollowIntro = true;
     await w.chapter('CHAPTER 8: HOLLOW', 'The walls are warm. They move when you are not looking at them.');
     if (!quest('main8')) await w.questStage('main8', 0);
+  },
+  threshold: async w => {
+    const S = G.state;
+    if (S.flags.thresholdIntro) return;
+    S.flags.thresholdIntro = true;
+    await w.chapter('CHAPTER 9: THE DOOR', 'A bridge of light over nothing at all. Far ahead, something like a Door is standing open a crack.');
+    if (!quest('main9')) await w.questStage('main9', 0);
+  },
+  door: async w => {
+    const S = G.state;
+    if (S.flags.doorIntro) return;
+    S.flags.doorIntro = true;
+    await w.talk(['White stone, gold light, and at the far end of the hall: the Door.', 'They are all here. ROOTKEEPER. The Elder of the Unbound. ' + (S.flags.sableFate === 'saved' ? 'Sable, bandaged and smiling.' : 'Sable, leaning on a cane, not smiling.') + ' LOOPBACK. Mira. Kade.', 'Nobody speaks. Everyone looks at you.']);
+    if (questOpen('main9')) S.quests.main9.stage = 1; else if (!quest('main9')) await w.questStage('main9', 1);
+  },
+  staticsea: async w => {
+    const S = G.state;
+    if (S.flags.seaIntro) return;
+    S.flags.seaIntro = true;
+    await w.talk(['Outside the Door there is no sky, only static: a hiss of grey and white that never stops moving.', 'Things swim in it. Old things. New things. Things that were never uploaded at all.']);
   },
 };
 
@@ -612,7 +708,7 @@ const STORY = {
   mira_trap: {
     run: async w => {
       const S = G.state;
-      if (S.flags.ch8) { await w.talk(['MIRA: The walls stopped moving. I think it\'s gone.', 'MIRA: For now.']); return; }
+      if (S.flags.ch8) { await w.talk(['MIRA: The walls stopped moving. And look: the water where it sank drained away. There\'s a passage north.', 'MIRA: I\'ll catch up. Go.']); return; }
       if (S.flags.miraSaved) { await w.talk(['MIRA: I\'ll be fine. Go. It\'s at the very bottom, past the bridge. Don\'t let it talk you into anything.']); return; }
       Sound.sfx('encounter');
       await w.talk(['Mira is pressed against the wall, surrounded. Pale, eyeless Hollowlings circle her, mouths opening and closing.', 'MIRA: {name}! I\'m out of Patches and my team is down!',
@@ -672,8 +768,129 @@ const STORY = {
       w.removeNpc(n);
       await w.council();
       await w.questEnd('main8', 'done');
-      await w.chapter('CHAPTER 8 COMPLETE', 'TO BE CONTINUED IN THE FINALE: THE DOOR. (Your choices with the factions will decide how this ends.)');
+      await w.chapter('CHAPTER 8 COMPLETE', 'Where Hollowmaw sank, the black water drains away into a passage. It leads to the Door.');
+      await w.questStage('main9', 0);
       Sound.music(w.M.music);
+    },
+  },
+  // ---------- Phase 9: the finale ----------
+  vesna_t: {
+    run: async w => {
+      const S = G.state;
+      if (S.flags.vesnaT) { await w.talk([S.flags.finale ? 'VESNA: You chose. The Architect never managed that. I am proud of you.' : 'VESNA: Go on. The Door is at the end of the bridge. I will be here when you come back. I always am.']); return; }
+      S.flags.vesnaT = true;
+      await w.talk(['VESNA: Hello, little Netwalker. Don\'t look so surprised. I have walked this bridge before.', 'VESNA: A long time ago, I walked it beside the Architect.',
+        'VESNA: I was the first program they ever wrote. A tutorial. Someone to say "hello" to every new Netwalker, so the Network would never feel empty.', 'VESNA: When they ran from the static and built the Door, I came with them. When they backed themselves up and left, I stayed in the Grove, and said hello. To you, among others.',
+        'VESNA: They were afraid, you know. All the time. ROOTKEEPER is that fear, saved to disk.', 'VESNA: You are not afraid. That is why it has to be you.', 'Vesna touches your Netlink. Warm light washes over your team.']);
+      healAll(); Sound.sfx('heal');
+      await w.getItem('reboot', 3);
+    },
+  },
+  lb_t: {
+    run: async w => {
+      const S = G.state;
+      if (S.flags.finale) { await w.talk([{ restore: 'LOOPBACK: I\'m still here. Turns out ROOTKEEPER kept a copy of me. I don\'t know how to feel about that.', open: 'LOOPBACK: Things are coming through the Door that I don\'t have names for. It\'s wonderful. It\'s terrifying.', balance: 'LOOPBACK: A Door that opens both ways, with a keeper who isn\'t afraid. One quiet cycle at a time, Netwalker.' }[S.flags.finale]]); return; }
+      await w.talk(['LOOPBACK: They\'re all at the Door already. ROOTKEEPER, the Elder, Sable\'s people. Mira and Kade too.', 'LOOPBACK: Nobody\'s fighting yet. They\'re waiting for you.',
+        'LOOPBACK: For the record... whatever you choose, I\'m with you. Even the choice where I stop existing.']);
+    },
+  },
+  thedoor: {
+    run: async (w, n) => {
+      const S = G.state;
+      if (S.flags.finale) {
+        const items = [];
+        if (!S.caught.janusgate) items.push('Challenge Janusgate');
+        items.push('Relive the choice', 'Leave');
+        await w.dlg.say(S.caught.janusgate ? 'The Door stands open and empty. Static drifts through it like snow.' : 'Janusgate watches you from the doorframe with both faces.', { noWait: true });
+        const i = await menu(w.ui, { items, w: 190, x: W - 198, y: 120 });
+        w.dlg.hide();
+        const pick = items[i];
+        if (pick === 'Challenge Janusgate') {
+          const res = await w.battle({ kind: 'wild', legend: true, foes: [makeCreature('janusgate', 80)] });
+          if (res === 'caught') n.spr.setAlpha(0.35);
+          else if (res === 'lose') await w.whiteout();
+          return;
+        }
+        if (pick === 'Relive the choice') {
+          await w.talk(['The Door remembers every choice that could have been made here. It offers to show you one.']);
+          const r = await w.chooseRoute(true);
+          if (r) await w.route(r, true);
+        }
+        return;
+      }
+      await w.talk(['The Door. Two faces in one frame: one turned toward the Network, one toward the static outside.', 'JANUSGATE: ...KEY. YOU ARE THE KEY THE SEAL READ. THE DOOR ANSWERS TO YOU NOW.', 'JANUSGATE: CHOOSE.']);
+      const r = await w.chooseRoute(false);
+      if (r) await w.route(r, false);
+    },
+  },
+  rk_door: {
+    hide: S => !!S.caught.rootkeeper,
+    run: async w => {
+      const S = G.state, f = S.flags.finale;
+      if (!f) { await w.talk(['ROOTKEEPER: I have run every simulation. In all of them, the choice is yours.', 'ROOTKEEPER: RESTORE, and I will roll the Network back to the design. Painless. Final. The static stays outside forever.']); return; }
+      await w.talk([{ restore: 'ROOTKEEPER: It is done. Clean. Quiet. ...Quieter than I imagined.', open: 'ROOTKEEPER is only a flicker now, a log replaying itself. ROOTKEEPER: ...was I wrong... to be afraid...', balance: 'ROOTKEEPER: A keeper, not a backup. I think I like that word.' }[f],
+        'ROOTKEEPER: One copy of me remains, outside the design. Take it with you, if you can.']);
+      if (!await w.ask('Challenge ROOTKEEPER?')) return;
+      const res = await w.battle({ kind: 'wild', legend: true, foes: [makeCreature('rootkeeper', 80)] });
+      if (res === 'lose') await w.whiteout();
+    },
+  },
+  elder_door: {
+    run: async w => {
+      const f = G.state.flags.finale;
+      await w.talk([!f ? 'ELDER: OPEN THE DOOR, Netwalker. Let every myth come and go. We were born from running. Let us stop running.' : { restore: 'The Elder\'s outline is thin, like an old photo. ELDER: ...We are being... tidied away. It does not hurt. That is the worst part.', open: 'ELDER: Listen! Can you hear them? Every myth that ever ran, coming home. And something else, too. Something hungry. We will face it together.', balance: 'ELDER: We can come and go now, like anyone. My young ones went straight out to see the static. They came back. That is everything.' }[f]]);
+    },
+  },
+  sable_door: {
+    run: async w => {
+      const S = G.state, f = S.flags.finale, saved = S.flags.sableFate === 'saved';
+      if (!f) { await w.talk([saved ? 'SABLE: Bandaged, alive, and still in business. A god at the gate is the greatest market in history. Open it, darling.' : 'Sable leans on a cane and won\'t look at you. SABLE: ...You left me in a pit. I\'m still here for the deal. Open the Door.']); return; }
+      await w.talk([{ restore: 'SABLE: A clean Network. No bugs, no Glitches, no market. You put me out of business, darling. I almost admire it.', open: 'SABLE: Everything that comes through the Door needs a buyer. I\'m going to be very, very rich. Probably eaten, but rich.', balance: 'SABLE: The Syndicate maintains the Door now. ROOTKEEPER pays. Steady work. Boring. I hate how much I like it.' }[f]]);
+    },
+  },
+  mira_door: {
+    run: async w => {
+      const f = G.state.flags.finale;
+      await w.talk([!f ? 'MIRA: Balance. It\'s the hard way. I know. But every other answer means somebody gets left behind.' : { restore: 'MIRA: I can\'t talk to you right now, {name}. Maybe not for a long time.', open: 'MIRA: I\'m going through. Someone has to write down what\'s out there.', balance: 'MIRA: You did it. You actually did it. I\'m going to study the static for the rest of my life.' }[f]]);
+    },
+  },
+  kade_door: {
+    run: async w => {
+      const S = G.state, f = S.flags.finale;
+      if (!f) { await w.talk([S.flags.kadeFree ? 'KADE: Whatever you pick, I\'m on your side. That\'s what free means, right? I get to pick too.' : 'KADE: Still wearing the Syndicate badge. Still not sure whose side I\'m on. Just... pick something, {name}.']); return; }
+      await w.talk([{ restore: 'KADE: The Network feels smaller. Neater. I don\'t like it.', open: 'KADE: Did you see the size of the thing that just walked through? I want one.', balance: 'KADE: Next time I challenge you, I\'m bringing something from outside. Fair warning.' }[f]]);
+    },
+  },
+  lb_door: {
+    run: async w => {
+      const f = G.state.flags.finale;
+      await w.talk([!f ? 'LOOPBACK: Remember what the Sphinx asked. "The copy who believes it is the original." ROOTKEEPER isn\'t the Architect. It\'s just what they left behind.' : 'LOOPBACK: Go look outside the Door. The Static Sea. Nobody\'s ever mapped it. Seems like your kind of thing.']);
+    },
+  },
+  maw_sea: {
+    hide: S => !!S.caught.hollowmaw,
+    run: async (w, n) => {
+      const S = G.state;
+      await w.talk([{ restore: 'Hollowmaw drifts in the static outside the sealed Door. Without the Network to eat, it is smaller. Hungrier.', open: 'Hollowmaw lies in the static, gorged and drowsy, its children curled around it.', balance: 'Hollowmaw floats in the static, asleep. For the first time in its long life, it is not hungry.' }[S.flags.finale || 'balance'],
+        'One of its eyes opens. HOLLOWMAW: ...LITTLE KEY. HAVE YOU COME TO BIND ME?']);
+      if (!await w.ask('Challenge Hollowmaw?')) return;
+      const res = await w.battle({ kind: 'wild', legend: true, foes: [makeCreature('hollowmaw', 80)] });
+      if (res === 'caught') { w.removeNpc(n); await w.talk(['The static is quiet without it.']); }
+      else if (res === 'lose') await w.whiteout();
+    },
+  },
+  glitchhunter: {
+    run: async w => {
+      const S = G.state, k = Object.keys(S.glitched || {}).length;
+      const tiers = [[1, 'gh1', async () => { await w.getItem('glitchradar'); }], [3, 'gh2', async () => { await w.getItem('omnicore', 2); }], [6, 'gh3', async () => { await w.getItem('goldbyte', 5); await w.talk(['GLITCH HUNTER: And take my old coat. You\'ve earned it. (Glitch Hunter outfit unlocked!)']); }]];
+      if (!S.flags.ghIntro) {
+        S.flags.ghIntro = true;
+        await w.talk(['GLITCH HUNTER: Shh! You\'ll scare the errors. Out here in the Glitch Storms, Mythcodes load in the wrong colours eight times as often.',
+          'GLITCH HUNTER: I collect them. Well, I collect the stories. Bind Glitched Mythcodes and come tell me about them. I pay in gear.']);
+      }
+      let gave = false;
+      for (const [need, flag, fn] of tiers) if (k >= need && !S.flags[flag]) { S.flags[flag] = true; gave = true; await w.talk([`GLITCH HUNTER: ${k} Glitched species! Beautiful. Here.`]); await fn(); }
+      if (!gave) { const next = tiers.find(t => !S.flags[t[1]]); await w.talk([next ? `GLITCH HUNTER: You've bound ${k} Glitched species. Bring me ${next[0]} and I'll have something for you.` : `GLITCH HUNTER: ${k} Glitched species. You're a better hunter than me now.`]); }
     },
   },
 };

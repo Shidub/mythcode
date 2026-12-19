@@ -31,7 +31,7 @@ async function devMenu(w) {
   for (;;) {
     dlg.show(`DEV · ${S.credits} credits · team ${S.team.length} · cloud ${S.cloud.length} · Codex ${caughtCount()}/${SPECIES.length}`);
     const items = ['Edit creature', 'Add creature', 'Heal whole team', 'Credits +1000', 'Items +10 each', 'Key items: give all', 'Teleport', 'Start battle',
-      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', `Glitched wilds: ${onOff(DEV.glitch)}`, 'Phase 6 tools', 'Phase 7 tools', 'Phase 8 tools', 'Close'];
+      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', `Glitched wilds: ${onOff(DEV.glitch)}`, 'Phase 6 tools', 'Phase 7 tools', 'Phase 8 tools', 'Phase 9 tools', 'Close'];
     const i = await menu(ui, { title: 'DEV MENU', items, w: 210, x: 8, y: 8, max: 9, start, depth: 1250 });
     if (i < 0 || i === items.length - 1) break;
     start = i;
@@ -60,6 +60,7 @@ async function devMenu(w) {
     if (i === 16) { if (await devPhase6(w)) break; }
     if (i === 17) { if (await devPhase7(w)) break; }
     if (i === 18) { if (await devPhase8(w)) break; }
+    if (i === 19) { if (await devPhase9(w)) break; }
   }
   dlg.hide();
 }
@@ -307,6 +308,37 @@ async function devPhase8(w) {
       dlg.hide();
       const boss = makeCreature('hollowmaw', 72); boss.boost = 1.4; boss.hp = stats(boss).hp;
       const r = await w.battle({ kind: 'boss', trainer: 'maw', foes: [boss], music: 'final', noBind: 'Hollowmaw swallows the Core whole!' });
+      if (r === 'lose') healAll();
+      return 'warped';
+    }
+  }
+}
+
+async function devPhase9(w) {
+  const S = G.state, ui = w.ui, dlg = w.dlg;
+  const Q = (id, stage, end = null) => { S.quests = S.quests || {}; S.quests[id] = { stage, end }; };
+  for (;;) {
+    dlg.show(`DEV · ch8 ${onOff(S.flags.ch8)} · ending ${S.flags.finale || '-'} · seen ${Object.keys(S.flags.endings || {}).join(',') || '-'} · Glitched ${Object.keys(S.glitched || {}).length}`);
+    const items = ['Skip to the finale (finish ch8)', 'Go: The Threshold', 'Go: The Door', 'Go: The Static Sea', 'Set ending: Restore', 'Set ending: Open Door', 'Set ending: Balance',
+      'Rep +3 all factions', 'Test: Balance double battle', 'Test: ROOTKEEPER boss', 'Back'];
+    const i = await menu(ui, { title: 'PHASE 9', items, w: 270, x: 8, y: 8, max: 9, depth: 1260 });
+    if (i < 0 || i === items.length - 1) return;
+    if (i === 0) { Object.assign(S.flags, { kernel: true, ch5: true, ch5done: true, prime: true, ch6: true, shoreIntro: true, ritualReady: true, ch7: true, miraSaved: true, ch8: true, leaning: S.flags.leaning || 'balance' });
+      Q('main7', 2, 'done'); Q('main8', 1, 'done'); if (!quest('main9')) Q('main9', 0); }
+    const go = { 1: ['threshold', 11, 18], 2: ['door', 9, 12], 3: ['staticsea', 14, 18] }[i];
+    if (go) { w.enter(go[0], go[1], go[2], 'up'); dlg.hide(); return 'warped'; }
+    if (i >= 4 && i <= 6) { const r = ['restore', 'open', 'balance'][i - 4]; S.flags.ch8 = true; S.flags.finale = r; S.flags.endings = S.flags.endings || {}; S.flags.endings[r] = true; Q('main9', 1, r); }
+    if (i === 7) { S.rep = S.rep || {}; for (const f of ['root', 'unbound', 'syndicate']) S.rep[f] = (S.rep[f] || 0) + 3; }
+    if (i === 8) {
+      dlg.hide();
+      const cfg = w.trainerCfg('door_final'); cfg.ally = allyFor('council'); cfg.foes.forEach(f => { f.boost = 1.25; f.hp = stats(f).hp; });
+      const r = await w.battle(cfg); if (r === 'lose') healAll();
+      return 'warped';
+    }
+    if (i === 9) {
+      dlg.hide();
+      const boss = makeCreature('rootkeeper', 78); boss.boost = 1.6; boss.hp = stats(boss).hp;
+      const r = await w.battle({ kind: 'boss', trainer: 'rkboss', foes: [boss], music: 'final', noBind: 'It is far too strong to bind right now!' });
       if (r === 'lose') healAll();
       return 'warped';
     }

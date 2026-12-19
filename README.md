@@ -137,6 +137,24 @@ After Chapter 6, the thorns east of the Unbound camp wither away. The path leads
 - A new Void weather in the Hollow, 3 new Architect logs (including LOG 000), 16 new moves, 3 new music tracks and 5 new achievements.
 - Dev menu: Phase 8 tools jump to Act 3, finish chapters or side quests, free Kade, add faction trust, and test the Kade double battle or the Hollowmaw fight.
 
+**Finale and post-game (Phase 9).**
+
+After Chapter 8, the black water where Hollowmaw sank drains away into a passage north.
+
+- **Chapter 9: The Door.** The Threshold (Lv 72–76) is a bridge of light over nothing, with a Warden, an Unbound zealot and a Syndicate elite racing you to the Door. Vesna waits halfway across and finally tells you how she knew the Architect.
+- **Three endings.** At the Door, every faction is waiting, and you choose:
+  - **Restore** (ROOTKEEPER): fight Mira and the Elder with ROOTKEEPER beside you, then Hollowmaw.
+  - **Open the Door** (the Unbound): fight Warden Prime and the last Wardens with Mira beside you, then ROOTKEEPER itself.
+  - **Balance** (the true ending): only possible with +3 trust in all three factions. The council fights beside you against the Door's guardian Janusgate and Hollowmaw together.
+  Each ending has its own epilogue and credits. Afterwards you can relive the choice at the Door to see the others.
+- **Post-game.**
+  - The Door opens onto the Static Sea (Lv 78–86), where Glitch Storms make Glitched Mythcodes 8 times as common. The Glitch Hunter there rewards you for Glitched species you've bound, including a Glitch Radar that doubles the odds everywhere.
+  - Bind the three legendaries of Act 3: Janusgate (in the Door), ROOTKEEPER (beside it) and Hollowmaw (asleep in the Static Sea).
+  - The Arena's Legend Tier (Lv 79–83): Kade, Mira and Champion Vega, Unchained.
+- **26 new species**, including Anubis, Quetzalcoatl, Yatagarasu, Jörmungandr, Baba Yaga's hut, Mothman, Sleipnir, Ammit, Cockatrice, Pixiu, Manticore, Tikbalang and Nekomata lines, plus Janusgate and ROOTKEEPER. The Codex now has 137 species.
+- Two new passives (Two-Faced, Architect), 15 new moves, Glitch Storm weather, 3 new music tracks, 3 new Architect logs, 3 new outfits and 7 new achievements.
+- Dev menu: Phase 9 tools jump to the finale zones, set an ending, and test the Balance battle or the ROOTKEEPER fight.
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map
@@ -151,7 +169,7 @@ Saves are stored in the browser under the key `mythcode-save-v2`.
 | `js/battle.js` | The battle scene. |
 | `js/double.js` | Double battles (extends the battle scene). |
 | `js/world.js`  | The overworld, the UI overlay, the title and boot scenes, and game setup. |
-| `js/story.js`  | Acts 2 and 3: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
+| `js/story.js`  | Acts 2 and 3 and the finale: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
 
 ## How to extend it
 

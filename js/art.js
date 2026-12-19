@@ -1118,7 +1118,194 @@ const Art = (() => {
     if (s) { eye(p, 16, 30 - r * 2 - 1, glow, '#ffffff'); p.layer(l => { l.path([[6, 18], [2, 12], [4, 8]], rim, 2); l.path([[26, 18], [30, 12], [28, 8]], rim, 2); }); }
     p.outline();
   }
+  // ---------- Phase 9 ----------
+  // Anubis: jackal judge with a scale of light (Moon/Code)
+  function anubis(p, s) {
+    const fur = s ? '#1a1a2a' : '#2a2a3a', gold = '#ffd34d', cloth = '#3a74c4', glow = '#5ef2d6';
+    if (s) { p.layer(l => { l.rect(11, 22, 4, 9, fur); l.rect(18, 22, 4, 9, fur); }); p.layer(l => { l.rect(10, 12, 13, 11, fur); l.rect(9, 18, 15, 5, cloth); }); p.rect(9, 18, 15, 1, gold); p.rect(9, 22, 15, 1, gold);
+      p.layer(l => { l.path([[22, 14], [27, 18], [28, 10]], fur, 2); }); p.line(28, 4, 28, 10, gold); p.line(25, 6, 31, 6, gold); p.ring(25, 8, 1.5, glow); p.ring(31, 8, 1.5, glow); }
+    else { p.layer(l => { l.rect(12, 24, 3, 7, fur); l.rect(20, 24, 3, 7, fur); l.path([[24, 22], [29, 18], [30, 14]], fur, 2); }); p.layer(l => l.ell(17, 21, 8, 5, fur)); p.rect(10, 18, 6, 2, gold); }
+    const hy = s ? 7 : 12;
+    p.layer(l => { l.ell(12, hy, 5, 4, fur); l.poly([[9, hy + 1], [2, hy + 3], [3, hy + 4], [9, hy + 3]], fur); l.poly([[11, hy - 3], [12, hy - 10], [14, hy - 3]], fur); l.poly([[14, hy - 3], [16, hy - 9], [17, hy - 2]], fur); });
+    p.set(12, hy - 7, gold); p.set(15, hy - 6, gold);
+    eye(p, 9, hy - 1, gold, '#ffffff'); p.line(10, hy + 3, 16, hy + 3, gold);
+    p.outline();
+  }
+  // Quetzalcoatl: feathered sky serpent (Sun/Storm)
+  function quetzal(p, s) {
+    const body = s ? '#2fb86a' : '#5ad68a', feather = ['#ff4f8b', '#ffd34d', '#3a74c4', '#5ef2d6'], belly = '#f4e8a0';
+    p.layer(l => l.path(s ? [[31, 26], [24, 30], [16, 26], [20, 18], [27, 14], [24, 7], [14, 6]] : [[30, 26], [22, 29], [15, 25], [18, 18], [14, 12]], body, 3 + s));
+    const fs = s ? [[24, 30], [16, 26], [20, 18], [27, 14], [24, 7]] : [[22, 29], [15, 25], [18, 18]];
+    fs.forEach(([x, y], i) => p.layer(l => l.poly([[x, y - 1], [x + 2, y - 6], [x + 4, y - 1]], feather[i % 4]), { shade: false }));
+    const hx = s ? 10 : 11, hy = s ? 6 : 11;
+    p.layer(l => { l.ell(hx, hy, 4, 3, body); l.poly([[hx - 3, hy], [hx - 8, hy + 1], [hx - 3, hy + 2]], body); });
+    p.layer(l => { for (let i = 0; i < (s ? 5 : 3); i++) l.poly([[hx + 1, hy - 2], [hx - 2 + i * 3, hy - 8 - (i % 2) * 2], [hx + 1 + i * 2, hy - 2]], feather[i % 4]); }, { shade: false });
+    eye(p, hx - 2, hy - 1, INK, '#ffe14d'); p.line(hx - 7, hy + 1, hx - 3, hy + 1, belly);
+    if (s) { p.layer(l => { l.poly([[18, 16], [8, 12], [6, 20]], feather[3]); l.poly([[18, 16], [11, 20], [10, 26]], feather[2]); }, { shade: false }); }
+    p.outline();
+  }
+  // Yatagarasu: three-legged sun crow (Sun/Pulse)
+  function yatagarasu(p, s) {
+    const black = s ? '#141022' : '#2a2440', sun = '#ffb03a', glow = '#ffe14d';
+    if (s) p.layer(l => l.ell(18, 12, 12, 12, '#ff7a3c'), { shade: false });
+    if (s) p.ell(18, 12, 10, 10, sun);
+    p.layer(l => { [12, 16, 20].forEach(x => l.path([[x, 22], [x - 1, 29], [x - 3, 30]], sun)); });
+    p.layer(l => l.ell(17, 18, 7 + s, 6 + s, black));
+    p.layer(l => l.poly(s ? [[18, 14], [31, 6], [30, 20], [22, 22]] : [[18, 15], [28, 12], [26, 21]], black));
+    p.layer(l => { l.ell(10, 11, 4 + s, 4, black); l.poly([[7, 11], [1, 13], [7, 14]], glow); });
+    eye(p, 8, 10, glow, '#ffffff');
+    p.layer(l => l.poly([[22, 20], [30, 26], [24, 24]], black));
+    p.outline();
+  }
+  // Jormungandr: chrome world serpent biting its tail (Storm/Chrome)
+  function jormungandr(p, s) {
+    const scale = s ? '#2a4a6a' : '#3a6a8a', chrome = '#c3ccd4', glow = '#5ef2d6', belly = '#9fd8e8';
+    const r = s ? 11 : 8, cy = s ? 17 : 19, pts = [];
+    for (let a = 3.5; a <= 3.5 + 5.6; a += 0.25) pts.push([16 + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    p.layer(l => l.path(pts, scale, 4 + s));
+    p.path(pts.slice(4, -4).map(([x, y]) => [16 + (x - 16) * 0.8, cy + (y - cy) * 0.8]), belly);
+    pts.forEach(([x, y], i) => { if (i % 3 === 1) p.set(Math.round(x), Math.round(y - 1), chrome); });
+    const hx = 16 - r, hy = cy;
+    p.layer(l => { l.ell(hx + 1, hy - 1, 4 + s, 3 + s, scale); l.poly([[hx - 2, hy - 2], [hx - 5, hy], [hx, hy + 2]], scale); });
+    eye(p, hx, hy - 2, INK, glow); p.set(hx - 4, hy, '#ffffff'); p.set(hx - 2, hy + 1, '#ffffff');
+    if (s) { p.layer(l => { l.poly([[hx + 2, hy - 3], [hx + 5, hy - 8], [hx + 4, hy - 2]], chrome); l.poly([[hx + 4, hy - 2], [hx + 8, hy - 6], [hx + 6, hy - 1]], chrome); }); p.ring(16, cy, 3, glow); p.set(16, cy, '#ffffff'); }
+    p.outline();
+  }
+  // Baba Yaga's hut: a cabin on chicken legs (Chrome/Moon)
+  function yaga(p, s) {
+    const wood = s ? '#4a3a3a' : '#6a4a3a', roof = s ? '#2a1a2a' : '#3a2a2a', leg = '#ffb03a', win = '#ffe14d';
+    p.layer(l => { l.path([[12, 18], [10, 24], [13, 28], [10, 31]], leg, 2); l.path([[20, 18], [22, 24], [19, 28], [22, 31]], leg, 2); l.path([[10, 31], [7, 31]], leg); l.path([[22, 31], [25, 31]], leg); });
+    p.layer(l => { l.rect(7 - s, 9 - s, 18 + s * 2, 11 + s, wood); for (let y = 10 - s; y < 20; y += 2) l.line(7 - s, y, 24 + s, y, dk(wood, 0.2)); });
+    p.layer(l => l.poly([[5 - s, 10 - s], [16, 1 - s], [27 + s, 10 - s]], roof));
+    p.rect(9, 12, 4, 4, win); p.set(11, 13, INK); p.rect(19, 12, 4, 4, win); p.set(21, 13, INK);
+    p.rect(14, 15, 4, 5, '#1a1020');
+    if (s) { p.rect(22, 0, 2, 5, '#5a5878'); p.set(23, 0, '#ff4f8b'); p.ring(16, 6, 1.5, '#ff4f8b'); for (let x = 7; x < 26; x += 3) p.set(x, 20, '#f4f0e0'); }
+    p.outline();
+  }
+  // Mothman: red-eyed moth that haunts antennas (Pulse/Moon)
+  function mothman(p, s) {
+    const wing = s ? '#3a3046' : '#6a5a7a', body = s ? '#1a1420' : '#3a3046', eyec = '#ff2a5a', dust = '#b7a6ff';
+    p.layer(l => { l.poly([[16, 12], [1, 3 - s], [3, 20 + s * 2], [14, 20]], wing); l.poly([[17, 12], [31, 3 - s], [29, 20 + s * 2], [18, 20]], wing); }, { shade: false });
+    for (const [x, y] of [[6, 9], [26, 9], [7, 15], [25, 15]]) p.ring(x, y, 1.5 + s * 0.5, dust);
+    p.layer(l => { l.ell(16, 18, 3 + s, 8 + s, body); l.rect(14, 26, 1, 5, body); l.rect(18, 26, 1, 5, body); });
+    p.layer(l => l.ell(16, 8, 4 + s, 4, body));
+    p.path([[14, 5], [11, 0]], body); p.path([[18, 5], [21, 0]], body);
+    p.rect(13, 7, 2 + s, 2, eyec); p.rect(18 - s, 7, 2 + s, 2, eyec); p.set(13, 7, '#ffffff'); p.set(19, 7, '#ffffff');
+    p.outline();
+  }
+  // Sleipnir: eight-legged storm horse (Storm/Chrome)
+  function sleipnir(p, s) {
+    const coat = s ? '#c8ccd8' : '#9aa0b8', mane = s ? '#5ef2d6' : '#6fb7ff', hoof = '#3a3a5a';
+    p.layer(l => { for (let i = 0; i < (s ? 8 : 4); i++) { const x = 10 + i * (s ? 2.2 : 4); l.path([[x, 21], [x - 1, 30]], coat, 2); l.set(Math.round(x - 1), 30, hoof); } });
+    p.layer(l => { l.ell(18, 18, 10, 5, coat); l.path([[27, 16], [31, 21]], mane, 2); });
+    p.layer(l => { l.poly([[11, 16], [7, 6], [10, 5], [14, 14]], coat); l.ell(6, 6, 4, 3, coat); l.poly([[3, 6], [0, 8], [3, 9]], coat); });
+    p.layer(l => { for (let i = 0; i < 4; i++) l.path([[9 + i, 4 + i * 2], [12 + i * 2, 3 + i * 2]], mane, 2); }, { shade: false });
+    eye(p, 5, 5, INK, '#ffffff'); p.set(7, 2, coat); p.set(8, 1, coat);
+    if (s) { p.path([[24, 12], [27, 8], [25, 8], [28, 3]], '#ffe14d'); }
+    p.outline();
+  }
+  // Ammit: croc head, lion mane, hippo body; devours hearts (Virus/Sun)
+  function ammit(p, s) {
+    const croc = '#4a8a4a', mane = s ? '#ff7a3c' : '#c8964a', hippo = s ? '#8a5a6a' : '#a87a7a', teeth = '#ffffff';
+    p.layer(l => { l.rect(13, 24, 5, 7, hippo); l.rect(22, 24, 5, 7, hippo); });
+    p.layer(l => l.ell(20, 21, 10, 6 + s, hippo));
+    p.layer(l => l.ell(11, 14, 6 + s, 7 + s, mane));
+    p.layer(l => { l.rect(1 - s, 11, 11, 4, croc); l.rect(1 - s, 15, 10, 2, croc); l.ell(10, 12, 4, 3, croc); });
+    for (let x = 2; x < 10; x += 2) { p.set(x, 15, teeth); }
+    eye(p, 9, 10, '#ffe14d', '#ffffff');
+    if (s) { p.ring(22, 18, 2, '#ff2a5a'); p.set(22, 18, '#ff2a5a'); p.layer(l => l.path([[29, 20], [31, 14], [29, 12]], hippo, 2)); }
+    p.outline();
+  }
+  // Cockatrice: rooster-serpent with a petrifying glare (Virus/Chrome)
+  function cockatrice(p, s) {
+    const feather = s ? '#e8e0d0' : '#d8c8a8', comb = '#ff2a5a', tail = s ? '#4fb85a' : '#3a8a4a', beak = '#ffb03a';
+    p.layer(l => l.path([[22, 22], [28, 26], [31, 20], [28, 14]], tail, 2 + s)); p.set(28, 13, '#ff4f8b');
+    p.layer(l => { l.path([[14, 23], [13, 30]], beak); l.path([[19, 23], [20, 30]], beak); });
+    p.layer(l => l.ell(17, 19, 7, 5 + s, feather));
+    p.layer(l => l.poly([[18, 16], [27, 12], [25, 21]], dk(feather, 0.15)));
+    p.layer(l => { l.ell(10, 11, 4, 4, feather); l.poly([[7, 10], [3, 12], [7, 13]], beak); l.poly([[9, 7], [10, 4], [11, 6], [12, 3], [13, 7]], comb); });
+    eye(p, 8, 10, s ? '#5ef2d6' : INK, '#ffffff'); p.set(8, 14, comb);
+    if (s) { p.ring(8, 10, 4, '#5ef2d6', a => a > 1 && a < 5.3); }
+    p.outline();
+  }
+  // Pixiu: winged lion that hoards gold (Sun/Chrome)
+  function pixiu(p, s) {
+    const fur = s ? '#ffd34d' : '#e8c070', mane = s ? '#ff7a3c' : '#c8964a', gold = '#ffe14d', jade = '#4fb85a';
+    p.layer(l => { l.rect(11, 23, 4, 8, fur); l.rect(21, 23, 4, 8, fur); });
+    p.layer(l => l.ell(18, 20, 9, 5 + s, fur));
+    p.layer(l => l.poly([[19, 16], [29 + s, 8 - s * 2], [26, 18]], s ? gold : '#f4e0a0'), { shade: false });
+    p.layer(l => { l.ell(10, 13, 6, 6, mane); l.ell(9, 14, 4, 4, fur); l.poly([[10, 8], [12, 2 - s], [13, 8]], jade); });
+    eye(p, 7, 13, INK, '#ffffff'); p.line(6, 17, 9, 17, INK);
+    p.ring(26, 28, 2, gold); p.set(26, 28, INK); if (s) { p.ring(30, 29, 1.5, gold); p.ring(4, 28, 2, gold); p.set(4, 28, INK); }
+    p.outline();
+  }
+  // Manticore: lion with a man's grin and a scorpion tail (Virus/Moon)
+  function manticore(p, s) {
+    const fur = s ? '#8a3a3a' : '#b8684a', mane = s ? '#3a1a2a' : '#6a3a2a', sting = '#b7a6ff';
+    p.layer(l => l.path([[24, 18], [28, 12], [27, 5], [22, 3]], fur, 2 + s)); p.layer(l => l.poly([[22, 1], [18, 4], [23, 5]], sting)); if (s) p.set(20, 3, '#ff2a5a');
+    p.layer(l => { l.rect(11, 23, 4, 8, fur); l.rect(21, 23, 4, 8, fur); });
+    p.layer(l => l.ell(18, 20, 9, 5, fur));
+    p.layer(l => { l.ell(10, 14, 7, 7, mane); l.ell(9, 15, 4, 5, '#e0b090'); });
+    eye(p, 7, 13, '#ffe14d', '#ffffff'); eye(p, 11, 13, '#ffe14d', '#ffffff');
+    p.rect(7, 18, 5, 1, INK); for (let x = 7; x < 12; x += 1) p.set(x, 18, x % 2 ? '#ffffff' : INK);
+    if (s) { p.layer(l => l.poly([[18, 16], [26, 10], [27, 18]], '#5a2a3a')); }
+    p.outline();
+  }
+  // Tikbalang: a tall horse-headed trickster of the crossroads (Storm/Moon)
+  function tikbalang(p) {
+    const skin = '#4a3a3a', mane = '#2a2440', glow = '#b7a6ff';
+    p.layer(l => { l.path([[13, 20], [11, 26], [14, 31]], skin, 2); l.path([[19, 20], [21, 26], [18, 31]], skin, 2); });
+    p.layer(l => { l.rect(12, 11, 8, 10, skin); l.path([[12, 12], [7, 18], [8, 24]], skin, 2); l.path([[20, 12], [25, 18], [24, 24]], skin, 2); });
+    p.layer(l => { l.ell(13, 6, 4, 3, skin); l.poly([[10, 6], [3, 9], [4, 11], [11, 9]], skin); });
+    p.layer(l => { for (let i = 0; i < 5; i++) l.path([[15 + i, 3 + i * 2], [19 + i, 3 + i * 2]], mane, 2); }, { shade: false });
+    eye(p, 10, 5, glow, '#ffffff'); p.set(4, 10, INK);
+    p.path([[26, 4], [28, 8], [26, 9], [29, 13]], '#ffe14d');
+    p.outline();
+  }
+  // Nekomata: a two-tailed cat ghost with wisps on its tails (Moon/Pulse)
+  function nekomata(p) {
+    const fur = '#e8e4f0', patch = '#3a3046', wisp = '#5ef2d6';
+    p.layer(l => { l.path([[23, 22], [27, 14], [25, 6]], fur, 2); l.path([[24, 23], [30, 18], [31, 10]], fur, 2); });
+    p.ring(25, 4, 2, wisp); p.ring(31, 8, 1.5, wisp);
+    p.layer(l => { l.rect(11, 24, 3, 7, fur); l.rect(20, 24, 3, 7, fur); });
+    p.layer(l => l.ell(17, 21, 8, 5, fur)); p.ell(19, 19, 3, 2, patch);
+    p.layer(l => { l.ell(10, 14, 5, 5, fur); l.poly([[6, 11], [6, 5], [10, 10]], fur); l.poly([[11, 10], [14, 5], [14, 11]], patch); });
+    eye(p, 7, 13, '#ffe14d', '#ffffff'); eye(p, 11, 13, '#ffe14d', '#ffffff'); p.set(9, 16, '#ff8fc8');
+    p.outline();
+  }
+  // Janusgate: the Door's two-faced guardian, half dawn and half dusk (Code/Moon)
+  function janus(p) {
+    const stone = '#c8c4d4', dawn = '#ffd34d', dusk = '#7a5fc8', glow = '#5ef2d6', dark = '#1a1430';
+    p.layer(l => { l.rect(4, 4, 6, 27, stone); l.rect(22, 4, 6, 27, stone); l.rect(4, 1, 24, 5, stone); });
+    p.rect(10, 6, 12, 25, dark);
+    for (let y = 8; y < 30; y += 3) { p.set(12 + (y % 2), y, glow); p.set(19 - (y % 2), y + 1, glow); }
+    p.layer(l => { l.ell(11, 15, 5, 6, dawn); l.ell(21, 15, 5, 6, dusk); });
+    eye(p, 8, 13, INK, '#ffffff'); p.line(7, 18, 10, 18, INK);
+    eye(p, 23, 13, glow, '#ffffff'); p.line(22, 18, 25, 18, glow);
+    p.rect(15, 9, 2, 13, stone); p.ring(16, 26, 2, glow); p.set(16, 26, '#ffffff');
+    p.rect(7, 2, 2, 2, dawn); p.rect(23, 2, 2, 2, dusk);
+    p.outline();
+  }
+  // ROOTKEEPER: the Architect's backup, a figure of pale light with a halo of logs (Code/Sun)
+  function rootkeeperMon(p) {
+    const light = '#e8f8ff', pale = '#9fe8ff', gold = '#ffd34d', glow = '#5ef2d6';
+    p.layer(l => l.ring(16, 11, 9, gold, a => a > 1.2 && a < 1.95), { shade: false });
+    p.layer(l => l.poly([[10, 14], [22, 14], [27, 31], [5, 31]], pale));
+    p.layer(l => l.poly([[12, 14], [20, 14], [22, 31], [10, 31]], light));
+    for (let y = 18; y < 31; y += 3) p.line(12, y, 20, y, glow);
+    p.layer(l => { l.path([[10, 16], [3, 22], [2, 27]], pale, 2); l.path([[22, 16], [29, 22], [30, 27]], pale, 2); });
+    p.layer(l => l.ell(16, 9, 4, 5, light));
+    p.rect(13, 8, 6, 1, '#2a2440'); p.set(14, 8, glow); p.set(17, 8, glow);
+    [[2, 28], [30, 28], [16, 1]].forEach(([x, y]) => { p.rect(x - 1, y - 1, 2, 2, gold); });
+    p.outline();
+  }
   const CREATURES = {
+    anubit: p => anubis(p, 0), anubyte: p => anubis(p, 1), quetzbit: p => quetzal(p, 0), quetzalcode: p => quetzal(p, 1),
+    yatabit: p => yatagarasu(p, 0), yatagate: p => yatagarasu(p, 1), jormbit: p => jormungandr(p, 0), jormungate: p => jormungandr(p, 1),
+    yagahut: p => yaga(p, 0), yagafort: p => yaga(p, 1), mothbit: p => mothman(p, 0), mothmanix: p => mothman(p, 1),
+    sleipbit: p => sleipnir(p, 0), sleipnode: p => sleipnir(p, 1), ammitot: p => ammit(p, 0), ammitron: p => ammit(p, 1),
+    cockabit: p => cockatrice(p, 0), cockatrix: p => cockatrice(p, 1), pixibit: p => pixiu(p, 0), pixiuvault: p => pixiu(p, 1),
+    mantibit: p => manticore(p, 0), manticode: p => manticore(p, 1), tikbalink: tikbalang, nekomatrix: nekomata, janusgate: janus, rootkeeper: rootkeeperMon,
     levibit: p => leviathan(p, 0), leviathread: p => leviathan(p, 1), leviacore: p => leviathan(p, 2),
     fenribit: p => fenrir(p, 0), fenrisync: p => fenrir(p, 1), umibit: p => umibozu(p, 0), umibozen: p => umibozu(p, 1),
     bunyipup: p => bunyip(p, 0), bunyiprime: p => bunyip(p, 1), gashabit: p => gashadokuro(p, 0), gashadoku: p => gashadokuro(p, 1),
@@ -1354,6 +1541,9 @@ const Art = (() => {
     nullshore:{ g: '#d8d0b8', g2: '#c8bea4', g3: '#e8e2d0', path: '#a89c84', path2: '#8a7e68', tree: '#5a6a7a', trunk: '#3a4a5a', circ: '#5ef2d6', tall: '#8a9a7a', tall2: '#6a7a5e', water: '#2a3a4e', water2: '#4a6a86', bits: '#9fe8ff' },
     foundry:{ g: '#3a2a24', g2: '#30221e', g3: '#4a3830', path: '#5a4a40', path2: '#ffb03a', tree: '#2a1e1a', trunk: '#1a1210', circ: '#ffb03a', tall: '#4a3a30', tall2: '#3a2c24', water: '#d8501f', water2: '#ffb03a', bits: '#fff0b0' },
     hollow: { g: '#1e0e18', g2: '#180a14', g3: '#2a1222', path: '#4a1028', path2: '#ff2a5a', tree: '#3a1428', trunk: '#2a0a1a', circ: '#ff2a5a', tall: '#2a0e2a', tall2: '#1a0620', water: '#000000', water2: '#2a0618', bits: '#5ef2d6' },
+    threshold:{ g: '#34326a', g2: '#2a2858', g3: '#44428a', path: '#4a4a96', path2: '#9fe8ff', tree: '#06061a', trunk: '#14122e', circ: '#ffd34d', tall: '#2a2a5a', tall2: '#1e1e48', water: '#04040e', water2: '#2a2a6a', bits: '#ffffff' },
+    door:   { g: '#e8e4f0', g2: '#d0cce0', g3: '#f8f6fc', path: '#e8c870', path2: '#c9a04a', tree: '#ffffff', trunk: '#a8a0c0', circ: '#ffd34d', tall: '#d8d0e8', tall2: '#c0b8d8', water: '#1a1430', water2: '#ffd34d', bits: '#ffd34d' },
+    staticsea:{ g: '#4a4a54', g2: '#3a3a44', g3: '#6a6a74', path: '#8a8a94', path2: '#6a6a74', tree: '#2a2a32', trunk: '#1a1a22', circ: '#ff4f8b', tall: '#5e5e6e', tall2: '#44444e', water: '#16161e', water2: '#9a9aa8', bits: '#ff4f8b' },
     citadel:{ g: '#c9d3dc', g2: '#b4c0cc', g3: '#e2e8f0', path: '#8a96a8', path2: '#5ef2d6', tree: '#e8eef6', trunk: '#6a7688', circ: '#5ef2d6', tall: '#9ab0c8', tall2: '#7a90a8', water: '#0a1a2a', water2: '#5ef2d6', bits: '#5ef2d6' },
     shrine: { g: '#3d3654', g2: '#322c46', g3: '#4a4266', path: '#c9a04a', path2: '#9c7a34', tree: '#262b3a', trunk: '#2b3042', circ: '#5ef2d6', tall: '#5a2f73', tall2: '#40215a', water: '#0d0b1a', water2: '#1a1533', bits: '#b7a6ff' },
   };
@@ -1361,7 +1551,7 @@ const Art = (() => {
 
   function groundTile(T, theme, x, y) {
     const p = new PX(16, 16); p.rect(0, 0, 16, 16, T.g);
-    if (theme === 'shrine' || theme === 'city' || theme === 'archive' || theme === 'kernel' || theme === 'citadel' || theme === 'bazaar' || theme === 'foundry') {
+    if (theme === 'shrine' || theme === 'city' || theme === 'archive' || theme === 'kernel' || theme === 'citadel' || theme === 'bazaar' || theme === 'foundry' || theme === 'door') {
       p.rect(0, 15, 16, 1, T.g2); p.rect(15, 0, 1, 16, T.g2); p.rect(0, 0, 16, 1, T.g3); p.rect(0, 0, 1, 16, T.g3);
       if (rnd(x, y, 9) < 0.2) { p.path([[3, 8], [8, 8], [8, 4], [12, 4]], mix(T.g, T.circ, 0.35)); p.set(12, 4, mix(T.g, T.circ, 0.7)); }
     } else {
@@ -1455,6 +1645,25 @@ const Art = (() => {
         p.path([[0, Math.floor(rnd(x, y, 20) * 16)], [8, Math.floor(rnd(x, y, 21) * 16)], [15, Math.floor(rnd(x, y, 22) * 16)]], '#5a1030');
         if (rnd(x, y, 30) < 0.25) { const ex = 3 + Math.floor(rnd(x, y, 31) * 9), ey = 3 + Math.floor(rnd(x, y, 32) * 9); p.rect(ex, ey, 2, 2, '#ff2a5a'); p.set(ex, ey, '#ffffff'); }
         if (rnd(x, y, 40) < 0.15) p.set(Math.floor(rnd(x, y, 41) * 16), Math.floor(rnd(x, y, 42) * 16), '#5ef2d6');
+        return p;
+      }
+      if (theme === 'threshold') {
+        const p = new PX(16, 16); p.rect(0, 0, 16, 16, '#04040e');
+        for (let i = 0; i < 4; i++) p.set(Math.floor(rnd(x, y, i) * 16), Math.floor(rnd(x, y, i + 7) * 16), rnd(x, y, i + 3) < 0.3 ? '#ffd34d' : '#9a9ac8');
+        if (rnd(x, y, 12) < 0.18) { p.rect(5, 2, 6, 13, '#2a2a5a'); p.rect(5, 2, 6, 1, '#4a4a8a'); p.rect(7, 5, 2, 6, '#5ef2d6'); p.rect(5, 14, 6, 1, '#14122e'); }
+        return p;
+      }
+      if (theme === 'door') {
+        const p = new PX(16, 16), face = (CUR_ROWS && CUR_ROWS[y + 1] || '')[x] !== '#';
+        p.rect(0, 0, 16, 16, face ? '#d8d0e8' : '#6a6288'); p.rect(0, 0, 16, 1, face ? '#f8f6fc' : '#7a729a'); p.rect(0, 15, 16, 1, face ? '#8a82a6' : '#4a4268');
+        if (face) { p.rect(2, 2, 3, 12, '#f4f0fa'); p.rect(11, 2, 3, 12, '#f4f0fa'); p.rect(0, 13, 16, 1, '#ffd34d'); if (rnd(x, y, 3) < 0.4) p.rect(7, 5, 2, 4, '#ffd34d'); }
+        else if (rnd(x, y, 4) < 0.3) p.set(8, 8, '#ffd34d');
+        return p;
+      }
+      if (theme === 'staticsea') {
+        const p = new PX(16, 16);
+        for (let j = 0; j < 16; j++) for (let i = 0; i < 16; i++) { const r = rnd(x * 16 + i, y * 16 + j, 5); p.set(i, j, r < 0.33 ? '#1a1a22' : r < 0.66 ? '#4a4a54' : r < 0.97 ? '#8a8a94' : '#ff4f8b'); }
+        p.rect(0, 0, 16, 1, '#c8c8d0'); p.rect(0, 15, 16, 1, '#0a0a10');
         return p;
       }
       if (theme === 'citadel') {

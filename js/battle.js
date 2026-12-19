@@ -15,6 +15,9 @@ const BTHEME = {
   citadel:{ sky: [0x8aa0b8, 0xeef4fa], ground: 0xc9d3dc, grid: 0x5ef2d6, orb: 0xffffff, plat: 0xe2e8f0, hills: 0xaebbcb },
   nullshore:{ sky: [0x5a6a7a, 0xc8d4dc], ground: 0xd8d0b8, grid: 0x5ef2d6, orb: 0xffffff, plat: 0xc8bea4, hills: 0x3a4a5a },
   foundry:{ sky: [0x1a0a06, 0x6a2a10], ground: 0x3a2a24, grid: 0xffb03a, orb: 0xff7a3c, plat: 0x5a4034, hills: 0x241410 },
+  threshold:{ sky: [0x04040e, 0x2a2a6a], ground: 0x1a1838, grid: 0x9fe8ff, orb: 0xffd34d, plat: 0x26244c, hills: 0x06061a },
+  door:   { sky: [0xa8a0c0, 0xf8f6fc], ground: 0xe8e4f0, grid: 0xffd34d, orb: 0xffffff, plat: 0xd0cce0, hills: 0xc0b8d8 },
+  staticsea:{ sky: [0x16161e, 0x6a6a74], ground: 0x4a4a54, grid: 0xff4f8b, orb: 0xc8c8d0, plat: 0x3a3a44, hills: 0x1a1a22 },
   hollow: { sky: [0x000000, 0x2a0618], ground: 0x14060e, grid: 0xff2a5a, orb: 0xff2a5a, plat: 0x2a0a1a, hills: 0x0a0208, eclipse: true },
   shrine: { sky: [0x0c0918, 0x2d2347], ground: 0x251f3a, grid: 0xb7a6ff, orb: 0xff5fa2, plat: 0x3a3158, hills: 0x171329, eclipse: true },
 };
@@ -31,7 +34,7 @@ function envMul(u, t, m) {
   if ((pu === 'conductor' || pu === 'thunderlord') && (m.type === 'Storm' || m.type === 'Pulse')) x *= 1.2;
   if (pu === 'kindler' && m.type === 'Sun') x *= 1.2;
   if (pu === 'sprouter' && m.type === 'Bloom') x *= 1.2;
-  if (pu === 'decoder' && m.type === 'Code') x *= 1.2;
+  if ((pu === 'decoder' || pu === 'architect') && m.type === 'Code') x *= 1.2;
   if (pt === 'heatsink' && m.type === 'Sun') x *= 0.75;
   if (pt === 'insulated' && m.type === 'Pulse') x *= 0.5;
   if (W.boost === m.type) x *= 1.3;
@@ -44,10 +47,11 @@ function calcDamage(u, t, m, su, stt) {
   const amp = u.held && ITEMS[u.held].amp === m.type ? 1.2 : 1;
   let eff = effectiveness(m.type, sp(t.id).types);
   if (pu === 'rootaccess' && eff < 1) eff = 1;
+  const gate = pt === 'twofaced' && eff > 1 ? 0.7 : 1;
   const stab = m.type && sp(u.id).types.includes(m.type) ? 1.5 : 1;
   const mine = G.state && G.state.team && G.state.team.includes(u);
   const crit = Math.random() < 0.0625 * (mine && friend(u) >= 200 ? 2 : 1);
-  const d = ((2 * u.lvl / 5 + 2) * m.pow * atk / def / 50 + 2) * stab * eff * amp * envMul(u, t, m) * (crit ? 1.5 : 1) * (0.85 + Math.random() * 0.15);
+  const d = ((2 * u.lvl / 5 + 2) * m.pow * atk / def / 50 + 2) * stab * eff * gate * amp * envMul(u, t, m) * (crit ? 1.5 : 1) * (0.85 + Math.random() * 0.15);
   return { dmg: Math.max(1, Math.floor(d)), eff, crit };
 }
 

@@ -14,7 +14,7 @@ function newState() {
 const has = k => (G.state.bag[k] || 0) > 0;
 function addItem(k, n = 1) { const b = G.state.bag; b[k] = (b[k] || 0) + n; if (ITEMS[k].cat === 'key' && !ITEMS[k].stack) b[k] = Math.min(1, b[k]); }
 // can this creature receive status st? (one status at a time, and some types are immune)
-const PASSIVE_IMMUNE = { firewall: ['virus'], heatsink: ['heat'], forgeheart: ['heat'], thunderlord: ['jam'], worldmemory: ['heat', 'dorm', 'jam', 'virus'] };
+const PASSIVE_IMMUNE = { firewall: ['virus'], heatsink: ['heat'], forgeheart: ['heat'], thunderlord: ['jam'], worldmemory: ['heat', 'dorm', 'jam', 'virus'], architect: ['virus'] };
 function canInflict(c, st) {
   if (c.hp <= 0 || c.status) return false;
   if (STATUS[st].immune && sp(c.id).types.includes(STATUS[st].immune)) return false;
@@ -34,7 +34,7 @@ function fieldUser(ab) {
 }
 const sp = id => SPECIES_BY_ID[id] || (id && id.startsWith('x_') ? spliceSp(id) : undefined);
 // ---------- Splices: hybrid species made in the Splicing Lab. id = x_<body>_<code> ----------
-const NO_SPLICE = ['ouroboot', 'hephaestack', 'raijinet', 'akashroot', 'loopback', 'hollowmaw'];
+const NO_SPLICE = ['ouroboot', 'hephaestack', 'raijinet', 'akashroot', 'loopback', 'hollowmaw', 'janusgate', 'rootkeeper'];
 const SPLICE_CACHE = {};
 function blendName(a, b) {
   const v = /[aeiouy]/i, ends = i => i <= a.length && v.test(a[i - 1]);
@@ -77,7 +77,7 @@ function makeSplice(body, code) {
   return c;
 }
 // ---------- Glitched variants ----------
-const glitchRate = () => G.state.flags.glitchlens ? 1 / 128 : 1 / 256;
+const glitchRate = () => (G.state.flags.glitchlens ? 1 / 128 : 1 / 256) * (typeof ENV !== 'undefined' && ENV.weather === 'glitch' ? 8 : 1) * (G.state.bag && G.state.bag.glitchradar ? 2 : 1);
 const expFor = l => Math.floor(0.8 * l * l * l);
 function stats(c) {
   const b = sp(c.id).base, l = c.lvl, f = v => Math.floor(v * 2 * l / 100) + 5;
@@ -173,6 +173,7 @@ function weatherParticle(scene, w, x0, y0, ww, hh, depth) {
   else if (w === 'snow') { if (r() < 0.6) return; const p = add(x0 + r() * ww, y0 - 6, 0xffffff, 1, 1); scene.tweens.add({ targets: p, y: y0 + hh, x: p.x + (r() - 0.5) * 60, duration: 3000 + r() * 2000, onComplete: () => p.destroy() }); }
   else if (w === 'static') { if (r() < 0.7) return; const p = add(x0 + r() * ww, y0 + r() * hh, 0xffe14d, 1, 1); scene.tweens.add({ targets: p, alpha: 0, duration: 200, yoyo: true, repeat: 1, onComplete: () => p.destroy() }); }
   else if (w === 'heat') { if (r() < 0.8) return; const p = add(x0 + r() * ww, y0 + hh, 0xffb03a, 0.5, 0.5).setAlpha(0.6); scene.tweens.add({ targets: p, y: y0 + r() * hh, alpha: 0, duration: 2500, onComplete: () => p.destroy() }); }
+  else if (w === 'glitch') { if (r() < 0.6) return; const c = [0xff4f8b, 0x5ef2d6, 0xffd34d, 0xffffff][Math.floor(r() * 4)]; const p = add(x0 + r() * ww, y0 + r() * hh, c, 2 + Math.floor(r() * 3), 1 + Math.floor(r() * 2)).setAlpha(0.9); scene.tweens.add({ targets: p, alpha: 0, x: p.x + (r() - 0.5) * 20, duration: 200 + r() * 400, onComplete: () => p.destroy() }); }
   else if (w === 'void') { if (r() < 0.7) return; const p = add(x0 + r() * ww, y0 + hh, r() < 0.7 ? 0xff2a5a : 0x5ef2d6, 1, 1).setAlpha(0.8); scene.tweens.add({ targets: p, y: y0 + r() * hh * 0.6, alpha: 0, duration: 1800 + r() * 1200, onComplete: () => p.destroy() }); }
   else if (w === 'pollen') { if (r() < 0.75) return; const p = add(x0 + r() * ww, y0 + r() * hh, r() < 0.5 ? 0xdcff8a : 0xffe14d, 0.5, 0.5); scene.tweens.add({ targets: p, x: p.x + 40, y: p.y - 20, alpha: 0, duration: 3000, onComplete: () => p.destroy() }); }
   else if (w === 'fog') { if (r() < 0.93) return; const p = scene.add.ellipse(x0 + r() * ww, y0 + r() * hh, 90, 30, 0xffffff, 0.08).setDepth(depth); scene.tweens.add({ targets: p, x: p.x + 60, alpha: 0, duration: 4000, onComplete: () => p.destroy() }); }
