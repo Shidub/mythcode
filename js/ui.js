@@ -276,7 +276,10 @@ async function codexScreen(scene) {
       const seen = G.state.seen[s.id], got = G.state.caught[s.id];
       if (seen) grid.add(scene.add.image(x + 36, y + 38, (got ? 'cr_' : 'crs_') + s.id).setScale(2));
       else grid.add(txt(scene, x + 36, y + 38, '?', { size: 32, color: '#3a3150', ox: 0.5, oy: 0.5 }));
-      grid.add(txt(scene, x + 4, y + 2, String(s.num).padStart(2, '0'), { size: 14, color: got ? COL.cyan : COL.dim }));
+      // number tag on a dark backing so it reads over the creature art
+      const nt = txt(scene, x + 4, y + 1, String(s.num).padStart(2, '0'), { size: 14, color: got ? COL.cyan : COL.dim });
+      const nb = scene.add.graphics(); nb.fillStyle(0x0d0a18, 0.85); nb.fillRect(x + 1, y + 1, nt.width + 6, 16);
+      grid.add(nb); grid.add(nt);
       grid.add(txt(scene, x + 36, y + 72, seen ? s.name : '???', { size: 14, ox: 0.5, color: got ? COL.text : COL.dim, fit: cw - 8 }));
       const z = scene.add.zone(x, y, cw - 4, ch - 4).setOrigin(0).setInteractive({ useHandCursor: true }); grid.add(z);
       z.on('pointerdown', () => { sel = i; chosen = i; });
