@@ -159,7 +159,7 @@ class BattleScene extends Phaser.Scene {
   }
   redrawExp(v) {
     const m = this.mine, a = expFor(m.lvl), b = expFor(m.lvl + 1);
-    this.myExp.clear(); bar(this.myExp, 274, 208, 188, 3, m.lvl >= 50 ? 1 : Phaser.Math.Clamp((v - a) / (b - a), 0, 1), 0x5ef2d6);
+    this.myExp.clear(); bar(this.myExp, 274, 208, 188, 3, m.lvl >= 100 ? 1 : Phaser.Math.Clamp((v - a) / (b - a), 0, 1), 0x5ef2d6);
   }
   animHp(c) {
     const which = c === this.mine ? 'me' : c === this.foe ? 'foe' : null;

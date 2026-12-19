@@ -191,6 +191,13 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 - **Syndicate Foundry:** a loading hall, a works floor with molten channels and catwalks, and the guarded gate to the ritual chamber.
 - **The Hollow:** a cavern that winds up past black pools to where the Maw sleeps.
 
+**Late-game balance.**
+
+- **The Kernel is no longer a wall.** Its trainers are 2 to 4 levels lower (Kade's ace is Lv 51, not 54), LOOPBACK's final form is Lv 57, not 61, and wild Mythcodes are Lv 45-50.
+- **Fuller late teams.** Ten trainers who had only two Mythcodes now have three, from the Fields to the Threshold (Syndicate scouts, a hunter, Citadel Wardens, the Entranced Unbound, Foundry engineers and the Syndicate Elite).
+- **Bosses outrank their zones.** Sable & Lt. Brask (Lv 66-68) now sit above the Foundry engineers. The Maw is Lv 73, the Threshold trainers are Lv 73-75, the final doubles are Lv 76-78, the Door is Lv 79 and the Rootkeeper is Lv 80.
+- **Fix:** the EXP bar now fills properly past Lv 50.
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map
