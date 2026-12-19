@@ -1944,7 +1944,7 @@ const Art = (() => {
     return compose(base, rawTile(theme, ';', x, y), m, T.tall2, mix(base.get(8, 8), '#000000', 0.22));
   }
   // continuous leafy canopy for forest walls (grove); scalloped edges, trunks along open bottoms
-  function forest(theme, x, y) {
+  function forest(theme, x, y, opt = {}) {
     const T = THEMES[theme], g = groundTile(T, theme, x, y), p = new PX(16, 16);
     const inF = c => c === '#';
     const n = (dx, dy) => inF(chAt(x + dx, y + dy));
@@ -1970,6 +1970,7 @@ const Art = (() => {
           const tx = (((X + 2) % 10) + 10) % 10, above = k => inside(px, py - k);
           const under = above(1) || above(2) || above(3) || above(4);
           if (under && tx >= 3 && tx <= 5 && py <= 15) c = tx === 3 ? lt(T.trunk, 0.15) : tx === 4 ? T.trunk : dk(T.trunk, 0.3);
+          else if (opt.drip && (tx === 7 || tx === 0) && (above(1) || above(2) || (above(3) && rnd(X, 0, 71) < 0.5)) && !(rnd(X, 0, 72) < 0.3)) c = (py + FRAME) % 5 === 0 && rnd(X, 0, 73) < 0.4 ? opt.glow : opt.drip;
           else if (under || above(5)) c = mix(c, '#000000', above(1) || above(2) ? 0.34 : 0.2);
         }
         p.set(px, py, c); continue;
@@ -1979,10 +1980,77 @@ const Art = (() => {
       const jx = (rnd(cx, cy, 61) - 0.5) * 2, jy = (rnd(cx, cy, 62) - 0.5) * 2;
       const dx = X - (cx * cs + 3 + jx), dy = Y + oy - (cy * cs + 3 + jy), d = Math.hypot(dx, dy);
       let c = d > 3.9 ? deep : d > 3.1 ? dark : (dx + dy < -2.2 && d < 2.8) ? (d < 1.4 ? lite2 : lite) : (dx + dy > 2 ? dark : T.tree);
-      if (rnd(X, Y, 91) < 0.005) c = T.circ;
+      if (opt.snow && dy < -0.6 && d < 3.4 && dx + dy < 1.5) c = dy < -1.8 ? '#ffffff' : opt.snow;
+      if (rnd(X, Y, 91) < (opt.glints || 0.005)) c = T.circ;
       const edgeHere = !inside(px + 1, py) || !inside(px - 1, py) || !inside(px, py - 1) || !inside(px, py + 1);
       p.set(px, py, edgeHere ? line : c);
     }
+    return p;
+  }
+  // rocky cliffs (volcano basalt, wastes monitor dunes): a raised top, with a face wherever the ground is below
+  const CLIFF = {
+    volcano: { top: '#5a4446', top2: '#6a5252', spec: '#7e6262', face: '#2e2022', face2: '#22171a', line: '#120a0c', glow: '#ff7a3c', glow2: '#ffd36a' },
+    wastes: { top: '#c9ad86', top2: '#d6bc96', spec: '#a68860', face: '#8a7052', face2: '#74603f', line: '#4a3a2a', glow: '#5ef2d6', glow2: '#ff8fc8' },
+  };
+  function cliff(theme, x, y) {
+    const C = CLIFF[theme], T = THEMES[theme], g = groundTile(T, theme, x, y), p = new PX(16, 16);
+    const m = blob(x, y, c => c === '#', 1, 4, 1), S = m.sides.S, FH = 6;
+    for (let py = 0; py < 16; py++) for (let px = 0; px < 16; px++) {
+      const X = x * 16 + px, Y = y * 16 + py;
+      if (!m(px, py)) { // shadow at the cliff foot
+        p.set(px, py, m(px, py - 1) || m(px, py - 2) ? mix(g.get(px, py), '#000000', 0.3) : g.get(px, py)); continue;
+      }
+      let faceDepth = 99; if (!S) for (let k = 1; k <= FH; k++) if (!m(px, py + k)) { faceDepth = k; break; }
+      const edge = !m(px + 1, py) || !m(px - 1, py) || !m(px, py - 1) || !m(px, py + 1);
+      let c;
+      if (faceDepth <= FH) {
+        c = (X % 5 === 0) ? C.face2 : C.face; if ((Y + (X >> 2)) % 4 === 0) c = C.face2;
+        if (faceDepth === FH) c = C.line;
+        if (theme === 'volcano' && rnd(X >> 2, y, 5) < 0.12 && X % 4 === 1) c = (FRAME === 1 && faceDepth % 2) ? C.glow2 : C.glow;
+      } else {
+        const n = rnd(X >> 2, Y >> 1, 11);
+        c = n < 0.18 ? C.top2 : n > 0.9 ? C.spec : C.top;
+        if (theme === 'wastes' && (Y + Math.round(2 * Math.sin(X / 5))) % 6 === 0) c = C.spec; // wind ripples
+        if (theme === 'volcano' && ((X * 7 + Y * 3) % 23 === 0 || (X * 5 - Y * 2) % 29 === 0)) c = C.face; // cracked basalt
+      }
+      p.set(px, py, edge ? C.line : c);
+    }
+    if (theme === 'wastes' && rnd(x, y, 21) < 0.22) { // a half-buried monitor on the dune top
+      const ox = 3 + Math.floor(rnd(x, y, 22) * 6), oy = 2 + Math.floor(rnd(x, y, 23) * 3), ok = (a, b) => m(a, b) && m(a, b + 7) && m(a + 7, b) && m(a + 7, b + 7);
+      if (ok(ox - 1, oy - 1) && ok(ox + 1, oy + 1)) {
+        const on = rnd(x, y, 24) < 0.5, scr = on ? (FRAME === 2 ? C.glow2 : C.glow) : '#3a3640';
+        p.rect(ox, oy, 7, 5, '#5a5660'); p.rect(ox + 1, oy + 1, 5, 3, scr); p.rect(ox, oy + 5, 7, 1, C.face);
+        if (on) for (let i = 0; i < 5; i += 2) p.set(ox + 1 + i, oy + 1 + ((i + FRAME) % 3), lt(scr, 0.5));
+      }
+    }
+    return p;
+  }
+  // shrine walls: server racks with blinking status lights where they face the hall
+  function racks(theme, x, y) {
+    const p = new PX(16, 16), sol = c => c === '#' || c === '@';
+    const S = sol(chAt(x, y + 1)), N = sol(chAt(x, y - 1)), E = sol(chAt(x + 1, y)), Wd = sol(chAt(x - 1, y));
+    if (!S) {
+      p.rect(0, 0, 16, 16, '#1c1a2c'); if (!N) p.rect(0, 0, 16, 2, '#3a3458');
+      for (let u = 0; u < 2; u++) {
+        const ux = 1 + u * 8; p.rect(ux, 1, 6, 15, '#2a2640'); p.rect(ux, 1, 6, 1, '#4a4270'); p.rect(ux, 1, 1, 15, '#3a3458');
+        for (let j = 0; j < 4; j++) {
+          const sy = 3 + j * 3, r = rnd(x * 2 + u, y * 4 + j, 9);
+          p.rect(ux + 1, sy, 5, 2, '#141220'); p.rect(ux + 1, sy, 5, 1, '#221e36');
+          const blink = rnd(x * 2 + u, y * 4 + j, 10 + FRAME) < 0.5;
+          p.set(ux + 4, sy, blink ? (r < 0.5 ? '#5ef2d6' : r < 0.8 ? '#b7a6ff' : '#ff5fa2') : '#2a2640');
+          p.set(ux + 2, sy + 1, r < 0.3 && FRAME !== 1 ? '#ffd34d' : '#1c1a2c');
+        }
+      }
+      p.rect(0, 15, 16, 1, '#0d0b1a');
+      return p;
+    }
+    p.rect(0, 0, 16, 16, '#262238');
+    for (let j = 0; j < 16; j += 4) p.rect(0, j, 16, 1, '#2e2a44');
+    for (let i = 0; i < 16; i += 8) p.rect(i, 0, 1, 16, '#2e2a44');
+    if (!N) p.rect(0, 0, 16, 2, '#4a4270'); if (!Wd) p.rect(0, 0, 2, 16, '#3a3458'); if (!E) p.rect(14, 0, 2, 16, '#141220');
+    const r = rnd(x, y, 3);
+    if (r < 0.15) { p.rect(5, 5, 6, 6, '#1a1628'); p.ring(8, 8, 2, '#3a3458'); p.set(8, 8, FRAME === 1 ? '#b7a6ff' : '#5a4a90'); }
+    else if (r < 0.25) { p.rect(2, 7, 12, 2, '#1a1628'); p.set(3 + ((x + FRAME * 3) % 10), 7, '#5ef2d6'); }
     return p;
   }
   // city blocks: rooftops, with lit facades where the street is below
@@ -2152,6 +2220,10 @@ const Art = (() => {
     if (ch === ';') return softGrass(theme, x, y);
     if ((ch === '=' || (isDigit(ch) && !WARP_LOOK[ch])) && !TECH.has(theme)) return softPath(theme, ch, x, y);
     if (ch === '#' && theme === 'grove') return forest(theme, x, y);
+    if (ch === '#' && theme === 'marsh') return forest(theme, x, y, { drip: '#3e6a4e', glow: '#ff5fa2', glints: 0.012 });
+    if (ch === '#' && theme === 'peaks') return forest(theme, x, y, { snow: '#e6eef8', glints: 0 });
+    if (ch === '#' && CLIFF[theme]) return cliff(theme, x, y);
+    if (ch === '#' && theme === 'shrine') return racks(theme, x, y);
     if (ch === '#' && theme === 'city') return cityBlock(theme, x, y);
     if ('*+!"'.includes(ch)) return prop(theme, ch, x, y);
     return rawTile(theme, ch, x, y);

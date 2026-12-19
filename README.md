@@ -166,6 +166,16 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 - **Signposts** you can read.
 - Old saves that stood somewhere that's now a wall are moved to the map's safe spot.
 
+**Map revision, part 2.**
+
+- **Zone walls with character:** the Glitch Marsh has mossy dead trees with dripping vines, the Static Wastes are dunes of half-buried monitors, Firewall Volcano has basalt cliffs with glowing lava cracks, the Cloud Peaks have snowy pines, and the Server Shrine is lined with blinking server racks.
+- **Glitch Marsh redesigned:** a winding boardwalk with an outpost by the entrance. Juno now guards the only bridge north to the shrine. There's a data-sea bay with a Surf-only cove, and hidden pockets in the trees.
+- **Server Shrine redesigned:** a temple with a golden nave and void pits. Side chapels hold a rack maze to the west and a Glide crossing to the east. Sol guards the inner gate, and the Guardian's altar sits above the Kernel hatch.
+- **Static Wastes redesigned:** a canyon that winds between monitor dunes past a static-pool oasis outpost. There are north ruins, a hidden southwest hollow and an eastern pass to Glitch City.
+- **Firewall Volcano redesigned:** the path spirals down from the crater rim to an outpost, across a lava-lake bridge, along the east ledge and down to the magma chamber. A Glide-only ledge and a hidden shore are still there.
+- **Cloud Peaks redesigned:** a switchback trail from the Cloud Lift. The Sky Chasm still needs Glide. A winding west ledge leads to the hermit, and a hidden east ledge holds a cache.
+- Each of these zones now has a signpost.
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map

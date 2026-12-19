@@ -903,7 +903,7 @@ class WorldScene extends Phaser.Scene {
       await tween(this, { targets: mira, alpha: 0, x: mira.x + 24, duration: 500 }); mira.destroy();
     }
     if (!await this.ask('LIFT TECH: Ride the Cloud Lift up to the Cloud Peaks?')) return;
-    await this.warp({ to: 'peaks', x: 17, y: 27, dir: 'up' });
+    await this.warp({ to: 'peaks', x: 21, y: 32, dir: 'up' });
   }
   async quest(n) {
     this.faceNpc(n);
