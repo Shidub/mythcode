@@ -156,14 +156,14 @@ async function devTeleport(w) {
     ['Cloud Peaks: lift', 'peaks', 21, 32],
     ['Cloud Peaks: chasm edge', 'peaks', 9, 20],
     ['Cloud Peaks: summit', 'peaks', 17, 4],
-    ['Sunken Archive: entrance', 'archive', 13, 26],
-    ['Sunken Archive: outpost', 'archive', 12, 17],
-    ['Sunken Archive: moat', 'archive', 16, 6],
-    ['Sunken Archive: vault gate', 'archive', 28, 9],
+    ['Sunken Archive: entrance', 'archive', 19, 29],
+    ['Sunken Archive: outpost', 'archive', 18, 23],
+    ['Sunken Archive: moat', 'archive', 19, 7],
+    ['Sunken Archive: vault gate', 'archive', 33, 14],
     ['Server Shrine: Kernel hatch', 'shrine', 16, 2],
-    ['Kernel: entrance', 'kernel', 14, 4],
-    ['Kernel: Kade', 'kernel', 14, 14],
-    ['Kernel: Core (LOOPBACK)', 'kernel', 14, 30],
+    ['Kernel: entrance', 'kernel', 16, 2],
+    ['Kernel: Kade', 'kernel', 20, 17],
+    ['Kernel: Core (LOOPBACK)', 'kernel', 16, 31],
     ['Glitch City: rematches', 'city', 4, 14],
   ];
   const i = await menu(w.ui, { title: 'Teleport', items: dests.map(d => d[0]), w: 250, x: 220, y: 8, max: 9, depth: 1300 });
@@ -266,7 +266,7 @@ async function devPhase7(w) {
     if (i < 0 || i === items.length - 1) return;
     if (i === 0) { Object.assign(S.flags, { kernel: true, ch5: true }); S.quests = S.quests || {}; if (!S.quests.main5) S.quests.main5 = { stage: 0, end: null }; }
     if (i === 1) { Object.assign(S.flags, { kernel: true, ch5: true, purgeReady: true, ch5done: true }); S.quests = S.quests || {}; S.quests.main5 = { stage: 2, end: 'done' }; if (!S.quests.main6) S.quests.main6 = { stage: 0, end: null }; }
-    const go = { 2: ['fields', 12, 20], 3: ['bazaar', 14, 5], 4: ['woods', 14, 11], 5: ['citadel', 11, 19] }[i];
+    const go = { 2: ['fields', 20, 12], 3: ['bazaar', 17, 11], 4: ['woods', 19, 14], 5: ['citadel', 14, 28] }[i];
     if (go) { w.enter(go[0], go[1], go[2], 'up'); dlg.hide(); return 'warped'; }
     if (i === 6) S.bag.backupshard = 3;
     if (i === 7) { S.rep = S.rep || {}; for (const f of ['root', 'unbound', 'syndicate']) S.rep[f] = (S.rep[f] || 0) + 2; }
@@ -295,7 +295,7 @@ async function devPhase8(w) {
     if (i === 1) { Object.assign(S.flags, { whisper1: true, whisper2: true, whisper3: true, pylon1: true, pylon2: true, pylon3: true, kadeFree: true, ritualReady: true, lbShore: true, shoreIntro: true });
       Q('whispers', 0, 'done'); Q('pylons', 0, 'done'); Q('kadedebt', 0, 'paid'); Q('main7', 2); }
     if (i === 2) { Object.assign(S.flags, { ch6: true, ritualReady: true, shoreIntro: true, ch7: true }); Q('main7', 2, 'done'); if (!quest('main8')) Q('main8', 0); }
-    const go = { 3: ['nullshore', 14, 7], 4: ['foundry', 10, 15], 5: ['hollow', 12, 16] }[i];
+    const go = { 3: ['nullshore', 20, 14], 4: ['foundry', 14, 25], 5: ['hollow', 15, 26] }[i];
     if (go) { w.enter(go[0], go[1], go[2], 'up'); dlg.hide(); return 'warped'; }
     if (i === 6) S.flags.kadeFree = true;
     if (i === 7) { S.rep = S.rep || {}; for (const f of ['root', 'unbound', 'syndicate']) S.rep[f] = (S.rep[f] || 0) + 5; }
@@ -326,7 +326,7 @@ async function devPhase9(w) {
     if (i < 0 || i === items.length - 1) return;
     if (i === 0) { Object.assign(S.flags, { kernel: true, ch5: true, ch5done: true, prime: true, ch6: true, shoreIntro: true, ritualReady: true, ch7: true, miraSaved: true, ch8: true, leaning: S.flags.leaning || 'balance' });
       Q('main7', 2, 'done'); Q('main8', 1, 'done'); if (!quest('main9')) Q('main9', 0); }
-    const go = { 1: ['threshold', 11, 18], 2: ['door', 9, 12], 3: ['staticsea', 14, 18] }[i];
+    const go = { 1: ['threshold', 17, 25], 2: ['door', 9, 12], 3: ['staticsea', 16, 23] }[i];
     if (go) { w.enter(go[0], go[1], go[2], 'up'); dlg.hide(); return 'warped'; }
     if (i >= 4 && i <= 6) { const r = ['restore', 'open', 'balance'][i - 4]; S.flags.ch8 = true; S.flags.finale = r; S.flags.endings = S.flags.endings || {}; S.flags.endings[r] = true; Q('main9', 1, r); }
     if (i === 7) { S.rep = S.rep || {}; for (const f of ['root', 'unbound', 'syndicate']) S.rep[f] = (S.rep[f] || 0) + 3; }

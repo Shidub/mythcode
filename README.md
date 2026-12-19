@@ -176,6 +176,21 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 - **Cloud Peaks redesigned:** a switchback trail from the Cloud Lift. The Sky Chasm still needs Glide. A winding west ledge leads to the hermit, and a hidden east ledge holds a cache.
 - Each of these zones now has a signpost.
 
+**Map revision, part 3 (the rest of the Network).**
+
+- **More zone walls:** the Archive is lined with bookshelves. The Kernel, Citadel and Foundry each have their own racks or machinery (red-lit, white panels, rusted with amber lights). Fragment Woods and the Deprecated Fields have their own canopies. Null Shore, The Hollow, the Static Sea and The Threshold have rock in their own colours (pale dunes, dark flesh-rock with red cracks, grey stone flecked with static, and a starfield).
+- **Sunken Archive:** a library island. Shelf aisles wind through the stacks, the reading hall is the outpost, the vault sits behind a Decrypt seal, and the Guardian waits across a Surf moat.
+- **The Kernel:** a winding descent past three barriers: a Glide bridge over the void, a data-stream to Surf, and the Decrypt seal to the Core.
+- **Deprecated Fields:** sepia woods, fenced wheat fields around the old terminal, ponds and hay bales. Paths lead to the Bazaar, the Woods and the Kernel hatch.
+- **The Bazaar:** twisting market alleys around a central plaza, with a back alley that hides a shard.
+- **Fragment Woods:** a dense forest with the Unbound camp in a central clearing, hunters in the grass, and a hidden shard grove.
+- **Rollback Citadel:** white terraces that zigzag up. The Sphinx guards the only doorway to the sanctum.
+- **The Threshold:** floating platforms in the void, joined by light bridges into one long winding route.
+- **The Static Sea:** an archipelago. You Surf the static to reach the far isles. Two caches that used to be unreachable now sit on islets you can get to.
+- **Null Shore:** a winding beach between dunes, a pier, and a sandbar out at sea.
+- **Syndicate Foundry:** a loading hall, a works floor with molten channels and catwalks, and the guarded gate to the ritual chamber.
+- **The Hollow:** a cavern that winds up past black pools to where the Maw sleeps.
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map

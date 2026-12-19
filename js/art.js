@@ -1990,6 +1990,10 @@ const Art = (() => {
   // rocky cliffs (volcano basalt, wastes monitor dunes): a raised top, with a face wherever the ground is below
   const CLIFF = {
     volcano: { top: '#5a4446', top2: '#6a5252', spec: '#7e6262', face: '#2e2022', face2: '#22171a', line: '#120a0c', glow: '#ff7a3c', glow2: '#ffd36a' },
+    nullshore: { top: '#bfb59c', top2: '#cdc4ac', spec: '#e2dccb', face: '#8a8070', face2: '#766c5e', line: '#4a4438', glow: '#5ef2d6', glow2: '#9fe8ff' },
+    hollow: { top: '#3a1a2c', top2: '#4a2236', spec: '#5a2a42', face: '#24101c', face2: '#1a0a14', line: '#0a0208', glow: '#ff2a5a', glow2: '#ff8fc8' },
+    staticsea: { top: '#5a5a66', top2: '#6a6a76', spec: '#8a8a96', face: '#34343e', face2: '#2a2a32', line: '#121218', glow: '#ff4f8b', glow2: '#ffffff' },
+    threshold: { top: '#1a1a44', top2: '#22224e', spec: '#ffffff', face: '#0e0e2a', face2: '#0a0a20', line: '#04040e', glow: '#ffd34d', glow2: '#9fe8ff' },
     wastes: { top: '#c9ad86', top2: '#d6bc96', spec: '#a68860', face: '#8a7052', face2: '#74603f', line: '#4a3a2a', glow: '#5ef2d6', glow2: '#ff8fc8' },
   };
   function cliff(theme, x, y) {
@@ -2006,12 +2010,14 @@ const Art = (() => {
       if (faceDepth <= FH) {
         c = (X % 5 === 0) ? C.face2 : C.face; if ((Y + (X >> 2)) % 4 === 0) c = C.face2;
         if (faceDepth === FH) c = C.line;
-        if (theme === 'volcano' && rnd(X >> 2, y, 5) < 0.12 && X % 4 === 1) c = (FRAME === 1 && faceDepth % 2) ? C.glow2 : C.glow;
+        if ((theme === 'volcano' || theme === 'hollow') && rnd(X >> 2, y, 5) < 0.12 && X % 4 === 1) c = (FRAME === 1 && faceDepth % 2) ? C.glow2 : C.glow;
       } else {
         const n = rnd(X >> 2, Y >> 1, 11);
         c = n < 0.18 ? C.top2 : n > 0.9 ? C.spec : C.top;
         if (theme === 'wastes' && (Y + Math.round(2 * Math.sin(X / 5))) % 6 === 0) c = C.spec; // wind ripples
-        if (theme === 'volcano' && ((X * 7 + Y * 3) % 23 === 0 || (X * 5 - Y * 2) % 29 === 0)) c = C.face; // cracked basalt
+        if ((theme === 'volcano' || theme === 'hollow' || theme === 'staticsea') && ((X * 7 + Y * 3) % 23 === 0 || (X * 5 - Y * 2) % 29 === 0)) c = C.face; // cracks
+        if (theme === 'threshold') c = rnd(X, Y, 12) < 0.012 ? (FRAME === 1 && rnd(X, Y, 13) < 0.5 ? C.glow : C.spec) : (n < 0.2 ? C.top2 : C.top); // starfield
+        if (theme === 'staticsea' && rnd(X, Y, 14 + FRAME) < 0.03) c = C.spec; // static snow
       }
       p.set(px, py, edge ? C.line : c);
     }
@@ -2026,31 +2032,40 @@ const Art = (() => {
     return p;
   }
   // shrine walls: server racks with blinking status lights where they face the hall
+  const RACK = {
+    shrine: { base: '#1c1a2c', lip: '#3a3458', unit: '#2a2640', top: '#4a4270', slot: '#141220', slot2: '#221e36', dark: '#0d0b1a', leds: ['#5ef2d6', '#b7a6ff', '#ff5fa2'], amber: '#ffd34d', roof: '#262238', grid: '#2e2a44' },
+    kernel: { base: '#0e0610', lip: '#3a1030', unit: '#1a0a18', top: '#4a1438', slot: '#060208', slot2: '#140812', dark: '#030104', leds: ['#ff2a5a', '#ff2a5a', '#5ef2d6'], amber: '#ff8fc8', roof: '#140a14', grid: '#1e0e1c' },
+    citadel: { base: '#b4c0cc', lip: '#e8eef6', unit: '#d0dae4', top: '#f4f8fc', slot: '#9aa8b8', slot2: '#c0ccd8', dark: '#7a8898', leds: ['#5ef2d6', '#5ef2d6', '#9fe8ff'], amber: '#5ef2d6', roof: '#dce4ec', grid: '#c8d2dc' },
+    foundry: { base: '#2a1e1a', lip: '#5a4030', unit: '#3a2a22', top: '#6a4a34', slot: '#1a1210', slot2: '#2a1e18', dark: '#100a08', leds: ['#ffb03a', '#ff7a3c', '#ffe08a'], amber: '#ff7a3c', roof: '#30241e', grid: '#3a2c24' },
+    archive: { base: '#2a1e18', lip: '#5a4030', unit: '#3a2a22', top: '#6a4e38', slot: '#1a1210', slot2: '#2a1e18', dark: '#100a08', books: ['#7a3a4a', '#2f6e5a', '#c9a04a', '#3a5a8a', '#8a5a9a', '#5ef2d6'], roof: '#1f3a40', grid: '#27484e' },
+  };
   function racks(theme, x, y) {
+    const R = RACK[theme] || RACK.shrine;
     const p = new PX(16, 16), sol = c => c === '#' || c === '@';
     const S = sol(chAt(x, y + 1)), N = sol(chAt(x, y - 1)), E = sol(chAt(x + 1, y)), Wd = sol(chAt(x - 1, y));
     if (!S) {
-      p.rect(0, 0, 16, 16, '#1c1a2c'); if (!N) p.rect(0, 0, 16, 2, '#3a3458');
+      p.rect(0, 0, 16, 16, R.base); if (!N) p.rect(0, 0, 16, 2, R.lip);
       for (let u = 0; u < 2; u++) {
-        const ux = 1 + u * 8; p.rect(ux, 1, 6, 15, '#2a2640'); p.rect(ux, 1, 6, 1, '#4a4270'); p.rect(ux, 1, 1, 15, '#3a3458');
+        const ux = 1 + u * 8; p.rect(ux, 1, 6, 15, R.unit); p.rect(ux, 1, 6, 1, R.top); p.rect(ux, 1, 1, 15, R.lip);
         for (let j = 0; j < 4; j++) {
           const sy = 3 + j * 3, r = rnd(x * 2 + u, y * 4 + j, 9);
-          p.rect(ux + 1, sy, 5, 2, '#141220'); p.rect(ux + 1, sy, 5, 1, '#221e36');
+          p.rect(ux + 1, sy, 5, 2, R.slot); p.rect(ux + 1, sy, 5, 1, R.slot2);
           const blink = rnd(x * 2 + u, y * 4 + j, 10 + FRAME) < 0.5;
-          p.set(ux + 4, sy, blink ? (r < 0.5 ? '#5ef2d6' : r < 0.8 ? '#b7a6ff' : '#ff5fa2') : '#2a2640');
-          p.set(ux + 2, sy + 1, r < 0.3 && FRAME !== 1 ? '#ffd34d' : '#1c1a2c');
+          if (R.books) { for (let k = 0; k < 5; k++) { const bc = R.books[Math.floor(rnd(x * 9 + u * 5 + k, y * 4 + j, 15) * R.books.length)]; p.rect(ux + 1 + k, sy - (rnd(x + k, y + j, 16) < 0.3 ? 0 : 1), 1, 2 + (rnd(x + k, y + j, 16) < 0.3 ? 0 : 1), bc); } }
+          else { p.set(ux + 4, sy, blink ? R.leds[r < 0.5 ? 0 : r < 0.8 ? 1 : 2] : R.unit);
+          p.set(ux + 2, sy + 1, r < 0.3 && FRAME !== 1 ? R.amber : R.base); }
         }
       }
-      p.rect(0, 15, 16, 1, '#0d0b1a');
+      p.rect(0, 15, 16, 1, R.dark);
       return p;
     }
-    p.rect(0, 0, 16, 16, '#262238');
-    for (let j = 0; j < 16; j += 4) p.rect(0, j, 16, 1, '#2e2a44');
-    for (let i = 0; i < 16; i += 8) p.rect(i, 0, 1, 16, '#2e2a44');
-    if (!N) p.rect(0, 0, 16, 2, '#4a4270'); if (!Wd) p.rect(0, 0, 2, 16, '#3a3458'); if (!E) p.rect(14, 0, 2, 16, '#141220');
+    p.rect(0, 0, 16, 16, R.roof);
+    for (let j = 0; j < 16; j += 4) p.rect(0, j, 16, 1, R.grid);
+    for (let i = 0; i < 16; i += 8) p.rect(i, 0, 1, 16, R.grid);
+    if (!N) p.rect(0, 0, 16, 2, R.top); if (!Wd) p.rect(0, 0, 2, 16, R.lip); if (!E) p.rect(14, 0, 2, 16, R.slot);
     const r = rnd(x, y, 3);
-    if (r < 0.15) { p.rect(5, 5, 6, 6, '#1a1628'); p.ring(8, 8, 2, '#3a3458'); p.set(8, 8, FRAME === 1 ? '#b7a6ff' : '#5a4a90'); }
-    else if (r < 0.25) { p.rect(2, 7, 12, 2, '#1a1628'); p.set(3 + ((x + FRAME * 3) % 10), 7, '#5ef2d6'); }
+    if (r < 0.15) { p.rect(5, 5, 6, 6, R.slot); p.ring(8, 8, 2, R.lip); p.set(8, 8, R.books ? R.top : FRAME === 1 ? (R.leds || [])[1] : R.lip); }
+    else if (r < 0.25) { p.rect(2, 7, 12, 2, R.slot); p.set(3 + ((x + FRAME * 3) % 10), 7, R.books ? R.top : R.leds[0]); }
     return p;
   }
   // city blocks: rooftops, with lit facades where the street is below
@@ -2223,7 +2238,9 @@ const Art = (() => {
     if (ch === '#' && theme === 'marsh') return forest(theme, x, y, { drip: '#3e6a4e', glow: '#ff5fa2', glints: 0.012 });
     if (ch === '#' && theme === 'peaks') return forest(theme, x, y, { snow: '#e6eef8', glints: 0 });
     if (ch === '#' && CLIFF[theme]) return cliff(theme, x, y);
-    if (ch === '#' && theme === 'shrine') return racks(theme, x, y);
+    if (ch === '#' && RACK[theme]) return racks(theme, x, y);
+    if (ch === '#' && theme === 'woods') return forest(theme, x, y, { drip: '#3a2a4a', glow: '#ff4f8b', glints: 0.02 });
+    if (ch === '#' && theme === 'fields') return forest(theme, x, y, { glints: 0 });
     if (ch === '#' && theme === 'city') return cityBlock(theme, x, y);
     if ('*+!"'.includes(ch)) return prop(theme, ch, x, y);
     return rawTile(theme, ch, x, y);
