@@ -199,6 +199,23 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 - **Late zones keep pace.** Trainers in Null Shore, the Foundry and The Hollow are 1-2 levels higher. Sable & Lt. Brask (Lv 67-69) now outrank the Foundry engineers. The Maw is Lv 74, the Threshold trainers are Lv 73-75, the final doubles are Lv 76-78, the Door is Lv 79 and the Rootkeeper is Lv 80.
 - **Fixes:** the EXP bar now fills properly past Lv 50. The Maw, final-boss and LOOPBACK levels now come from the game data instead of numbers written into the story code.
 
+**Type rebalance.** Moon was on 49 species and Bloom on only 21. Each type is now on 31-39 species, and all 28 type pairs are used.
+
+- **Retyped lines** (their moves changed to match):
+  - Scarabyte/Khepricore → Bloom/Sun
+  - Yagahut/Yagafort → Chrome/Bloom
+  - Kasabyte/Chochinode/Tsukumogear → Chrome/Pulse
+  - Mantibit/Manticode → Virus/Sun
+  - Kelpix/Kelpiewave → Storm/Bloom
+  - Anubit/Anubyte → Sun/Code
+  - Bakubit/Bakudream/Bakunox → Pulse/Code
+  - Hydrabit/Hydragon → Virus/Bloom
+- **Move types:** Weigh the Heart is now a Sun move, and Dream Eater.exe is a Pulse move.
+- **New lines:**
+  - **Kodabit → Kodasol** (Bloom/Sun tree spirits, signature move Sunbloom), in Fragment Woods, the Citadel and the Threshold.
+  - **Rahubit → Rahusk** (Moon/Sun eclipse demons, signature move Swallow the Sun), in the Foundry, The Hollow and the Static Sea.
+- **More encounters:** Ifritron now appears in Glitch City and Infernode in the Sunken Archive, so Sun types turn up in more zones.
+
 **Hidden side quests.** Five optional quest chains are tucked into quiet corners of the Network. None of them is needed to finish the game, and every one can be missed. Once you find one, it shows in the Quest Log as a SIDE QUEST. Some steps only work at night, in certain weather, or with a certain Mythcode leading your team. Sleeping skips time if you're waiting for dark.
 
 <details><summary>Hints (spoilers)</summary>

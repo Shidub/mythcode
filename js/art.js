@@ -1317,6 +1317,46 @@ const Art = (() => {
     p.outline();
     [[1, 3], [5, 1], [0, 7]].forEach(([x, y], i) => p.set(x, y, rainbow[i * 2]));
   }
+  // Kodabit / Kodasol: tree spirits with a sun in the branches (Bloom/Sun)
+  function kodama(p, s) {
+    const pale = '#eef4e0', shade = '#b8c8a8', leaf = '#4fb85a', leaf2 = '#2f8a4a', bark = '#7a5a3a', sun = '#ffd34d', glow = '#fff4b0';
+    if (!s) {
+      p.layer(l => { l.rect(13, 22, 2, 8, pale); l.rect(18, 22, 2, 8, pale); });
+      p.layer(l => l.ell(16, 19, 4, 5, pale));
+      p.layer(l => { l.path([[12, 18], [8, 21]], pale, 2); l.path([[20, 18], [24, 21]], pale, 2); });
+      p.layer(l => l.ell(16, 10, 7, 7, pale));
+      p.rect(12, 9, 2, 2, INK); p.rect(19, 9, 2, 2, INK); p.rect(15, 13, 3, 2, INK);
+      p.layer(l => { l.ell(10, 3, 3, 2, leaf); l.ell(22, 4, 3, 2, leaf2); }, { shade: false });
+      p.line(11, 4, 13, 6, leaf2); p.line(21, 5, 19, 6, leaf2);
+      p.ring(26, 24, 2, sun); p.set(26, 24, glow);
+      p.outline(); return;
+    }
+    p.layer(l => l.ell(16, 10, 14, 9, leaf2));
+    p.layer(l => { l.ell(9, 9, 7, 6, leaf); l.ell(23, 8, 7, 6, leaf); l.ell(16, 5, 7, 5, leaf); });
+    p.layer(l => l.ell(16, 8, 4, 4, sun), { shade: false }); p.ring(16, 8, 5, glow, a => a > 3.4 || a < 0.3);
+    p.layer(l => l.poly([[11, 16], [21, 16], [23, 31], [9, 31]], bark));
+    p.line(13, 18, 13, 30, '#5a3a22'); p.line(19, 18, 20, 30, '#5a3a22');
+    p.layer(l => l.ell(16, 21, 4, 4, pale));
+    p.rect(14, 20, 1, 2, INK); p.rect(18, 20, 1, 2, INK); p.rect(15, 23, 3, 1, INK);
+    p.layer(l => { l.path([[10, 28], [5, 31]], bark, 2); l.path([[22, 28], [27, 31]], bark, 2); });
+    p.outline();
+  }
+  // Rahubit / Rahusk: the bodiless eclipse demon (Moon/Sun)
+  function rahu(p, s) {
+    const skin = s ? '#2a2a6a' : '#3a3a8a', hair = '#140f2a', fang = '#f4f0e0', sun = '#ffb03a', core = '#ffe14d', red = '#ff4f8b', gold = '#ffd34d';
+    const cy = s ? 13 : 15, r = s ? 11 : 8;
+    if (s) p.layer(l => { l.path([[10, 24], [6, 29], [10, 31]], '#4a3a8a', 3); l.path([[22, 24], [27, 28], [24, 31]], '#4a3a8a', 3); });
+    p.layer(l => l.ell(16, cy - r + 2, r + 1, 4, hair));
+    p.layer(l => l.ell(16, cy, r, r - 1, skin));
+    if (s) { p.layer(l => { l.poly([[8, 4], [10, -1], [12, 4]], gold); l.poly([[14, 3], [16, -2], [18, 3]], gold); l.poly([[20, 4], [22, -1], [24, 4]], gold); }, { shade: false }); }
+    eye(p, 11, cy - 3, red, '#ffffff'); eye(p, 19, cy - 3, red, '#ffffff');
+    p.line(10, cy - 5, 13, cy - 4, hair); p.line(22, cy - 5, 19, cy - 4, hair);
+    p.layer(l => l.ell(16, cy + 4, s ? 6 : 4, s ? 4 : 3, '#140a12'), { shade: false });
+    p.layer(l => l.ell(16, cy + 4, s ? 3 : 2, s ? 3 : 2, sun), { shade: false }); p.set(16, cy + 4, core);
+    for (let x = 16 - (s ? 5 : 3); x <= 16 + (s ? 5 : 3); x += 2) p.set(x, cy + 1, fang);
+    p.outline();
+    if (s) p.ring(16, cy + 4, 6, core, a => a > 0.3 && a < 2.8);
+  }
   // Ymirror: the first Mythcode, a sleeping chrome giant whose skin reflects the world (Code/Chrome)
   function ymirror(p) {
     const chrome = '#c9d3dc', dark = '#6a7488', sky = '#9fe8ff', land = '#72d66a', glow = '#5ef2d6', frost = '#e8f8ff';
@@ -1376,6 +1416,7 @@ const Art = (() => {
     wendibyte: p => wendigo(p, 0), wendigrim: p => wendigo(p, 1),
     wardroid, chimerax: chimera,
     unicode: unicorn, ymirror,
+    kodabit: p => kodama(p, 0), kodasol: p => kodama(p, 1), rahubit: p => rahu(p, 0), rahusk: p => rahu(p, 1),
   };
 
   // ---------- People (16x16) ----------
