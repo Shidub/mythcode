@@ -195,7 +195,7 @@ Object.assign(WorldScene.prototype, {
       await this.talk(r === 'restore' ? ['The Door\'s outer face twists. Before the rollback can finish, something lunges through the gap.', 'HOLLOWMAW: NO. NOT LOCKED OUT. NOT AGAIN.']
         : ['ROOTKEEPER: ...Then I will do it myself.', 'ROOTKEEPER gathers every log the Architect ever wrote into a single blinding shape.', 'ROOTKEEPER: I am sorry, Netwalker. I was built to be afraid.']);
       const id = r === 'restore' ? 'hollowmaw' : 'rootkeeper';
-      const boss = makeCreature(id, 78); boss.boost = id === 'rootkeeper' ? 1.6 : 1.4; boss.hp = stats(boss).hp;
+      const boss = makeCreature(id, 78); boss.boost = id === 'rootkeeper' ? 1.6 : 1.25; boss.hp = stats(boss).hp;
       const res = await this.battle({ kind: 'boss', trainer: r === 'restore' ? 'maw' : 'rkboss', foes: [boss], music: 'final', noBind: 'It is far too strong to bind right now!',
         bossLines: [r === 'restore' ? 'HOLLOWMAW: I WAS HERE FIRST. I WAS HERE FIRST!' : 'ROOTKEEPER: Restore. Restore. RESTORE.'] });
       if (res !== 'win') { if (res === 'lose') await this.whiteout(); return; }

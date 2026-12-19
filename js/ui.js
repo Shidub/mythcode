@@ -62,6 +62,8 @@ function txt(scene, x, y, s, o = {}) {
     stroke: o.stroke, strokeThickness: o.stroke ? (o.sw || 4) : 0,
   });
   t.setOrigin(o.ox || 0, o.oy || 0);
+  // shrink the font until the text fits in o.fit pixels
+  if (o.fit) for (let z = o.size || 16; t.width > o.fit && z > 10; z--) t.setFontSize(z - 1 + 'px');
   return t;
 }
 function panel(scene, x, y, w, h, o = {}) {
@@ -196,7 +198,7 @@ async function teamScreen(scene, o = {}) {
     const y = 38 + i * 46, g = scene.add.graphics(); c.add(g);
     const st = stats(m), s = sp(m.id);
     c.add(scene.add.image(38, y + 21, Art.tex(m)).setScale(1.2));
-    c.add(txt(scene, 64, y + 2, s.name + (m.gl ? ' ◆' : ''), { size: 18, color: m.gl ? '#ffd34d' : COL.text }));
+    c.add(txt(scene, 64, y + 2, s.name + (m.gl ? ' ◆' : ''), { size: 18, color: m.gl ? '#ffd34d' : COL.text, fit: 146 }));
     c.add(txt(scene, 252, y + 2, 'Lv' + m.lvl, { size: 18, color: COL.cyan, ox: 1 }));
     c.add(chips(scene, 64, y + 24, s.types));
     const hb = scene.add.graphics(); c.add(hb); bar(hb, 260, y + 12, 140, 6, m.hp / st.hp);
@@ -245,7 +247,7 @@ async function summaryScreen(scene, m) {
   c.add(txt(scene, 180, 124, 'MOVES', { color: COL.pink }));
   m.moves.forEach((id, i) => {
     const mv = MOVES[id], y = 144 + i * 24;
-    c.add(txt(scene, 180, y, mv.name, { size: 18 }));
+    c.add(txt(scene, 180, y, mv.name, { size: 18, fit: 132 }));
     c.add(typeChip(scene, 316, y + 4, mv.type || 'None'));
     c.add(txt(scene, 400, y, mv.pow ? `POW ${mv.pow}` : mv.st ? STATUS[mv.st].tag : 'STATUS', { size: 16, color: COL.dim }));
   });
@@ -275,7 +277,7 @@ async function codexScreen(scene) {
       if (seen) grid.add(scene.add.image(x + 36, y + 38, (got ? 'cr_' : 'crs_') + s.id).setScale(2));
       else grid.add(txt(scene, x + 36, y + 38, '?', { size: 32, color: '#3a3150', ox: 0.5, oy: 0.5 }));
       grid.add(txt(scene, x + 4, y + 2, String(s.num).padStart(2, '0'), { size: 14, color: got ? COL.cyan : COL.dim }));
-      grid.add(txt(scene, x + 36, y + 72, seen ? s.name : '???', { size: 14, ox: 0.5, color: got ? COL.text : COL.dim }));
+      grid.add(txt(scene, x + 36, y + 72, seen ? s.name : '???', { size: 14, ox: 0.5, color: got ? COL.text : COL.dim, fit: cw - 8 }));
       const z = scene.add.zone(x, y, cw - 4, ch - 4).setOrigin(0).setInteractive({ useHandCursor: true }); grid.add(z);
       z.on('pointerdown', () => { sel = i; chosen = i; });
     }
@@ -305,10 +307,11 @@ async function codexScreen(scene) {
     if (G.state.glitched && G.state.glitched[s.id]) { d.add(scene.add.image(100, 268, Art.tex({ id: s.id, gl: true })).setScale(1.5)); d.add(txt(scene, 128, 262, '◆ GLITCHED FORM', { size: 14, color: '#ffd34d' })); }
     d.add(chips(scene, 200, 60, s.types));
     d.add(txt(scene, 200, 80, got ? 'BOUND' : 'SEEN ONLY', { color: got ? COL.cyan : COL.dim }));
-    d.add(txt(scene, 200, 110, got ? s.desc : 'Bind this Mythcode to read its full entry.', { size: 18, wrap: 260, color: '#d9d2ee' }));
+    const dt = txt(scene, 200, 104, got ? s.desc : 'Bind this Mythcode to read its full entry.', { size: got && s.desc.length > 95 ? 16 : 18, wrap: 260, color: '#d9d2ee' }); d.add(dt);
+    let ny = 104 + dt.height + 8;
     const pa = PASSIVES[PASSIVE_OF[s.id]];
-    if (got && pa) d.add(txt(scene, 200, 188, `${pa.name}: ${pa.desc}`, { size: 15, color: COL.cyan, wrap: 260 }));
-    if (got && s.evo) d.add(txt(scene, 200, 236, s.evo.fr ? `Evolves into ${sp(s.evo.to).name} with a ${ITEMS[s.evo.item].name}, or through deep friendship${s.evo.time ? ' at ' + s.evo.time : s.evo.wx ? ' in a storm' : ''}.` : s.evo.item ? `Evolves into ${sp(s.evo.to).name} with a ${ITEMS[s.evo.item].name}.` : `Evolves into ${sp(s.evo.to).name} at Lv ${s.evo.lv}.`, { size: 16, color: COL.pink, wrap: 260 }));
+    if (got && pa) { const pt = txt(scene, 200, ny, `${pa.name}: ${pa.desc}`, { size: 15, color: COL.cyan, wrap: 260 }); d.add(pt); ny += pt.height + 8; }
+    if (got && s.evo) d.add(txt(scene, 200, ny, s.evo.fr ? `Evolves into ${sp(s.evo.to).name} with a ${ITEMS[s.evo.item].name}, or through deep friendship${s.evo.time ? ' at ' + s.evo.time : s.evo.wx ? ' in a storm' : ''}.` : s.evo.item ? `Evolves into ${sp(s.evo.to).name} with a ${ITEMS[s.evo.item].name}.` : `Evolves into ${sp(s.evo.to).name} at Lv ${s.evo.lv}.`, { size: 16, color: COL.pink, wrap: 260 }));
     tapToClose(scene, d);
     await until(scene, () => (Input.take('a') || Input.take('b')) ? true : undefined);
     Sound.sfx('back'); d.destroy();

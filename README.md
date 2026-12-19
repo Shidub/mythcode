@@ -155,6 +155,8 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 - Two new passives (Two-Faced, Architect), 15 new moves, Glitch Storm weather, 3 new music tracks, 3 new Architect logs, 3 new outfits and 7 new achievements.
 - Dev menu: Phase 9 tools jump to the finale zones, set an ending, and test the Balance battle or the ROOTKEEPER fight.
 
+**Quality pass.** Wild-monster double battles (the Door, the Hollow Swarm) no longer show a trainer sprite. Hollowmaw now learns its signature move Endless Hunger at Lv 75. Long names shrink to fit in battle boxes, the Team and Summary screens and the Codex, and Codex entries no longer overlap.
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map

@@ -71,7 +71,7 @@ class DoubleScene extends BattleScene {
     const x = s.mine ? 266 : 10, y = s.mine ? 144 + s.i * 46 : 8 + s.i * 46, w = 206;
     const sc = sp(c.id), tag = s.owner === 'ally' ? COL.pink : null;
     b.add(panel(this, x, y, w, 42, tag ? { accent: tag } : undefined));
-    b.add(txt(this, x + 10, y + 2, sc.name, { size: 17, color: c.gl ? '#ffd34d' : tag || COL.text }));
+    b.add(txt(this, x + 10, y + 2, sc.name, { size: 17, fit: 120, color: c.gl ? '#ffd34d' : tag || COL.text }));
     b.add(txt(this, x + w - 10, y + 2, 'Lv' + c.lvl, { size: 16, color: COL.cyan, ox: 1 }));
     const tg = statusTag(this, x + w - 58, y + 4, c); if (tg) { tg.x = x + w - 50 - (tg.w || 26); b.add(tg); }
     s.hpG = this.add.graphics(); b.add(s.hpG);
@@ -114,15 +114,18 @@ class DoubleScene extends BattleScene {
   async battle() {
     const C = this.cfg, tr = TRAINERS[C.trainer];
     Sound.music(C.music || 'battle');
-    const ts = this.add.image(372, 128, `p_${tr.look}_down_0`).setOrigin(0.5, 1).setScale(5).setDepth(11);
+    const ts = tr.monsters ? null : this.add.image(372, 128, `p_${tr.look}_down_0`).setOrigin(0.5, 1).setScale(5).setDepth(11);
+    if (tr.monsters) for (const s of this.slots.foe) await this.appear(s);
     let as = null;
     if (C.ally) as = this.add.image(150, 236, `p_${C.ally.look}_down_0`).setOrigin(0.5, 1).setScale(5).setDepth(11).setFlipX(true);
     await this.say(C.intro || `${tr.name} challenges you to a DOUBLE battle!`);
     if (C.ally) await this.say(`${C.ally.name} is fighting at your side!`);
-    await tween(this, { targets: ts, x: W + 80, duration: 400, ease: 'Quad.in' }); ts.destroy();
-    for (const s of this.slots.foe) await this.appear(s);
+    if (ts) {
+      await tween(this, { targets: ts, x: W + 80, duration: 400, ease: 'Quad.in' }); ts.destroy();
+      for (const s of this.slots.foe) await this.appear(s);
+    }
     this.drawRoster();
-    await this.say(`${tr.name} deployed ${this.slots.foe.filter(s => s.c).map(s => cname(s.c)).join(' and ')}!`, { auto: 800 });
+    if (!tr.monsters) await this.say(`${tr.name} deployed ${this.slots.foe.filter(s => s.c).map(s => cname(s.c)).join(' and ')}!`, { auto: 800 });
     if (as) { await tween(this, { targets: as, x: -80, duration: 400, ease: 'Quad.in' }); as.destroy(); }
     for (const s of this.slots.me) await this.appear(s);
     const names = this.slots.me.filter(s => s.c).map(s => (s.owner === 'ally' ? `${C.ally.name}'s ` : '') + cname(s.c));
@@ -294,7 +297,7 @@ class DoubleScene extends BattleScene {
       if (!n) { s.spr.setVisible(false); continue; }
       delete this.disp[n.uid];
       await this.appear(s);
-      await this.say(s.mine ? `Go, ${sp(n.id).name}!` : `${TRAINERS[C.trainer].name} deployed ${cname(n)}!`, { auto: 600 });
+      await this.say(s.mine ? `Go, ${sp(n.id).name}!` : (TRAINERS[C.trainer].monsters ? `${cname(n)} joins the fight!` : `${TRAINERS[C.trainer].name} deployed ${cname(n)}!`), { auto: 600 });
       await this.entry(n, s.mine);
     }
     // your own creatures all down while the ally still stands = loss

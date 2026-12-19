@@ -112,7 +112,7 @@ class BattleScene extends Phaser.Scene {
   drawFoeBox() {
     const c = this.foeBox, f = this.foe, s = sp(f.id); c.removeAll(true);
     c.add(panel(this, 10, 10, 212, 66));
-    c.add(txt(this, 22, 12, s.name, { size: 20, color: f.gl ? '#ffd34d' : COL.text }));
+    c.add(txt(this, 22, 12, s.name, { size: 20, fit: 140, color: f.gl ? '#ffd34d' : COL.text }));
     if (f.gl) c.add(txt(this, 210, 36, '◆ GLITCHED', { size: 14, color: '#ffd34d', ox: 1 }));
     c.add(txt(this, 210, 12, 'Lv' + f.lvl, { size: 18, color: COL.cyan, ox: 1 }));
     const ch = chips(this, 22, 36, s.types); c.add(ch);
@@ -142,7 +142,7 @@ class BattleScene extends Phaser.Scene {
   drawMyBox() {
     const c = this.myBox, m = this.mine, s = sp(m.id); c.removeAll(true);
     c.add(panel(this, 262, 150, 212, 70));
-    c.add(txt(this, 274, 154, s.name, { size: 20 }));
+    c.add(txt(this, 274, 154, s.name, { size: 20, fit: 140 }));
     c.add(txt(this, 462, 154, 'Lv' + m.lvl, { size: 18, color: COL.cyan, ox: 1 }));
     this.myHp = this.add.graphics(); c.add(this.myHp);
     this.myHpT = txt(this, 462, 186, '', { size: 16, ox: 1 }); c.add(this.myHpT);
@@ -627,7 +627,7 @@ class BattleScene extends Phaser.Scene {
     if (C.kind === 'wild') { const cr = (6 + this.foe.lvl * 3) * lucky; S.credits += cr; await this.say(`You recovered ${cr} credits from the data.`); }
     else {
       const tr = TRAINERS[C.trainer];
-      if (C.kind === 'trainer') { await this.say(`You defeated ${tr.name}!`); await this.say(tr.win); }
+      if (C.kind === 'trainer') { if (!tr.monsters) await this.say(`You defeated ${tr.name}!`); await this.say(tr.win); }
       if (tr.reward) { S.credits += tr.reward * lucky; await this.say(`You earned ${tr.reward * lucky} credits!`); }
     }
     if (lucky > 1 && (C.kind === 'wild' || TRAINERS[C.trainer].reward)) await this.say('The Lucky Bit doubled your earnings!', { auto: 900 });
