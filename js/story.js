@@ -196,7 +196,7 @@ Object.assign(WorldScene.prototype, {
       await this.talk(r === 'restore' ? ['The Door\'s outer face twists. Before the rollback can finish, something lunges through the gap.', 'HOLLOWMAW: NO. NOT LOCKED OUT. NOT AGAIN.']
         : ['ROOTKEEPER: ...Then I will do it myself.', 'ROOTKEEPER gathers every log the Architect ever wrote into a single blinding shape.', 'ROOTKEEPER: I am sorry, Netwalker. I was built to be afraid.']);
       const id = r === 'restore' ? 'hollowmaw' : 'rootkeeper';
-      const boss = makeCreature(id, TRAINERS.rkboss.team[0][1]); boss.boost = id === 'rootkeeper' ? 1.6 : 1.25; boss.hp = stats(boss).hp;
+      const boss = makeCreature(id, TRAINERS.rkboss.team[0][1]); boss.boost = id === 'rootkeeper' ? 1.6 : 1.05; boss.hp = stats(boss).hp;
       const res = await this.battle({ kind: 'boss', trainer: r === 'restore' ? 'maw' : 'rkboss', foes: [boss], music: 'final', noBind: 'It is far too strong to bind right now!',
         bossLines: [r === 'restore' ? 'HOLLOWMAW: I WAS HERE FIRST. I WAS HERE FIRST!' : 'ROOTKEEPER: Restore. Restore. RESTORE.'] });
       if (res !== 'win') { if (res === 'lose') await this.whiteout(); return; }
@@ -757,7 +757,7 @@ const STORY = {
         'HOLLOWMAW: I WAS HERE BEFORE THE ARCHITECT. BEFORE THE NETWORK. I WAS THE STATIC AT THE EDGE OF THE OLD WORLD, AND I WAS HUNGRY.', 'HOLLOWMAW: THE ARCHITECT RAN FROM ME. BUILT A DOOR. THE MYTHS RAN THROUGH IT TOO. ALL MY LITTLE MEALS, RUNNING.',
         'HOLLOWMAW: THE BROKEN ONES ARE BROKEN BECAUSE THEY TORE THEMSELVES AWAY FROM ME. THE UNBOUND ARE MY CHILDREN. I WOULD LIKE THEM BACK.', 'HOLLOWMAW: STAND ASIDE, OR BE THE FIRST COURSE.']);
       if (!await w.ask('Fight Hollowmaw?')) { await w.talk(['HOLLOWMAW: RUN, THEN. EVERYTHING RUNS. EVERYTHING COMES BACK.']); Sound.music(w.M.music); return; }
-      const boss = makeCreature('hollowmaw', TRAINERS.maw.team[0][1]); boss.boost = 1.4; boss.hp = stats(boss).hp;
+      const boss = makeCreature('hollowmaw', TRAINERS.maw.team[0][1]); boss.boost = 1.3; boss.hp = stats(boss).hp;
       const res = await w.battle({ kind: 'boss', trainer: 'maw', foes: [boss], music: 'final', noBind: 'Hollowmaw swallows the Core whole! It is far too strong to bind... for now.',
         bossLines: ['HOLLOWMAW: I HAVE EATEN WORLDS. I CAN WAIT FOR YOURS.'] });
       if (res !== 'win') { if (res === 'lose') await w.whiteout(); return; }

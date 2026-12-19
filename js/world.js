@@ -18,7 +18,8 @@ class UIScene extends Phaser.Scene {
     const c = this.add.container(0, -40).setDepth(950);
     const t = txt(this, W / 2, 12, name, { size: 20, ox: 0.5 });
     c.add(panel(this, W / 2 - t.width / 2 - 18, 4, t.width + 36, 32)); c.add(t);
-    this.tweens.add({ targets: c, y: 4, duration: 300, ease: 'Back.out', hold: ms, yoyo: true, onComplete: () => c.destroy() });
+    // drop below the clock HUD so the two never overlap
+    this.tweens.add({ targets: c, y: this.hud.visible ? 22 : 4, duration: 300, ease: 'Back.out', hold: ms, yoyo: true, onComplete: () => c.destroy() });
   }
   async transition() {
     const cols = [0x5ef2d6, 0xff5fa2, 0x140f22];
@@ -785,7 +786,7 @@ class WorldScene extends Phaser.Scene {
     if (id === 'loopback' && !S.flags.kernel) { await this.finale(n); return; }
     if (!S.flags[gd.flag]) {
       await this.talk(gd.intro);
-      const boss = gd.echo ? makeEcho(id, gd.lvl) : makeCreature(id, gd.lvl); boss.boost = 1.4; boss.hp = stats(boss).hp;
+      const boss = gd.echo ? makeEcho(id, gd.lvl) : makeCreature(id, gd.lvl); boss.boost = 1.4; boss.hp = stats(boss).hp; if (gd.moves) boss.moves = gd.moves.slice();
       const res = await this.battle({ kind: 'boss', trainer: gd.trainer, foes: [boss], bossLines: gd.boss });
       if (res === 'win') {
         S.flags[gd.flag] = true; saveGame();

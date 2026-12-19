@@ -693,7 +693,7 @@ const FIELD = {
 
 // ---------- Trainers ----------
 const TRAINERS = {
-  juno: { name: 'Netwalker Juno', look: 'juno', team: [['wispwire', 10], ['glitchimp', 11], ['krakenet', 12]], reward: 450,
+  juno: { name: 'Netwalker Juno', look: 'juno', team: [['wispwire', 9], ['glitchimp', 10], ['krakenet', 11]], reward: 450,
     before: ['JUNO: This bridge is my checkpoint. Nobody crosses without a handshake.', 'Let\'s see if your packets hold up!'],
     win: 'JUNO: Connection... terminated. Fine, you can pass.',
     gift: ['stormshard', 1], giftLine: 'JUNO: Take this Storm Shard too. Wispwire goes wild for them. Use it from your Bag.',
@@ -703,10 +703,10 @@ const TRAINERS = {
     win: 'SOL: An error in my records. You may approach the Guardian.',
     gift: ['chromeshard', 1], giftLine: 'SOL: Per protocol, the victor receives a Chrome Shard from the archive. Golemframe evolves with it.',
     after: ['SOL: Ouroboot is Code and Moon. Pulse disrupts both. Bring a Pulse move if you have one.'] },
-  guardian: { name: 'Guardian Ouroboot', team: [['ouroboot', 22]], reward: 2000 },
+  guardian: { name: 'Guardian Ouroboot', team: [['ouroboot', 19]], reward: 2000 },
   forge: { name: 'Guardian Hephaestack', team: [['hephaestack', 33]], reward: 4000 },
   // Rivals. '$kade' / '$mira' = that rival's starter line (evolved to match its level). '@id' = an Echo.
-  kade1: { name: 'Rival Kade', look: 'kade', rival: true, team: [['$kade', 7]], reward: 300,
+  kade1: { name: 'Rival Kade', look: 'kade', rival: true, team: [['$kade', 6]], reward: 300,
     before: ['KADE: There you are. Took you long enough.', 'KADE: I picked my partner because it beats yours. That\'s called strategy.', 'KADE: Let\'s settle this right here!'],
     win: 'KADE: Tch. Lucky break. My partner just needs a few more levels.',
     leave: 'KADE: Next time I\'ll crush you. Count on it.' },
@@ -757,7 +757,7 @@ const TRAINERS = {
     win: 'MIRA: Amazing. I think I finally understand: they fight hardest for someone they trust.',
     gift: ['reboot', 3], giftLine: 'MIRA: Take these Reboots. The Guardian of Memory hits very hard.',
     after: ['MIRA: Akashroot is Bloom and Code. Sun and Moon moves cut through it. Don\'t bring Storm or Pulse!', 'MIRA: The sealed vault in the east wing needs Decrypt. Maybe the Guardian holds the key?'] },
-  echo5: { name: 'Echo Netwalker', look: 'echo', team: [['@cirrowl', 35], ['@$kade', 37]], reward: 1800,
+  echo5: { name: 'Echo Netwalker', look: 'echo', team: [['@cirrowl', 34], ['@$kade', 36]], reward: 1800,
     before: ['ECHO NETWALKER: THIS ECHO WAS COPIED FROM A RIVAL. IT REMEMBERS... NOTHING.'],
     win: 'NETWALKER: Ugh... was that Kade\'s partner? A copy of it? That\'s horrible.',
     after: ['NETWALKER: The Guardian up top is glowing pink. LOOPBACK got to it first.'] },
@@ -893,7 +893,7 @@ const ARENA = [
 ];
 // Guardians: boss fight, then catchable later at the same altar.
 const GUARDIANS = {
-  ouroboot: { trainer: 'guardian', flag: 'guardian', lvl: 22, legend: 25,
+  ouroboot: { trainer: 'guardian', flag: 'guardian', lvl: 19, moves: ['bitbite', 'moonbeam', 'compile', 'eclipse'], legend: 25,
     intro: ['A colossal serpent of light coils around the altar.', 'Its tail is caught in its own jaws. It reboots... and reboots... and reboots...', 'OUROBOOT: ...LOOP. DETECTED. INTRUDER. WILL. BE. RECOMPILED.'],
     boss: ['The Guardian Ouroboot uncoils!', 'Its endless loop crackles with corrupted power!'],
     rest: ['The Guardian rests on the altar, its loop finally broken.', 'It watches you calmly, as if waiting to see whether you can bind it.'] },

@@ -22,6 +22,8 @@ Then open http://localhost:8000. Phaser loads from cdnjs.
 | Menu    | C / Shift           | MENU         |
 | Sound   | M                   | SOUND        |
 
+On a phone held upright, the controls sit lower and larger, with MENU and SOUND under the A and B buttons. Held sideways, the D-pad and buttons sit on either side of the screen.
+
 ## What's in the game
 
 **Story (Chapters 1 to 4).** Vesna gives you a starter. Your two rivals take the other two:
@@ -198,6 +200,10 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 - **Fuller late teams.** Ten trainers who had only two Mythcodes now have three, from the Fields to the Threshold (Syndicate scouts, a hunter, Citadel Wardens, the Entranced Unbound, Foundry engineers and the Syndicate Elite).
 - **Late zones keep pace.** Trainers in Null Shore, the Foundry and The Hollow are 1-2 levels higher. Sable & Lt. Brask (Lv 67-69) now outrank the Foundry engineers. The Maw is Lv 74, the Threshold trainers are Lv 73-75, the final doubles are Lv 76-78, the Door is Lv 79 and the Rootkeeper is Lv 80.
 - **Fixes:** the EXP bar now fills properly past Lv 50. The Maw, final-boss and LOOPBACK levels now come from the game data instead of numbers written into the story code.
+- **Full-playthrough pass:** a simulated run of every story battle in order, using the game's own damage, type and EXP rules, flagged a few spikes:
+  - **Guardian Ouroboot** is Lv 19 (was 22). In the first fight it uses lighter moves (Bit Bite, Moonbeam, Compile, Eclipse), not its full legendary set. When you return to bind it, it has its full moves. Guardians can now have a separate `moves` list for their first fight.
+  - **Kade's first battle** is Lv 6 (was 7). **Juno** is Lv 9-11 (was 10-12). **The first Echo in the Cloud Peaks** is Lv 34/36 (was 35/37).
+  - **Hollowmaw** is a little less tanky: 1.3× HP at the Maw (was 1.4×) and 1.05× HP in the Restore ending's final fight (was 1.25×).
 
 **Type rebalance.** Moon was on 49 species and Bloom on only 21. Each type is now on 31-39 species, and all 28 type pairs are used.
 
@@ -246,6 +252,7 @@ Saves are stored in the browser under the key `mythcode-save-v2`.
 | `js/world.js`  | The overworld, the UI overlay, the title and boot scenes, and game setup. |
 | `js/story.js`  | Acts 2 and 3 and the finale: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
 | `js/sidequests.js` | The five hidden side quests (adds to `QUESTS` and `STORY`). |
+| `tools/playsim.js` | Balance checker, run with Node, not part of the game. It simulates every story battle in order and prints first-try win rates. `node tools/playsim.js 60` |
 
 ## Adding gift codes
 

@@ -187,7 +187,7 @@ async function devBattle(w) {
     res = await w.battle({ kind: 'wild', foes: [i ? makeEcho(id, lv) : makeCreature(id, lv)] });
   } else if (i === 2) { w.dlg.hide(); await w.wild(); return true; }
   else if (i < 3 + tids.length) { const id = tids[i - 3]; res = await w.battle({ kind: 'trainer', trainer: id, foes: makeTeam(TRAINERS[id].team), music: TRAINERS[id].rival ? 'rival' : null }); }
-  else { const g = Object.keys(GUARDIANS)[i - 3 - tids.length], gd = GUARDIANS[g], b = gd.echo && g !== 'loopback' ? makeEcho(g, gd.lvl) : makeCreature(g, gd.lvl); b.boost = 1.4; b.hp = stats(b).hp; res = await w.battle({ kind: 'boss', trainer: gd.trainer, foes: [b], bossLines: gd.boss }); }
+  else { const g = Object.keys(GUARDIANS)[i - 3 - tids.length], gd = GUARDIANS[g], b = gd.echo && g !== 'loopback' ? makeEcho(g, gd.lvl) : makeCreature(g, gd.lvl); b.boost = 1.4; b.hp = stats(b).hp; if (gd.moves) b.moves = gd.moves.slice(); res = await w.battle({ kind: 'boss', trainer: gd.trainer, foes: [b], bossLines: gd.boss }); }
   w.dlg.hide();
   await w.afterBattle(res);
   return true;
@@ -307,7 +307,7 @@ async function devPhase8(w) {
     }
     if (i === 9) {
       dlg.hide();
-      const boss = makeCreature('hollowmaw', TRAINERS.maw.team[0][1]); boss.boost = 1.4; boss.hp = stats(boss).hp;
+      const boss = makeCreature('hollowmaw', TRAINERS.maw.team[0][1]); boss.boost = 1.3; boss.hp = stats(boss).hp;
       const r = await w.battle({ kind: 'boss', trainer: 'maw', foes: [boss], music: 'final', noBind: 'Hollowmaw swallows the Core whole!' });
       if (r === 'lose') healAll();
       return 'warped';
