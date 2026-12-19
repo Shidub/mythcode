@@ -1076,7 +1076,7 @@ const MAPS = {
     enc: [['pixsprite', 26], ['gargoylink', 18], ['staticat', 14], ['gremlinux', 12], ['lumoth', 12], ['cerberwall', 10], ['djinnix', 4]],
     rows: [
       '########################################',
-      '#######......#####.LL.#####......#######',
+      '#######...G..#####.LL.#####......#######',
       '#######.M..H.#####.==.#####.C..S.#######',
       '#######......#####.==.#####......#######',
       '#######...........====...........#######',
@@ -1105,7 +1105,7 @@ const MAPS = {
       '##################99####################',
     ],
     objs: {
-      H: { kind: 'heal' }, C: { kind: 'cloud' },
+      H: { kind: 'heal' }, C: { kind: 'cloud' }, G: { kind: 'gift' },
       M: { kind: 'shop', look: 'merchant', stock: 'city' },
       S: { kind: 'shop', look: 'sol', stock: 'boutique', greet: 'BOUTIQUE: Held firmware, tuned by hand. Your Mythcodes will thank you.' },
       L: { kind: 'lift', look: 'fisher' },
@@ -2099,14 +2099,7 @@ const RIDES = {
 };
 // a Splice rides like its body
 const rideOf = c => c && (RIDES[c.id] || (c.id.startsWith('x_') ? RIDES[c.id.split('_')[1]] : null)) || null;
-// mystery gift codes (case-insensitive, one use each)
-const GIFTS = {
-  HELLOWORLD: { items: { core: 10, supercore: 5 }, text: 'A starter bundle for every Netwalker.' },
-  MYTHCODE:   { items: { bytecake: 3, goldbyte: 1 }, text: 'Treats from the Mythcode team.' },
-  GLITCHED:   { creature: { id: 'glitchimp', lvl: 10, gl: true }, text: 'A Mythcode whose colours never loaded right.' },
-  ARCHITECT:  { flag: 'gift_architect', text: 'The Architect\'s old coat. Change into it from your Netwalker card.' },
-  REBOOT:     { items: { reboot: 5, fullpatch: 3 }, text: 'Emergency supplies.' },
-};
+// gift codes live in js/gifts.js
 // achievements: test(S) is checked often; reward is optional
 const ACHIEVEMENTS = [
   { id: 'home', name: 'Home Node', desc: 'Visit your home.', test: S => S.visited && S.visited.home },

@@ -110,7 +110,7 @@ After the credits roll, the post-game opens:
 - **Glitched Mythcodes.** About 1 wild Mythcode in 256 loads with the wrong colours. Bind 25 species to get the Glitch Lens, which doubles the odds.
 - **Rides and flying.** PIP gives you a Ride Harness: when a big Mythcode leads your team, choose RIDE from the menu to move twice as fast. After the Ember Sigil you also get a Sky Saddle: a flying Mythcode can FLY you to any zone you've visited, including home.
 - **Achievements.** 22 of them, some with rewards. See them on the trophy shelf or the Netwalker card, which now shows your trainer ID.
-- **Gift and trade codes.** Redeem gift codes at the Gift Terminal (try HELLOWORLD). SEND TRADE turns a Mythcode into a short code and removes it from your save; RECEIVE TRADE in another save brings it in. Codes can be pasted.
+- **Gift and trade codes.** Redeem gift codes at a Gift Terminal: one in Glitch City's top-left building and one at home (try HELLOWORLD). Codes live in `js/gifts.js`; see *Adding gift codes* below. SEND TRADE turns a Mythcode into a short code and removes it from your save; RECEIVE TRADE in another save brings it in. Codes can be pasted.
 
 **Act 2: the Legacy Net (Phase 7).**
 
@@ -164,6 +164,7 @@ Saves are stored in the browser under the key `mythcode-save-v2`.
 | File           | What it holds |
 |----------------|---------------|
 | `js/data.js`   | Types, the type chart, moves, species, items, trainers, ASCII maps and music. |
+| `js/gifts.js`  | Gift codes and the code that redeems them. |
 | `js/art.js`    | The procedural pixel-art engine: creatures, characters and tiles. |
 | `js/audio.js`  | WebAudio chiptune music and sound effects. |
 | `js/state.js`  | Save data, stat formulas and creature creation. |
@@ -172,6 +173,21 @@ Saves are stored in the browser under the key `mythcode-save-v2`.
 | `js/double.js` | Double battles (extends the battle scene). |
 | `js/world.js`  | The overworld, the UI overlay, the title and boot scenes, and game setup. |
 | `js/story.js`  | Acts 2 and 3 and the finale: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
+
+## Adding gift codes
+
+All gift codes are in `js/gifts.js`, one line each. To add a code, add a line; to remove one, delete it.
+
+```js
+TEST:  { items: { core: 10 }, reuse: true, text: 'A test bundle of Cores.' },
+TEST2: { creature: { id: 'mimicache', lvl: 5 }, text: 'A test Mythcode.' },
+```
+
+- The key is the code. Players can type it in any case. Use only A-Z and 0-9, up to 12 characters.
+- A code can give `items` (item ids and counts), a `creature` (`id`, `lvl`, optional `gl: true` for Glitched) and a `flag` (unlocks, such as outfits).
+- Codes work once per save unless they have `reuse: true`.
+- A typo (unknown item or species) shows as a warning in the browser console when the game loads.
+- `TEST` (10 Cores, reusable) and `TEST2` (Mimicache Lv 5, once) are test codes; delete them before release.
 
 ## How to extend it
 

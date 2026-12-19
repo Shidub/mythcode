@@ -543,11 +543,9 @@ class WorldScene extends Phaser.Scene {
       if (i === 0) {
         const code = (await nameEntry(this.ui, { title: 'Enter a gift code', max: 12, upper: true, code: true, allowEmpty: true, hint: 'X on an empty code goes back' }) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (!code) continue;
-        const g = GIFTS[code];
-        if (!g) { Sound.sfx('bump'); await this.dlg.say('That code isn\'t valid.'); continue; }
-        S.gifts = S.gifts || {};
-        if (S.gifts[code]) { await this.dlg.say('You\'ve already redeemed that code.'); continue; }
-        S.gifts[code] = true; Sound.sfx('caught');
+        const r = redeemGift(code);
+        if (r.error) { Sound.sfx('bump'); await this.dlg.say(r.error); continue; }
+        const g = r.gift; Sound.sfx('caught');
         await this.dlg.say(`Gift received! ${g.text}`);
         if (g.items) for (const [k, n] of Object.entries(g.items)) { addItem(k, n); await this.dlg.say(`You got ${n > 1 ? n + ' ' : 'a '}${ITEMS[k].name}${n > 1 ? 's' : ''}.`); }
         if (g.flag) S.flags[g.flag] = true;
