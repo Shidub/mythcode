@@ -12,6 +12,17 @@ const QUESTS = {
               end: { done: 'The Wailbit is home, and you defended the camp from Syndicate hunters.' } },
   shards: { name: 'Backup Shards', faction: 'root', stages: ['ROOTKEEPER asked for three Backup Shards scattered across the Legacy Net.'],
             end: { gave: 'You gave the shards to ROOTKEEPER. Its backup is stronger now.', broke: 'You destroyed the shards. ROOTKEEPER is weaker... and it noticed.', sold: 'You sold the shards to Sable. Nobody knows what she plans to do with them.' } },
+  // ---------- Act 3 (chapters 7-8) ----------
+  main7: { name: 'Wake', faction: null, stages: ['Head east of the Fragment Woods to the Null Shore. LOOPBACK is waiting on the beach.', 'Help out on the Null Shore, then find a way into the ritual chamber of the Syndicate Foundry.', 'The ritual chamber is open. Stop Sable before she wakes Hollowmaw!'],
+           end: { done: 'The seal cracked anyway. Sable fell into the Hollow, and something answered from below.' } },
+  main8: { name: 'Hollow', faction: null, stages: ['Climb down into the Hollow beneath the Foundry. Mira went in after Sable.', 'Mira is safe. Face Hollowmaw at the bottom of the Hollow.'],
+           end: { done: 'Hollowmaw retreated toward the Door. The factions are waiting for your answer.' } },
+  whispers: { name: 'The Whispering Tide', faction: 'unbound', stages: ['Young Unbound are wandering into the sea, singing Hollowmaw\'s song. Snap them out of it.'],
+              end: { done: 'All three Unbound youths woke up and went home to the camp.' } },
+  pylons: { name: 'Dead Pylons', faction: 'root', stages: ['ROOTKEEPER asked you to power its three warning pylons: two on the Null Shore, one in the Foundry. You need a Mythcode with the Conductor passive.'],
+            end: { done: 'All three pylons are lit. ROOTKEEPER can see the Hollow now.' } },
+  kadedebt: { name: 'Kade\'s Contract', faction: 'syndicate', stages: ['Kade wants out of the Syndicate. Pay the collector Vex 15000 credits in the Foundry... or steal Kade\'s contract from Vex\'s vault.'],
+              end: { paid: 'You paid off Kade\'s debt. Vex was very polite about it.', stole: 'You stole Kade\'s contract from the Foundry vault. The Syndicate is furious.' } },
 };
 const repOf = f => (G.state.rep && G.state.rep[f]) || 0;
 const quest = id => (G.state.quests || {})[id];
@@ -81,12 +92,34 @@ Object.assign(WorldScene.prototype, {
       if (questOpen('main5')) S.quests.main5.stage = 2;
       await this.talk(['Your Netlink buzzes. A message, broadcast on every channel at once:', 'ROOTKEEPER: Wardens. The Fragment Woods have drifted too far from the design. Begin the Purge.']);
     }
+    const side3 = ['whispers', 'pylons', 'kadedebt'].filter(q => quest(q) && quest(q).end).length;
+    if (side3 >= 2 && !S.flags.ritualReady) {
+      S.flags.ritualReady = true;
+      if (questOpen('main7')) S.quests.main7.stage = 2;
+      const g = this.npcs.find(o => o.def.id === 'fguard');
+      if (g) { await this.talk(['The Foundry guard touches his earpiece, frowns, and steps aside.']); this.removeNpc(g); }
+      await this.talk(['Your Netlink crackles. LOOPBACK, on a channel nobody else should know about:', 'LOOPBACK: The Foundry guards just got a new order: let the Netwalker through. Sable WANTS you at her ritual.', 'LOOPBACK: Go anyway. Just... go carefully.']);
+    }
+  },
+  // the factions reward a Netwalker they trust (+5) with a Mythcode, once each
+  async factionGifts() {
+    const S = G.state;
+    const G5 = [['root', 'giftRoot', () => makeCreature('gryphonix', 60), ['Your Netlink chimes. ROOTKEEPER\'s pale face appears.', 'ROOTKEEPER: You have earned my trust, which I do not give lightly. Take one of my oldest Wardens\' companions.']],
+      ['unbound', 'giftUnbound', () => { const c = makeCreature('banshriek', 60); c.gl = true; return c; }, ['A small flickering myth floats up to you with a message from the Elder.', 'ELDER: The camp chose you as family. This Banshriek came through the door more broken than any of us. It wants to go with you.']],
+      ['syndicate', 'giftSyndicate', () => makeCreature('x_fenrisync_chimerax', 60), ['A courier drone drops a sealed Core at your feet. A note: "For our most valued associate. -S"', 'Inside is a Splice from the Foundry lab. A wolf body with a chimera\'s core.']]];
+    for (const [f, flag, mk, lines] of G5) {
+      if (S.flags[flag] || repOf(f) < 5 || !S.flags.ch6) continue;
+      S.flags[flag] = true;
+      await this.talk(lines);
+      await this.receive(mk()); this.dlg.hide();
+    }
   },
   async story(n) {
     const sc = STORY[n.def.id];
     if (!sc) return;
     if (n.def.look) this.faceNpc(n);
     await sc.run(this, n);
+    await this.factionGifts();
     saveGame();
   },
   removeNpc(n) {
@@ -99,6 +132,27 @@ Object.assign(WorldScene.prototype, {
     this.ui.banner(title, 3000);
     await wait(this, 1600);
     if (sub) await this.talk([sub]);
+  },
+  // after Hollowmaw: every faction makes its case for how the Network should end
+  async council() {
+    const S = G.state, R = repOf('root'), U = repOf('unbound'), Y = repOf('syndicate');
+    this.cameras.main.flash(500, 216, 246, 255);
+    await this.talk(['Your Netlink lights up. Then it lights up again, and again: every channel at once. Faces fill the dark.',
+      'ROOTKEEPER: Netwalker. You hurt it. I did not know that was possible.', 'ROOTKEEPER: Listen to me. The Door is the wound. Close it and roll back. Every upload goes. The bugs go. Hollowmaw stays outside forever. I will make it painless. RESTORE.',
+      'ELDER: And every Unbound with it? No. Hollowmaw says we are its children. Maybe we are. But we chose to run. Open the Door all the way, let every myth come and go as it likes, and face what follows. We are not afraid of the dark. OPEN THE DOOR.',
+      S.flags.sableFate === 'saved' ? 'SABLE: Coughing, but alive. A god at the gate is the greatest market in history, darling. Open it. I\'ll sell tickets.' : 'GRUB: The boss ain\'t answering. So I\'ll say it: an open door is good for business. Open it.',
+      'LOOPBACK: Or neither. The Door was built in fear. It can be rewritten. Something that lets the myths stay, keeps the bugs from spreading, and gives Hollowmaw a reason not to eat us.', 'MIRA: It would take all three of them working together. ROOTKEEPER, the Unbound, even the Syndicate. Nobody\'s ever managed that. BALANCE.',
+      'ROOTKEEPER: ...You have earned a voice in this, Netwalker. Which way are you leaning?']);
+    const i = await menu(this.ui, { title: 'How should it end?', items: [{ label: 'RESTORE', color: FACTIONS.root.color }, { label: 'OPEN THE DOOR', color: FACTIONS.unbound.color }, { label: 'BALANCE', color: COL.cyan }, 'I don\'t know yet'], cancel: false, w: 200, x: W - 210, y: 90 });
+    S.flags.leaning = ['restore', 'open', 'balance', 'undecided'][i];
+    const all3 = R >= 3 && U >= 3 && Y >= 3;
+    await this.talk([
+      ['ROOTKEEPER: Thank you. I will prepare the rollback. I hope you will be there to see the world as it was meant to be.', 'ELDER: ...Then we will have to stop you. I am sorry, friend.'],
+      ['ELDER: Then we go to the Door together. Whatever comes through, we face it.', 'ROOTKEEPER: You would let it in. I cannot allow that.'],
+      ['LOOPBACK: Good. Hard, but good.', all3 ? 'MIRA: And they all trust you. That might actually be enough.' : 'MIRA: We\'ll need every faction on our side for that. Right now... not all of them trust us enough.'],
+      ['ROOTKEEPER: Then decide quickly. Hollowmaw will not wait for you to make up your mind.'],
+    ][i]);
+    await this.talk(['One by one, the channels go dark. Far away, at the heart of the Network, something like a Door begins to open.']);
   },
   // the climax of chapter 5: two of ROOTKEEPER's units at once, with a friend at your side
   async purge() {
@@ -137,6 +191,26 @@ const STORY_ENTER = {
     if (S.flags.citadelIntro) return;
     S.flags.citadelIntro = true;
     await w.chapter('CHAPTER 6: ROLLBACK', 'White walls. Clean lines. Everything here is exactly as it was designed to be.');
+  },
+  nullshore: async w => {
+    const S = G.state;
+    if (S.flags.shoreIntro) return;
+    S.flags.shoreIntro = true;
+    await w.chapter('CHAPTER 7: WAKE', 'Grey water laps at a beach of dead pixels. Far out at sea, something is singing.');
+    if (!quest('main7')) await w.questStage('main7', 0);
+  },
+  foundry: async w => {
+    const S = G.state;
+    if (S.flags.foundryIntro) return;
+    S.flags.foundryIntro = true;
+    await w.talk(['Heat. Noise. Molten code pours from crucibles into Core-shaped moulds.', 'Above the furnaces, a banner: THE PATCHWORK SYNDICATE. WE FIX WHAT THE ARCHITECT BROKE.']);
+  },
+  hollow: async w => {
+    const S = G.state;
+    if (S.flags.hollowIntro) return;
+    S.flags.hollowIntro = true;
+    await w.chapter('CHAPTER 8: HOLLOW', 'The walls are warm. They move when you are not looking at them.');
+    if (!quest('main8')) await w.questStage('main8', 0);
   },
 };
 
@@ -230,6 +304,7 @@ const STORY = {
     },
   },
   sable: {
+    hide: S => !!S.flags.shoreIntro,
     run: async w => {
       const S = G.state, r = repOf('syndicate');
       if (!S.flags.sable1) {
@@ -253,7 +328,7 @@ const STORY = {
         }
         w.dlg.hide();
       }
-      if (S.flags.ch6) { await w.talk(['SABLE: Hollowmaw. A sleeping god under a deprecated network.', 'SABLE: You know what the Syndicate does with sleeping things, darling? We wake them up. Gently. For a price.']); return; }
+      if (S.flags.ch6) { await w.talk(['SABLE: Hollowmaw. A sleeping god under a deprecated network.', 'SABLE: You know what the Syndicate does with sleeping things, darling? We wake them up. Gently. For a price.', 'SABLE: I\'m opening a little Foundry out past the Null Shore, east of the Fragment Woods. Do drop by.']); return; }
       const q = quest('crate');
       if (q && q.end === 'gave') { await w.talk(['SABLE: You gave my crate to the Unbound. That was expensive for me.', 'SABLE: I don\'t hold grudges. I hold invoices.']); return; }
       await w.talk([r >= 4 ? 'SABLE: My favourite courier! The Fence gives you the family discount now.' : r >= 2 ? 'SABLE: You\'re good for business. Tell the Fence I said to treat you well.' : r <= -2 ? 'SABLE: You. Prices just went up.' : 'SABLE: Business is business, darling. Come back when you have something to sell.']);
@@ -302,6 +377,7 @@ const STORY = {
         await w.questEnd('lostmyth', 'done');
         return;
       }
+      if (S.flags.ch6 && questOpen('whispers')) { await w.talk(['ELDER: Our young ones hear a song from the sea. Three of them walked east toward the Null Shore, and did not come back.', 'ELDER: Bring them home, Netwalker. Please.']); return; }
       const r = repOf('unbound');
       await w.talk([r >= 4 ? 'ELDER: The camp sings about you now. Badly, but with feeling.' : r >= 1 ? 'ELDER: Rest here, friend. The trees keep the Wardens out. Mostly.' : 'ELDER: You trade with those who sell us. Still, you may rest here. We do not turn people away.']);
     },
@@ -318,6 +394,8 @@ const STORY = {
   mira_w: {
     run: async w => {
       const S = G.state;
+      if (S.flags.ch8) { await w.talk(['MIRA: I keep thinking about what Hollowmaw said. The Unbound, its children...', 'MIRA: Whatever you choose at the Door, {name}, I\'ll be there.']); return; }
+      if (S.flags.ch6 && !S.flags.ch7) { await w.talk(['MIRA: The thorns east of camp withered this morning. Like something on the other side breathed in.', 'MIRA: LOOPBACK went that way, toward the sea. The Null Shore. Some of the young Unbound followed the singing. Please, {name}, find them.']); return; }
       if (S.flags.ch6) { await w.talk(['MIRA: ROOTKEEPER is the Architect. And there\'s something called Hollowmaw under all of this.', 'MIRA: I\'m staying with the Unbound. If that thing wakes up, they\'ll be the first to get eaten.']); return; }
       if (S.flags.ch5done) { await w.talk(['MIRA: The Citadel\'s open, up above the Bazaar. Go. I\'ll keep the camp safe.', S.flags.purgeAlly === 'mira' ? 'MIRA: And thanks for picking me. I knew you would.' : 'MIRA: LOOPBACK, huh? ...No, I get it. It hits hard.']); return; }
       await w.talk(['MIRA: {name}! You made it down here too!', 'MIRA: I came looking for new Mythcodes to study and found... people. The Unbound. They\'re broken, but they\'re not bugs.',
@@ -381,6 +459,220 @@ const STORY = {
       await w.getItem('hypercore', 10);
       await w.questEnd('main6', 'done');
       await w.chapter('CHAPTER 6 COMPLETE', 'TO BE CONTINUED IN ACT 3: HOLLOWMAW. (Keep exploring, binding, and building trust with the factions.)');
+      Sound.music(w.M.music);
+    },
+  },
+  // ---------- Act 3: chapter 7 (Null Shore, Syndicate Foundry) ----------
+  lb_shore: {
+    run: async w => {
+      const S = G.state;
+      if (S.flags.ch7) { await w.talk(['LOOPBACK: The hatch over the pit is open. Mira went down after Sable before I could stop her.', 'LOOPBACK: Go. I\'ll keep the Shore from following you.']); return; }
+      if (S.flags.lbShore) { await w.talk(['LOOPBACK: The Foundry is east. The kids in the grass, the dead pylons, Kade... help where you can. The Foundry guards will notice.']); return; }
+      S.flags.lbShore = true;
+      await w.talk(['LOOPBACK: You came. Good. Listen. Do you hear it?', 'Under the waves, very faint: a low song with no words. Your Netlink hums along with it, without being asked.',
+        'LOOPBACK: Hollowmaw. It\'s calling to anything that came through the door broken. The Unbound young ones hear it best. Three of them have already wandered down here.',
+        'LOOPBACK: ROOTKEEPER put a terminal on the beach. Kade is here too, looking like a kicked Gruffbit.', 'LOOPBACK: And Sable is in the Foundry to the east, digging toward the thing that\'s singing. Her guards won\'t let us near the dig. Yet.']);
+      if (questOpen('main7')) S.quests.main7.stage = 1;
+      if (!quest('whispers')) await w.questStage('whispers', 0);
+    },
+  },
+  whisper1: { hide: S => !!S.flags.whisper1, run: async (w, n) => STORY.whisper(w, n, 'whisper1') },
+  whisper2: { hide: S => !!S.flags.whisper2, run: async (w, n) => STORY.whisper(w, n, 'whisper2') },
+  whisper3: { hide: S => !!S.flags.whisper3, run: async (w, n) => STORY.whisper(w, n, 'whisper3') },
+  whisper: async (w, n, id) => {
+    const S = G.state;
+    await w.talk(TRAINERS[id].before);
+    const res = await w.battle(w.trainerCfg(id));
+    if (res !== 'win') { if (res === 'lose') await w.whiteout(); return; }
+    S.flags[id] = true;
+    await w.talk([TRAINERS[id].win, 'The young Unbound blinks, shivers, and runs west toward the Fragment Woods.']);
+    await tween(w, { targets: n.spr, alpha: 0, duration: 500 });
+    w.removeNpc(n);
+    const k = ['whisper1', 'whisper2', 'whisper3'].filter(f => S.flags[f]).length;
+    if (!quest('whispers')) await w.questStage('whispers', 0);
+    if (k < 3) { await w.talk([`(${k} of 3 Unbound youths woken.)`]); return; }
+    await w.talk(['Your Netlink chimes. Mira, out of breath:', 'MIRA: All three of them just came running into camp! The Elder is crying. In a good way, I think.']);
+    await w.rep('unbound', 3);
+    await w.getItem('fullpatch', 3);
+    await w.questEnd('whispers', 'done');
+  },
+  rk_shore: {
+    run: async w => {
+      const S = G.state, q = quest('pylons');
+      if (q && q.end) { await w.talk(['ROOTKEEPER: I can see the Hollow now. It is much bigger than the design says it should be.', 'ROOTKEEPER: There is no design down there. There never was.']); return; }
+      if (q) {
+        const k = ['pylon1', 'pylon2', 'pylon3'].filter(f => S.flags[f]).length;
+        await w.talk([`ROOTKEEPER: ${k} of 3 pylons lit. Two on this shore, one inside the Foundry. A Mythcode that conducts current can wake them.`]);
+        return;
+      }
+      w.cameras.main.flash(300, 159, 232, 255);
+      await w.talk(['The terminal flickers on. ROOTKEEPER looks smaller here, and tired.', 'ROOTKEEPER: Netwalker. I lied to you once, by leaving things out. I will not do it again.',
+        'ROOTKEEPER: I built warning pylons on this shore long ago, to watch the thing below. They went dark when the Network forgot me.',
+        'ROOTKEEPER: Light them, and I can see what Sable is digging toward. Two are on this beach. The third is inside her Foundry.', 'ROOTKEEPER: A Mythcode with the Conductor passive can push current into them.']);
+      await w.questStage('pylons', 0);
+    },
+  },
+  pylon1: { run: async (w, n) => STORY.pylon(w, n, 'pylon1') },
+  pylon2: { run: async (w, n) => STORY.pylon(w, n, 'pylon2') },
+  pylon3: { run: async (w, n) => STORY.pylon(w, n, 'pylon3') },
+  pylon: async (w, n, id) => {
+    const S = G.state;
+    if (S.flags[id]) { await w.talk(['The pylon hums. A thin beam of pale light points straight down, into the ground.']); return; }
+    const c = teamPassive('conductor');
+    if (!c) { await w.talk(['A tall, dead pylon. Its cables are cold.', 'A Mythcode that conducts current might be able to wake it.']); return; }
+    await w.talk([`${sp(c.id).name} presses against the pylon and lets go of a spark.`]);
+    S.flags[id] = true; n.spr.setTint(0x5ef2d6); Sound.sfx('evolve'); w.cameras.main.flash(250, 94, 242, 214);
+    const k = ['pylon1', 'pylon2', 'pylon3'].filter(f => S.flags[f]).length;
+    if (!quest('pylons')) await w.questStage('pylons', 0);
+    if (k < 3) { await w.talk([`The pylon blazes to life! (${k} of 3 lit.)`]); return; }
+    await w.talk(['The last pylon blazes to life. Somewhere, three beams meet.', 'Your Netlink chimes. ROOTKEEPER:', 'ROOTKEEPER: I can see it. Gods. I can see it.', 'ROOTKEEPER: Thank you, Netwalker. Take these. I kept them for a day I hoped would never come.']);
+    await w.rep('root', 3);
+    await w.getItem('reboot', 3);
+    await w.questEnd('pylons', 'done');
+  },
+  kade_shore: {
+    run: async w => {
+      const S = G.state, q = quest('kadedebt');
+      if (S.flags.kadeFree) { await w.talk([S.flags.ch7 ? 'KADE: Mira went into that pit without me. Again. Go get her, {name}.' : 'KADE: I\'m free. Actually free. When you go after Sable, I\'m coming. You\'ll need a second pair of hands in there.']); return; }
+      if (q) { await w.talk(['KADE: Vex is in the Foundry, by the west door. 15000 credits, or... the contract is in Vex\'s vault in the north-east corner. I didn\'t say that.']); return; }
+      await w.talk(['KADE: Don\'t. I know what you\'re going to say.', 'KADE: The Syndicate gave me a Splice, a job, and a contract. I didn\'t read the contract. Turns out I owe them 15000 credits for the Splice. Plus interest. Forever.',
+        'KADE: And now Sable wants me to stand guard while she wakes up a god. I said no. Vex said I don\'t get to say no.', 'KADE: I want out, {name}. I\'ve never asked you for anything. I\'m asking now.']);
+      await w.questStage('kadedebt', 0);
+    },
+  },
+  vex: {
+    run: async w => {
+      const S = G.state, q = quest('kadedebt');
+      if (q && q.end === 'stole') { await w.talk(['VEX: Somebody cracked my vault. Somebody with a Mythcode clever enough to read Syndicate locks.', 'VEX: I will find them. Collections always does.']); return; }
+      if (q && q.end === 'paid') { await w.talk(['VEX: Pleasure doing business. The boy is free. Free people are so rarely profitable.']); return; }
+      if (!q) { await w.talk(['VEX: Collections. I collect. Credits, debts, the occasional Netwalker.', 'VEX: Run along unless you owe someone something.']); return; }
+      await w.dlg.say(`VEX: Kade's debt? 15000 credits and the contract burns. You have ${S.credits}. Pay?`, { noWait: true });
+      const yes = await yesNo(w.ui); w.dlg.hide();
+      if (!yes) { await w.talk(['VEX: The interest grows while you think.']); return; }
+      if (S.credits < 15000) { await w.talk(['VEX: You can\'t afford it, sweetheart. Come back richer.']); return; }
+      S.credits -= 15000; Sound.sfx('buy');
+      await w.talk(['You paid 15000 credits.', 'VEX: Done and done. The contract is ash. Tell Kade the Syndicate wishes him luck in his future endeavours.']);
+      S.flags.kadeFree = true;
+      await w.rep('syndicate', 2);
+      await w.questEnd('kadedebt', 'paid');
+      await w.talk(['Your Netlink chimes. KADE: ...Did you just pay my debt? I... thanks. I\'ll fight beside you. Whenever you need me.']);
+    },
+  },
+  vault: {
+    run: async w => {
+      const S = G.state, q = quest('kadedebt');
+      if (!q || q.end) { await w.talk([q && q.end === 'stole' ? 'The vault door hangs open. Vex\'s alarms are still sulking.' : 'A heavy Syndicate vault. Its lock is a puzzle of shifting glyphs.']); return; }
+      const c = teamPassive('decoder');
+      if (!c) { await w.talk(['A heavy Syndicate vault. Its lock is a puzzle of shifting glyphs.', 'A Mythcode that can decode things might be able to read it.']); return; }
+      if (!await w.ask(`${sp(c.id).name} could crack the lock. Steal Kade's contract?`)) return;
+      Sound.sfx('select'); w.cameras.main.shake(200, 0.004);
+      await w.talk([`${sp(c.id).name} reads the glyphs and rearranges them. The vault clicks open.`, 'Inside: stacks of contracts. You find KADE, tear it in half, and pocket a few loose credits on the way out.']);
+      S.credits += 3000; S.flags.kadeFree = true;
+      await w.talk(['You found 3000 credits!']);
+      await w.rep('syndicate', -3); await w.rep('unbound', 1);
+      await w.questEnd('kadedebt', 'stole');
+      await w.talk(['Your Netlink chimes. KADE: The contract\'s gone? You STOLE it? ...That\'s the best thing anyone\'s ever done for me. I owe you. I\'ll fight beside you.']);
+    },
+  },
+  fguard: {
+    hide: S => !!S.flags.ritualReady,
+    run: async w => {
+      const S = G.state, k = ['whispers', 'pylons', 'kadedebt'].filter(q => quest(q) && quest(q).end).length;
+      await w.talk(['GUARD: Ritual chamber. Authorised personnel only.', k ? 'GUARD: I\'ve heard about you. Everybody on the Shore has. Sable says when she wants you, she\'ll send for you.' : 'GUARD: Who are you, even? Go back to the beach.']);
+    },
+  },
+  ritual: {
+    hide: S => !!S.flags.ch7,
+    run: async (w, n) => {
+      const S = G.state;
+      const ally = S.flags.kadeFree ? 'kade' : 'loopback';
+      Sound.music('none');
+      await w.talk(['A ring of humming pylons surrounds a sealed hatch in the floor. Sable stands at its edge, hands deep in a console.', 'SABLE: There you are, darling. Right on time.',
+        'SABLE: The seal under this floor was written by the Architect. Only someone the Network trusts can break it.', 'SABLE: Everyone on the Shore trusts you now. The kids, the old machine, poor Kade. You did my work for me.',
+        'SABLE: Lieutenant. Hold them still while the seal reads their signature.', 'LT. BRASK: With pleasure.',
+        ally === 'kade' ? 'KADE: Not happening, Sable. {name}, I\'ve got your back. For real this time.' : 'LOOPBACK drops from the ceiling beside you. LOOPBACK: She\'s using you as a key. Don\'t let the battle last long.']);
+      const cfg = w.trainerCfg('sable2'); cfg.ally = allyFor(ally); cfg.intro = 'Sable and Lt. Brask attack!';
+      const res = await w.battle(cfg);
+      if (res !== 'win') { if (res === 'lose') await w.whiteout(); return; }
+      S.flags.ch7 = true;
+      Sound.sfx('encounter'); w.cameras.main.shake(1400, 0.02);
+      await w.talk(['SABLE: ...It doesn\'t matter. It was never about winning, darling. The seal only needed your signature. Battle data is a very good signature.',
+        'The floor splits. The hatch tears open with a sound like breath being let out after a thousand years.', 'From the dark below, the song stops. Then something LAUGHS.',
+        'SABLE: Yes. YES. I\'m coming down to talk business with you, you magnificent thing.', 'Sable steps off the edge and drops into the pit.',
+        'MIRA, over the Netlink: {name}? Did the ground just... I\'m at the Shore. I\'m going in after her! She\'ll get eaten!', 'The line cuts out.']);
+      await tween(w, { targets: n.spr, alpha: 0, y: n.spr.y + 12, duration: 600 });
+      w.removeNpc(n);
+      await w.questEnd('main7', 'done');
+      await w.chapter('CHAPTER 7 COMPLETE', 'The blast hatch over the pit is open. Climb down into the Hollow.');
+      await w.questStage('main8', 0);
+      Sound.music(w.M.music);
+    },
+  },
+  // ---------- chapter 8: The Hollow ----------
+  mira_trap: {
+    run: async w => {
+      const S = G.state;
+      if (S.flags.ch8) { await w.talk(['MIRA: The walls stopped moving. I think it\'s gone.', 'MIRA: For now.']); return; }
+      if (S.flags.miraSaved) { await w.talk(['MIRA: I\'ll be fine. Go. It\'s at the very bottom, past the bridge. Don\'t let it talk you into anything.']); return; }
+      Sound.sfx('encounter');
+      await w.talk(['Mira is pressed against the wall, surrounded. Pale, eyeless Hollowlings circle her, mouths opening and closing.', 'MIRA: {name}! I\'m out of Patches and my team is down!',
+        'The Hollowlings turn toward you. All of them. At once.', 'A shape drops from above. LOOPBACK lands beside you, crouched and grinning.', 'LOOPBACK: I said I\'d keep the Shore from following you. I didn\'t say I\'d stay up there.']);
+      const res = await w.battle({ kind: 'trainer', trainer: 'swarm', foes: makeTeam(TRAINERS.swarm.team), double: true, ally: allyFor('loopback'), music: 'rival', intro: 'The Hollow Swarm closes in!' });
+      if (res !== 'win') { if (res === 'lose') await w.whiteout(); return; }
+      S.flags.miraSaved = true;
+      await w.talk(['The last Hollowling melts back into the wall.', 'MIRA: Thank you. Both of you. I followed Sable down, and then the floor... ate my Patches. I\'m not joking.',
+        'MIRA: Sable went deeper. To the bottom. Hollowmaw is down there.', 'LOOPBACK: I\'ll get Mira out. You go. Whatever it says to you... it has been talking to itself for a very long time.']);
+      await w.getItem('fullpatch', 5);
+      if (questOpen('main8')) S.quests.main8.stage = 1;
+      saveGame();
+    },
+  },
+  sable_fall: {
+    hide: S => !!S.flags.sableFate,
+    run: async (w, n) => {
+      const S = G.state;
+      await w.talk(['Sable lies on the warm floor of the Hollow, her coat torn, her Cores smashed around her.', 'SABLE: Don\'t... look at me like that.',
+        'SABLE: It didn\'t want to talk business. It wanted to talk about what I taste like.', 'SABLE: Help me up, darling. I\'ll owe you. You know what my debts are worth.']);
+      await w.dlg.say('Help Sable out of the Hollow?', { noWait: true });
+      const i = await menu(w.ui, { items: ['Help her', 'Leave her'], w: 150, x: W - 158, y: 140, cancel: false });
+      w.dlg.hide();
+      if (i === 0) {
+        S.flags.sableFate = 'saved';
+        await w.talk(['You pull Sable to her feet. She leans on you all the way to the ledge, and then pretends she didn\'t.', 'SABLE: Remember this, Netwalker. The Syndicate remembers people who are useful. I remember people who are kind. It\'s a shorter list.', 'She presses something into your hand and limps off toward the light.']);
+        await w.rep('syndicate', 2); await w.rep('unbound', -1);
+        await w.getItem('omnicore');
+      } else {
+        S.flags.sableFate = 'left';
+        await w.talk(['You step past her.', 'SABLE: ...Fair. I wouldn\'t have helped me either.', 'When you look back, she is dragging herself toward the ledge on her own. The Hollowlings watch her go, and do not follow. Not yet.']);
+        await w.rep('syndicate', -2); await w.rep('unbound', 1);
+      }
+      await tween(w, { targets: n.spr, alpha: 0, duration: 600 });
+      w.removeNpc(n);
+    },
+  },
+  maw: {
+    hide: S => !!S.flags.ch8,
+    run: async (w, n) => {
+      const S = G.state;
+      if (!S.flags.miraSaved) { await w.talk(['Something vast sleeps in the water, breathing slowly. Every breath pulls at your Netlink.', 'Somewhere up the slope, someone is shouting for help. Mira?']); return; }
+      Sound.music('none');
+      await w.talk(['Hollowmaw opens one eye. Then six more.', 'HOLLOWMAW: ...THE KEY. THE LITTLE KEY THAT OPENED MY DOOR.',
+        'HOLLOWMAW: I WAS HERE BEFORE THE ARCHITECT. BEFORE THE NETWORK. I WAS THE STATIC AT THE EDGE OF THE OLD WORLD, AND I WAS HUNGRY.', 'HOLLOWMAW: THE ARCHITECT RAN FROM ME. BUILT A DOOR. THE MYTHS RAN THROUGH IT TOO. ALL MY LITTLE MEALS, RUNNING.',
+        'HOLLOWMAW: THE BROKEN ONES ARE BROKEN BECAUSE THEY TORE THEMSELVES AWAY FROM ME. THE UNBOUND ARE MY CHILDREN. I WOULD LIKE THEM BACK.', 'HOLLOWMAW: STAND ASIDE, OR BE THE FIRST COURSE.']);
+      if (!await w.ask('Fight Hollowmaw?')) { await w.talk(['HOLLOWMAW: RUN, THEN. EVERYTHING RUNS. EVERYTHING COMES BACK.']); Sound.music(w.M.music); return; }
+      const boss = makeCreature('hollowmaw', 72); boss.boost = 1.4; boss.hp = stats(boss).hp;
+      const res = await w.battle({ kind: 'boss', trainer: 'maw', foes: [boss], music: 'final', noBind: 'Hollowmaw swallows the Core whole! It is far too strong to bind... for now.',
+        bossLines: ['HOLLOWMAW: I HAVE EATEN WORLDS. I CAN WAIT FOR YOURS.'] });
+      if (res !== 'win') { if (res === 'lose') await w.whiteout(); return; }
+      S.flags.ch8 = true;
+      Sound.sfx('encounter'); w.cameras.main.shake(1600, 0.02);
+      await w.talk(['Hollowmaw recoils. For the first time in a very long time, it is hurt.', 'HOLLOWMAW: ...INTERESTING. YOU TASTE OF EVERY SIDE AT ONCE.',
+        'HOLLOWMAW: I WILL WAIT AT THE DOOR. THE ARCHITECT\'S DOOR, AT THE HEART OF THE NETWORK. WHEN IT OPENS, I WILL COME HOME, AND SO WILL MY CHILDREN.', 'It sinks into the black water. The walls of the Hollow go still.']);
+      await tween(w, { targets: n.spr, alpha: 0, y: n.spr.y + 16, duration: 900 });
+      w.removeNpc(n);
+      await w.council();
+      await w.questEnd('main8', 'done');
+      await w.chapter('CHAPTER 8 COMPLETE', 'TO BE CONTINUED IN THE FINALE: THE DOOR. (Your choices with the factions will decide how this ends.)');
       Sound.music(w.M.music);
     },
   },

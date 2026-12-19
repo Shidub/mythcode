@@ -13,6 +13,9 @@ const BTHEME = {
   bazaar: { sky: [0x1a0e1a, 0x5a2a3a], ground: 0x3a2a2a, grid: 0xffb03a, orb: 0xffd34d, plat: 0x5a4646, hills: 0x241c20 },
   woods:  { sky: [0x0e1418, 0x2a3a4a], ground: 0x22302a, grid: 0xff4f8b, orb: 0xc8a0e0, plat: 0x34463e, hills: 0x1e3a32 },
   citadel:{ sky: [0x8aa0b8, 0xeef4fa], ground: 0xc9d3dc, grid: 0x5ef2d6, orb: 0xffffff, plat: 0xe2e8f0, hills: 0xaebbcb },
+  nullshore:{ sky: [0x5a6a7a, 0xc8d4dc], ground: 0xd8d0b8, grid: 0x5ef2d6, orb: 0xffffff, plat: 0xc8bea4, hills: 0x3a4a5a },
+  foundry:{ sky: [0x1a0a06, 0x6a2a10], ground: 0x3a2a24, grid: 0xffb03a, orb: 0xff7a3c, plat: 0x5a4034, hills: 0x241410 },
+  hollow: { sky: [0x000000, 0x2a0618], ground: 0x14060e, grid: 0xff2a5a, orb: 0xff2a5a, plat: 0x2a0a1a, hills: 0x0a0208, eclipse: true },
   shrine: { sky: [0x0c0918, 0x2d2347], ground: 0x251f3a, grid: 0xb7a6ff, orb: 0xff5fa2, plat: 0x3a3158, hills: 0x171329, eclipse: true },
 };
 const stageMul = s => s >= 0 ? (2 + s) / 2 : 2 / (2 - s);
@@ -333,7 +336,7 @@ class BattleScene extends Phaser.Scene {
     if (!k) return null;
     const it = ITEMS[k];
     if (it.catch) {
-      if (C.kind === 'boss') { await this.say("The Guardian's loop repels the Core! You can't bind it while it rages."); return null; }
+      if (C.kind === 'boss') { await this.say(C.noBind || "The Guardian's loop repels the Core! You can't bind it while it rages."); return null; }
       if (C.kind !== 'wild') { await this.say("You can't bind another Netwalker's Mythcode!"); return null; }
       if (this.foe.echo) { await this.say("It's an Echo, just a corrupted copy. There's nothing real to bind!"); return null; }
       return { type: 'item', item: k };

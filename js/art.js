@@ -920,7 +920,212 @@ const Art = (() => {
     for (let x = 19; x < 25; x += 2) p.set(x, 17, stitch);
     p.outline();
   }
+  // ---------- Phase 8 ----------
+  // Leviathan: plated sea serpent (Storm/Code)
+  function leviathan(p, s) {
+    const body = ['#3a7ab0', '#2a5a92', '#1c3a70'][s], belly = '#9fd8e8', chrome = '#c3ccd4', glow = '#5ef2d6';
+    p.layer(l => l.path([[31, 29], [24, 30], [16, 29], [10, 24], [12, 18], [18, 15], [22, 11], [20, 7]], body, 4 + s));
+    p.path([[26, 31], [18, 31], [12, 27]], belly);
+    [[24, 28], [17, 27], [11, 22], [15, 16], [21, 12]].forEach(([x, y]) => { p.rect(x, y, 2, 2, chrome); p.set(x, y, '#ffffff'); });
+    if (s) [[27, 26], [20, 25], [13, 19], [19, 13]].forEach(([x, y]) => p.layer(l => l.poly([[x, y], [x + 2, y - 4 - s], [x + 3, y]], chrome)));
+    p.layer(l => { l.ell(14, 7, 6, 3.5, body); l.poly([[9, 8], [3, 9], [3, 10], [10, 10]], body); });
+    p.layer(l => l.poly([[16, 4], [20, 0], [19, 5]], glow), { shade: false });
+    eye(p, 11, 6, INK, glow); p.line(4, 9, 9, 9, '#ffffff');
+    if (s === 2) p.ring(16, 18, 13, glow, a => a < 3.6 || a > 5.2);
+    p.outline();
+  }
+  // Fenrir: chained wolf (Moon/Chrome)
+  function fenrir(p, s) {
+    const fur = s ? '#3a3a5a' : '#6a6a8a', mane = s ? '#b7a6ff' : '#9a9ab8', chain = '#c3ccd4', glow = s ? '#ff4f8b' : '#5ef2d6';
+    p.layer(l => l.path([[25, 18], [29, 14], [31, 9]], fur, 3));
+    p.layer(l => { l.rect(10, 22, 3, 9, fur); l.rect(15, 23, 3, 8, fur); l.rect(21, 23, 3, 8, fur); l.rect(25, 22, 3, 9, fur); });
+    p.layer(l => l.ell(18, 19, 10, 6, fur));
+    p.layer(l => { l.ell(11, 15, 6, 6, mane); });
+    p.layer(l => { l.ell(8, 11, 5, 4, fur); l.poly([[5, 12], [0, 14], [1, 15], [6, 15]], fur); l.poly([[8, 7], [9, 2], [11, 7]], fur); l.poly([[11, 7], [13, 3], [14, 8]], fur); });
+    eye(p, 5, 10, INK, glow); p.set(0, 14, INK); p.line(2, 15, 5, 15, '#ffffff');
+    for (let x = 6; x < 18; x += 2) { p.set(x, 18 + (x % 4 ? 0 : 1), chain); }
+    p.path([[6, 18], [3, 24], [4, 29]], chain); p.ring(4, 30, 1.5, chain);
+    if (s) { p.ring(9, 11, 8, '#b7a6ff', a => a < 3.3 || a > 4.9); p.path([[16, 21], [20, 21], [20, 18], [24, 18]], glow); }
+    p.outline();
+  }
+  // Umibozu: a huge dark head rising out of a data sea (Storm/Virus)
+  function umibozu(p, s) {
+    const skin = s ? '#1a1430' : '#2a2850', wave = '#3a74c4', foam = '#9fe8ff', glow = s ? '#ff4f8b' : '#ffe14d';
+    const r = s ? 12 : 9;
+    p.layer(l => { l.ell(16, 26 - r + 6, r, r + 2, skin); });
+    eye(p, 11, 17 - r + 6, glow, '#ffffff'); eye(p, 19, 17 - r + 6, glow, '#ffffff');
+    if (s) { p.rect(11, 22, 10, 1, '#ff4f8b'); for (let x = 12; x < 21; x += 2) p.set(x, 23, '#ffffff'); }
+    p.layer(l => { l.ell(16, 29, 15, 3, wave); });
+    for (let x = 2; x < 31; x += 5) { p.rect(x, 27, 3, 1, foam); }
+    if (s) { p.layer(l => { l.path([[4, 26], [1, 18], [3, 14]], skin, 2); l.path([[28, 26], [31, 18], [29, 14]], skin, 2); }); }
+    p.outline();
+  }
+  // Bunyip: swamp beast with tusks and a reed mane (Bloom/Storm)
+  function bunyip(p, s) {
+    const fur = s ? '#3a5a3a' : '#5a7a4a', mane = s ? '#2f8150' : '#72d66a', tusk = '#f4f0e0', water = '#3a74c4';
+    p.layer(l => { l.rect(11, 24, 4, 7, fur); l.rect(22, 24, 4, 7, fur); });
+    p.layer(l => l.ell(19, 21, 10 + s, 6 + s, fur));
+    p.layer(l => { for (let i = 0; i < 6; i++) l.path([[14 + i * 3, 16 - s], [13 + i * 3, 10 - s - (i % 2) * 2]], mane, 2); }, { shade: false });
+    p.layer(l => { l.ell(9, 18, 6 + s, 5, fur); l.ell(4, 20, 3, 3, fur); });
+    eye(p, 6, 16, INK, '#ffe14d');
+    p.path([[3, 21], [2, 25]], tusk, 2); if (s) p.path([[6, 22], [6, 26]], tusk, 2);
+    p.layer(l => l.ell(18, 30, 13, 2, water), { shade: false });
+    p.outline();
+  }
+  // Gashadokuro: a giant skeleton with neon nerves (Chrome/Moon)
+  function gashadokuro(p, s) {
+    const bone = s ? '#e8e4f0' : '#d8d0c0', dark = '#2a2440', glow = s ? '#b7a6ff' : '#5ef2d6';
+    p.layer(l => { l.rect(12, 22, 3, 9, bone); l.rect(18, 22, 3, 9, bone); });
+    p.layer(l => { l.rect(13, 13, 7, 10, dark); for (let y = 14; y < 22; y += 2) l.rect(11, y, 11, 1, bone); l.rect(16, 12, 1, 11, bone); });
+    p.layer(l => { l.path([[11, 14], [6, 20], [4, 26]], bone, 2); l.path([[22, 14], [27, 20], [28, 25]], bone, 2); });
+    p.layer(l => { l.ell(16, 7, 7 + s, 6, bone); l.rect(12, 11, 9, 3, bone); });
+    p.rect(12, 6, 3, 3, dark); p.rect(18, 6, 3, 3, dark); p.set(13, 7, glow); p.set(19, 7, glow);
+    for (let x = 13; x < 21; x += 2) p.set(x, 12, dark);
+    p.path([[16, 13], [16, 22]], glow); p.path([[4, 26], [3, 29]], glow);
+    if (s) { p.ring(16, 7, 10, glow, a => a > 0.4 && a < 2.7); p.path([[28, 25], [30, 30]], glow); }
+    p.outline();
+  }
+  // Chupacabra: spined drainer with glowing quills (Pulse/Virus)
+  function chupacabra(p, s) {
+    const skin = s ? '#4a3a5a' : '#6a5a6a', spine = s ? '#ffe14d' : '#ff4f8b', eyec = '#ff2a5a';
+    p.layer(l => { l.path([[12, 22], [10, 30], [7, 31]], skin, 2); l.path([[22, 22], [24, 30], [27, 31]], skin, 2); });
+    p.layer(l => { l.ell(17, 19, 8, 5 + s, skin); l.path([[24, 20], [30, 24]], skin, 2); });
+    p.layer(l => { for (let i = 0; i < 5 + s; i++) l.poly([[11 + i * 3, 15], [12 + i * 3, 8 - (i % 2) * 2 - s], [14 + i * 3, 15]], spine); }, { shade: false });
+    p.layer(l => { l.ell(8, 14, 5, 4, skin); l.poly([[6, 11], [7, 5], [9, 11]], skin); l.poly([[4, 15], [1, 17], [5, 17]], skin); });
+    eye(p, 5, 13, eyec, '#ffffff'); p.set(2, 17, '#ffffff'); p.set(4, 17, '#ffffff');
+    p.layer(l => { l.path([[13, 20], [9, 25], [6, 24]], skin, 2); });
+    p.outline();
+  }
+  // Tanuki: a round shapeshifter with a leaf and a sake-bottle drive (Bloom/Code)
+  function tanuki(p, s) {
+    const fur = '#a8784a', mask = '#3a2a22', belly = '#e8d0a8', leaf = '#72d66a', glow = '#5ef2d6';
+    const g = s ? 2 : 0;
+    p.layer(l => l.ell(25, 24, 5, 4, fur));
+    p.layer(l => { l.rect(11, 26, 4, 5, mask); l.rect(18, 26, 4, 5, mask); });
+    p.layer(l => l.ell(16, 21, 8 + g, 8 + g, fur));
+    p.ell(16, 23, 5 + g, 5 + g, belly);
+    p.layer(l => { l.ell(14, 10, 6, 5, fur); l.ell(9, 6, 2, 2, mask); l.ell(19, 6, 2, 2, mask); });
+    p.rect(10, 9, 9, 3, mask); eye(p, 11, 9, '#ffffff', INK); eye(p, 16, 9, '#ffffff', INK); p.set(14, 12, INK);
+    p.layer(l => l.poly([[12, 4], [15, 0], [18, 3], [15, 5]], leaf), { shade: false });
+    if (s) { p.layer(l => { l.rect(3, 18, 5, 9, '#6fb7ff'); l.rect(4, 15, 3, 3, '#6fb7ff'); }); p.rect(4, 21, 3, 1, glow); p.path([[12, 22], [16, 22], [16, 25], [20, 25]], glow); }
+    p.outline();
+  }
+  // Roc: colossal sun-bird with burning pinions (Sun/Storm)
+  function roc(p, s) {
+    const feather = s ? '#c84a2a' : '#d8843a', wing = s ? '#ffb03a' : '#ffd34d', beak = '#ffe14d', glow = '#ffffff';
+    p.layer(l => l.poly([[18, 14], [31, 4 - s * 2], [30, 12], [26, 20]], wing));
+    p.layer(l => { l.path([[15, 24], [14, 30]], beak, 2); l.path([[19, 24], [20, 30]], beak, 2); l.path([[11, 30], [17, 31]], beak); });
+    p.layer(l => { l.ell(17, 18, 7, 7, feather); l.poly([[22, 20], [29, 28], [24, 24]], feather); });
+    p.layer(l => l.poly([[14, 14], [2, 6 - s * 2], [5, 14], [12, 20]], wing));
+    p.layer(l => l.ell(12, 9, 5, 4, feather));
+    p.layer(l => l.poly([[8, 9], [3, 11], [8, 12]], beak));
+    eye(p, 10, 8, INK, glow);
+    if (s) { p.layer(l => { l.poly([[12, 5], [13, 0], [15, 5]], '#ff7a3c'); l.poly([[15, 5], [17, 1], [17, 6]], '#ff7a3c'); }, { shade: false }); p.ring(17, 18, 11, '#ffe14d', a => a < 3.8 || a > 5.6); }
+    p.outline();
+  }
+  // Talos: a bronze automaton wired with pulse veins (Chrome/Pulse)
+  function talos(p, s) {
+    const bronze = s ? '#c8803a' : '#a8704a', dark = '#5a3a2a', vein = '#ffe14d';
+    const big = s ? 1 : 0;
+    p.layer(l => { l.rect(10 - big, 22, 5, 9, bronze); l.rect(18 + big, 22, 5, 9, bronze); });
+    p.layer(l => { l.rect(9 - big, 11, 15 + big * 2, 12, bronze); l.rect(4 - big, 12, 5, 11, bronze); l.rect(24 + big, 12, 5, 11, bronze); });
+    p.layer(l => { l.rect(12, 3, 9, 8, bronze); l.poly([[11, 4], [16, 0], [22, 4]], s ? '#ff7a3c' : bronze); });
+    p.rect(13, 6, 7, 2, dark); p.rect(14, 6, 2, 2, vein); p.rect(18, 6, 2, 2, vein);
+    p.path([[16, 12], [16, 16], [12, 16], [12, 20]], vein); p.path([[16, 16], [21, 16], [21, 21]], vein); p.ring(16, 16, 1.5, '#ffffff');
+    p.path([[6, 14], [6, 22]], vein); p.path([[26, 14], [26, 22]], vein);
+    if (s) { p.path([[12, 26], [12, 30]], vein); p.path([[20, 26], [20, 30]], vein); }
+    p.outline();
+  }
+  // Homunculite: a vat-grown little being in a cracked flask (Virus/Bloom)
+  function homunculus(p) {
+    const glass = '#9fe8ff', fluid = '#72d66a', skin = '#e8a8c8', dark = '#3a2a4a';
+    p.layer(l => { l.ell(16, 21, 10, 10, glass); l.rect(13, 4, 6, 8, glass); }, { shade: false });
+    p.ell(16, 23, 9, 7, fluid);
+    p.layer(l => { l.ell(16, 20, 4, 5, skin); l.ell(16, 13, 4, 4, skin); l.path([[12, 19], [9, 22]], skin, 2); l.path([[20, 19], [23, 22]], skin, 2); });
+    eye(p, 14, 12, dark, '#ff4f8b'); eye(p, 17, 12, dark, '#ff4f8b');
+    p.rect(12, 2, 8, 2, '#8a96a8'); p.path([[22, 15], [24, 19], [23, 23]], '#ffffff');
+    for (let i = 0; i < 4; i++) p.set(9 + i * 4, 27 - (i % 2) * 3, '#ffffff');
+    p.outline();
+  }
+  // Naga: a serpent-bodied guardian with a cobra hood (Bloom/Moon)
+  function naga(p, s) {
+    const scale = s ? '#2f6e5a' : '#4f9e6f', hood = s ? '#5a2f73' : '#72d66a', skin = '#c8a888', gold = '#ffd34d';
+    p.layer(l => l.path([[30, 30], [22, 30], [14, 29], [20, 25], [24, 22]], scale, 4));
+    p.layer(l => { l.rect(13, 12, 7, 12, scale); });
+    p.layer(l => l.ell(16, 9, 8 + s, 7, hood));
+    p.layer(l => { l.ell(16, 9, 4, 4, skin); });
+    eye(p, 13, 8, INK, gold); eye(p, 17, 8, INK, gold); p.line(14, 12, 18, 12, '#ff4f8b');
+    p.layer(l => { l.path([[13, 15], [8, 19], [6, 16]], skin, 2); l.path([[20, 15], [25, 19], [27, 16]], skin, 2); });
+    p.rect(14, 3, 5, 1, gold); p.set(16, 2, gold);
+    if (s) { p.ring(16, 9, 11, '#b7a6ff', a => a > 0.2 && a < 2.9); p.set(6, 15, gold); p.set(27, 15, gold); }
+    p.outline();
+  }
+  // Hydra: a many-headed process that forks when cut (Virus/Storm)
+  function hydra(p, s) {
+    const scale = s ? '#3a6a4a' : '#5a8a5a', belly = '#c8d8a0', glow = '#ff4f8b';
+    p.layer(l => { l.rect(11, 25, 4, 6, scale); l.rect(20, 25, 4, 6, scale); l.path([[25, 25], [30, 28], [31, 31]], scale, 2); });
+    p.layer(l => l.ell(18, 23, 9, 6, scale));
+    p.ell(17, 25, 5, 3, belly);
+    const heads = s ? [[6, 6], [13, 3], [20, 4], [27, 8], [3, 14]] : [[8, 8], [16, 5], [24, 8]];
+    heads.forEach(([x, y]) => {
+      p.layer(l => { l.path([[17, 19], [x + 2, y + 4]], scale, 2); l.ell(x, y, 3, 2, scale); l.poly([[x - 3, y], [x - 5, y + 1], [x - 2, y + 2]], scale); });
+      p.set(x - 1, y - 1, glow);
+    });
+    p.outline();
+  }
+  // Isonade: an abyssal lantern-fish that hunts with light (Pulse/Moon)
+  function isonade(p) {
+    const body = '#1a2a4a', fin = '#2a4a7a', lure = '#ffe14d', teeth = '#ffffff';
+    p.layer(l => l.poly([[24, 16], [31, 9], [31, 23]], fin));
+    p.layer(l => l.ell(15, 16, 11, 8, body));
+    p.layer(l => { l.poly([[14, 9], [18, 4], [20, 10]], fin); l.poly([[14, 23], [18, 28], [20, 22]], fin); });
+    p.path([[10, 9], [8, 3], [3, 2], [2, 6]], '#4a6a9a'); p.ring(2, 7, 2, lure); p.set(2, 7, '#ffffff'); p.set(1, 6, lure);
+    p.rect(4, 17, 9, 3, '#0a0a1a'); for (let x = 4; x < 13; x += 2) { p.set(x, 17, teeth); p.set(x + 1, 19, teeth); }
+    eye(p, 9, 12, '#5ef2d6', '#ffffff');
+    for (let i = 0; i < 4; i++) p.set(15 + i * 3, 20 - (i % 2), '#5ef2d6');
+    p.outline();
+  }
+  // Nue: monkey face, tanuki body, tiger legs, snake tail, in a storm cloud (Pulse/Storm)
+  function nue(p) {
+    const fur = '#a87848', tiger = '#ffb03a', stripe = '#3a2a22', cloud = '#5a5878', snake = '#4fb85a', bolt = '#ffe14d';
+    p.layer(l => l.ell(16, 27, 14, 4, cloud), { shade: false });
+    p.layer(l => l.path([[24, 20], [29, 15], [30, 9], [27, 7]], snake, 2)); p.set(26, 6, '#ff4f8b');
+    p.layer(l => { l.rect(10, 22, 4, 6, tiger); l.rect(20, 22, 4, 6, tiger); });
+    p.set(11, 24, stripe); p.set(12, 26, stripe); p.set(21, 24, stripe); p.set(22, 26, stripe);
+    p.layer(l => l.ell(17, 18, 8, 6, fur));
+    p.layer(l => { l.ell(9, 12, 5, 5, '#c84a3a'); l.ell(8, 13, 3, 3, '#e8b090'); });
+    eye(p, 6, 11, INK, '#ffffff'); eye(p, 9, 11, INK, '#ffffff'); p.line(7, 15, 9, 15, INK);
+    p.path([[2, 22], [5, 26], [3, 27], [6, 31]], bolt); p.path([[29, 24], [27, 28], [30, 29]], bolt);
+    p.outline();
+  }
+  // Hollowling / Hollowgnaw / Hollowmaw: things that came through the door hungry (Virus/Moon)
+  function hollow(p, s) {
+    const void_ = '#0a0612', rim = ['#3a1a4a', '#4a1a3a', '#5a0a2a'][s], teeth = '#f4f0e0', glow = '#ff2a5a', cyan = '#5ef2d6';
+    if (s === 2) {
+      p.layer(l => { l.ell(16, 18, 15, 13, rim); });
+      p.ell(16, 19, 11, 9, void_);
+      for (let a = 0; a < Math.PI * 2; a += 0.5) { const x = 16 + Math.cos(a) * 10, y = 19 + Math.sin(a) * 8; p.layer(l => l.poly([[x, y], [16 + Math.cos(a) * 7, 19 + Math.sin(a) * 5.5], [x + Math.cos(a + 1.6) * 2, y + Math.sin(a + 1.6) * 2]], teeth), { shade: false }); }
+      [[5, 6], [26, 5], [3, 15], [29, 14], [16, 3]].forEach(([x, y]) => { p.rect(x, y, 2, 2, glow); p.set(x, y, '#ffffff'); });
+      p.ring(16, 19, 3, cyan); p.set(16, 19, '#ffffff');
+      p.layer(l => { l.path([[4, 26], [1, 31]], rim, 2); l.path([[28, 26], [31, 31]], rim, 2); l.path([[10, 30], [9, 31]], rim, 2); l.path([[22, 30], [23, 31]], rim, 2); });
+      p.outline(); return;
+    }
+    const r = s ? 9 : 7;
+    p.layer(l => { l.ell(16, 30 - r, r + 2, r, rim); for (let i = -2; i <= 2; i++) l.path([[16 + i * (r / 2), 28], [16 + i * (r / 2) + i, 31]], rim, 2); });
+    p.ell(16, 30 - r + 1, r - 1, r - 3, void_);
+    for (let x = 16 - r + 2; x < 16 + r - 1; x += 2) { p.set(x, 30 - r - r + 4, teeth); p.set(x + 1, 30 - 2, teeth); }
+    eye(p, 12, 30 - r * 2 + 1, glow, '#ffffff'); eye(p, 19, 30 - r * 2 + 1, glow, '#ffffff');
+    if (s) { eye(p, 16, 30 - r * 2 - 1, glow, '#ffffff'); p.layer(l => { l.path([[6, 18], [2, 12], [4, 8]], rim, 2); l.path([[26, 18], [30, 12], [28, 8]], rim, 2); }); }
+    p.outline();
+  }
   const CREATURES = {
+    levibit: p => leviathan(p, 0), leviathread: p => leviathan(p, 1), leviacore: p => leviathan(p, 2),
+    fenribit: p => fenrir(p, 0), fenrisync: p => fenrir(p, 1), umibit: p => umibozu(p, 0), umibozen: p => umibozu(p, 1),
+    bunyipup: p => bunyip(p, 0), bunyiprime: p => bunyip(p, 1), gashabit: p => gashadokuro(p, 0), gashadoku: p => gashadokuro(p, 1),
+    chupabit: p => chupacabra(p, 0), chupacabyte: p => chupacabra(p, 1), tanukode: p => tanuki(p, 0), tanukash: p => tanuki(p, 1),
+    rocling: p => roc(p, 0), rocstorm: p => roc(p, 1), talostep: p => talos(p, 0), talostron: p => talos(p, 1), homunculite: homunculus,
+    nagabit: p => naga(p, 0), nagaroot: p => naga(p, 1), hydrabit: p => hydra(p, 0), hydragon: p => hydra(p, 1), isonade: isonade, nuebolt: nue,
+    hollowling: p => hollow(p, 0), hollowgnaw: p => hollow(p, 1), hollowmaw: p => hollow(p, 2),
     kitsunode: p => kitsune(p, 0), kyubyte: p => kitsune(p, 1), kitsunexus: p => kitsune(p, 2),
     phoenixel: p => phoenix(p, 0), helioframe: p => phoenix(p, 1), heliarch: p => phoenix(p, 2),
     dryadio: p => dryad(p, 0), yggdrasync: p => dryad(p, 1), eldergrid: p => dryad(p, 2),
@@ -972,6 +1177,7 @@ const Art = (() => {
     rootkeeper:{ hood: '#d8f6ff', coat: '#5ab8d8', skin: '#e8fbff', visor: '#ffffff', trim: '#ffffff' },
     sable:    { hood: '#3a2a4a', coat: '#141018', skin: '#d8a682', visor: '#ffd34d', trim: '#ffd34d' },
     syndicate:{ hood: '#5a5660', coat: '#2a2630', skin: '#c99272', visor: '#ffb03a', trim: '#ffb03a' },
+    hollowed: { hood: '#1a0e1e', coat: '#2a0a1a', skin: '#d8c8d8', visor: '#ff2a5a', trim: '#5ef2d6' },
     unbound:  { hood: '#8a6aa8', coat: '#3a2f4a', skin: '#c8a0e0', visor: null, trim: '#ff4f8b' },
   };
   function person(o, dir, f) {
@@ -1018,6 +1224,21 @@ const Art = (() => {
       return p.outline();
     }
     if (kind === 'gift') return terminal('#ff8fc8', p => { p.rect(6, 4, 5, 4, '#ffd34d'); p.rect(8, 4, 1, 4, '#ff5fa2'); p.rect(6, 3, 5, 1, '#ff5fa2'); });
+    if (kind === 'pylon') {
+      const p = new PX(16, 28);
+      p.layer(l => { l.rect(4, 22, 8, 6, '#5a6476'); l.rect(6, 4, 4, 19, '#8a96a8'); });
+      p.rect(7, 5, 2, 17, '#c9d3dc');
+      p.layer(l => l.poly([[3, 4], [8, 0], [13, 4], [8, 7]], '#c9d3dc'));
+      p.rect(7, 3, 2, 2, '#ffffff'); for (let j = 8; j < 22; j += 4) p.rect(5, j, 6, 1, '#4a5466');
+      return p.outline();
+    }
+    if (kind === 'vault') {
+      const p = new PX(16, 20);
+      p.layer(l => l.rect(0, 2, 16, 18, '#5a4a40'));
+      p.rect(1, 3, 14, 16, '#3a2c26'); p.ring(8, 11, 5, '#ffb03a'); p.ring(8, 11, 3, '#8a6a40'); p.rect(7, 10, 2, 2, '#ffd34d');
+      p.rect(13, 9, 2, 4, '#c9d3dc'); p.rect(1, 3, 14, 1, '#7a6a5a');
+      return p.outline();
+    }
     if (kind === 'trophies') {
       const p = new PX(16, 24);
       p.layer(l => { l.rect(1, 1, 14, 22, '#6b4a3a'); });
@@ -1130,6 +1351,9 @@ const Art = (() => {
     fields: { g: '#a8936c', g2: '#9a8560', g3: '#b8a37c', path: '#7a6a52', path2: '#6a5a44', tree: '#6a5a40', trunk: '#4a3a2a', circ: '#d8c08a', tall: '#8a7a50', tall2: '#6e6040', water: '#5a6a6a', water2: '#7a8a84', bits: '#e8dcc0' },
     bazaar: { g: '#4a3a3a', g2: '#3e3030', g3: '#5a4646', path: '#2e2626', path2: '#ffb03a', tree: '#241c20', trunk: '#3a2a2a', circ: '#ffb03a', tall: '#5a4a3a', tall2: '#40342a', water: '#1d3b63', water2: '#2a5288', bits: '#ffd34d' },
     woods:  { g: '#2a3a34', g2: '#22302a', g3: '#34463e', path: '#4a3a4a', path2: '#3a2c3a', tree: '#1e3a32', trunk: '#3a2a3a', circ: '#ff4f8b', tall: '#3a2a4a', tall2: '#2a1e38', water: '#1a1430', water2: '#2b2440', bits: '#ff4f8b' },
+    nullshore:{ g: '#d8d0b8', g2: '#c8bea4', g3: '#e8e2d0', path: '#a89c84', path2: '#8a7e68', tree: '#5a6a7a', trunk: '#3a4a5a', circ: '#5ef2d6', tall: '#8a9a7a', tall2: '#6a7a5e', water: '#2a3a4e', water2: '#4a6a86', bits: '#9fe8ff' },
+    foundry:{ g: '#3a2a24', g2: '#30221e', g3: '#4a3830', path: '#5a4a40', path2: '#ffb03a', tree: '#2a1e1a', trunk: '#1a1210', circ: '#ffb03a', tall: '#4a3a30', tall2: '#3a2c24', water: '#d8501f', water2: '#ffb03a', bits: '#fff0b0' },
+    hollow: { g: '#1e0e18', g2: '#180a14', g3: '#2a1222', path: '#4a1028', path2: '#ff2a5a', tree: '#3a1428', trunk: '#2a0a1a', circ: '#ff2a5a', tall: '#2a0e2a', tall2: '#1a0620', water: '#000000', water2: '#2a0618', bits: '#5ef2d6' },
     citadel:{ g: '#c9d3dc', g2: '#b4c0cc', g3: '#e2e8f0', path: '#8a96a8', path2: '#5ef2d6', tree: '#e8eef6', trunk: '#6a7688', circ: '#5ef2d6', tall: '#9ab0c8', tall2: '#7a90a8', water: '#0a1a2a', water2: '#5ef2d6', bits: '#5ef2d6' },
     shrine: { g: '#3d3654', g2: '#322c46', g3: '#4a4266', path: '#c9a04a', path2: '#9c7a34', tree: '#262b3a', trunk: '#2b3042', circ: '#5ef2d6', tall: '#5a2f73', tall2: '#40215a', water: '#0d0b1a', water2: '#1a1533', bits: '#b7a6ff' },
   };
@@ -1137,7 +1361,7 @@ const Art = (() => {
 
   function groundTile(T, theme, x, y) {
     const p = new PX(16, 16); p.rect(0, 0, 16, 16, T.g);
-    if (theme === 'shrine' || theme === 'city' || theme === 'archive' || theme === 'kernel' || theme === 'citadel' || theme === 'bazaar') {
+    if (theme === 'shrine' || theme === 'city' || theme === 'archive' || theme === 'kernel' || theme === 'citadel' || theme === 'bazaar' || theme === 'foundry') {
       p.rect(0, 15, 16, 1, T.g2); p.rect(15, 0, 1, 16, T.g2); p.rect(0, 0, 16, 1, T.g3); p.rect(0, 0, 1, 16, T.g3);
       if (rnd(x, y, 9) < 0.2) { p.path([[3, 8], [8, 8], [8, 4], [12, 4]], mix(T.g, T.circ, 0.35)); p.set(12, 4, mix(T.g, T.circ, 0.7)); }
     } else {
@@ -1206,6 +1430,32 @@ const Art = (() => {
         } else p.layer(l => l.poly([[0, 15], [2, 5], [7, 2], [12, 4], [15, 9], [15, 15]], '#8a6a50'));
         p.outline();
         const g = groundTile(T, theme, x, y); g.p = g.p.map((c, i) => p.p[i] || c); return g;
+      }
+      if (theme === 'nullshore') {
+        const p = groundTile(T, theme, x, y);
+        p.layer(l => l.poly([[0, 15], [1, 7], [5, 3], [11, 4], [15, 9], [15, 15]], rnd(x, y, 1) < 0.5 ? '#6a7a8a' : '#5a6a7a'));
+        p.path([[4, 6], [7, 4], [11, 5]], '#8a9aaa');
+        if (rnd(x, y, 2) < 0.5) { p.rect(5 + Math.floor(rnd(x, y, 3) * 5), 8, 2, 4, '#ff8fc8'); p.set(6 + Math.floor(rnd(x, y, 3) * 5), 7, '#ff8fc8'); }
+        if (rnd(x, y, 4) < 0.3) p.set(10, 11, '#5ef2d6');
+        p.outline();
+        const g = groundTile(T, theme, x, y); g.p = g.p.map((c, i) => p.p[i] || c); return g;
+      }
+      if (theme === 'foundry') {
+        const p = new PX(16, 16), r = rnd(x, y, 1);
+        p.rect(0, 0, 16, 16, '#2a1e1a'); p.rect(0, 0, 16, 1, '#4a3830'); p.rect(0, 15, 16, 1, '#120a08');
+        if (r < 0.4) { p.rect(2, 2, 12, 12, '#4a3a32'); p.ring(8, 8, 4, '#6a5a4a'); p.rect(7, 7, 2, 2, '#ffb03a'); }
+        else if (r < 0.7) { for (let j = 2; j < 15; j += 3) p.rect(1, j, 14, 1, '#3a2c26'); p.rect(3, 4, 2, 2, rnd(x, y, 5) < 0.5 ? '#ff7a3c' : '#5ef2d6'); }
+        else { p.rect(6, 0, 4, 16, '#5a4a40'); p.rect(7, 0, 1, 16, '#7a6a5a'); for (let j = 1; j < 16; j += 4) p.rect(5, j, 6, 1, '#3a2c26'); }
+        return p;
+      }
+      if (theme === 'hollow') {
+        const p = new PX(16, 16);
+        p.rect(0, 0, 16, 16, '#2a0a1a');
+        for (let i = 0; i < 5; i++) { const cx = rnd(x, y, i) * 16, cy = rnd(x, y, i + 9) * 16; p.ell(cx, cy, 3 + rnd(x, y, i + 3) * 3, 2.5, '#3a1428'); }
+        p.path([[0, Math.floor(rnd(x, y, 20) * 16)], [8, Math.floor(rnd(x, y, 21) * 16)], [15, Math.floor(rnd(x, y, 22) * 16)]], '#5a1030');
+        if (rnd(x, y, 30) < 0.25) { const ex = 3 + Math.floor(rnd(x, y, 31) * 9), ey = 3 + Math.floor(rnd(x, y, 32) * 9); p.rect(ex, ey, 2, 2, '#ff2a5a'); p.set(ex, ey, '#ffffff'); }
+        if (rnd(x, y, 40) < 0.15) p.set(Math.floor(rnd(x, y, 41) * 16), Math.floor(rnd(x, y, 42) * 16), '#5ef2d6');
+        return p;
       }
       if (theme === 'citadel') {
         const p = new PX(16, 16), face = (CUR_ROWS && CUR_ROWS[y + 1] || '')[x] !== '#';
@@ -1469,7 +1719,7 @@ const Art = (() => {
     add('heal', terminal('#5ef2d6', p => { p.rect(7, 3, 2, 4, '#ff5fa2'); p.rect(6, 4, 4, 2, '#ff5fa2'); }).canvas());
     add('cloud', terminal('#b7a6ff', p => { p.rect(6, 4, 5, 2, '#ffffff'); p.rect(7, 3, 2, 1, '#ffffff'); p.rect(5, 5, 7, 1, '#ffffff'); }).canvas());
     add('core', core().canvas());
-    for (const k of ['bed', 'splicer', 'gift', 'trophies', 'house']) add(k, furniture(k).canvas());
+    for (const k of ['bed', 'splicer', 'gift', 'trophies', 'house', 'pylon', 'vault']) add(k, furniture(k).canvas());
     add('cache', cache().canvas());
     for (const k of ['glyph', 'terminal', 'brazier', 'seed']) { add('spot_' + k, spot(k, false).canvas()); add('spot_' + k + '_on', spot(k, true).canvas()); }
     for (const k of ['heart', 'note', 'bang', 'dots', 'zz', 'q']) add('emo_' + k, emote(k).canvas());

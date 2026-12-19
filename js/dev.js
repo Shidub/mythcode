@@ -31,7 +31,7 @@ async function devMenu(w) {
   for (;;) {
     dlg.show(`DEV · ${S.credits} credits · team ${S.team.length} · cloud ${S.cloud.length} · Codex ${caughtCount()}/${SPECIES.length}`);
     const items = ['Edit creature', 'Add creature', 'Heal whole team', 'Credits +1000', 'Items +10 each', 'Key items: give all', 'Teleport', 'Start battle',
-      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', `Glitched wilds: ${onOff(DEV.glitch)}`, 'Phase 6 tools', 'Phase 7 tools', 'Close'];
+      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', `Glitched wilds: ${onOff(DEV.glitch)}`, 'Phase 6 tools', 'Phase 7 tools', 'Phase 8 tools', 'Close'];
     const i = await menu(ui, { title: 'DEV MENU', items, w: 210, x: 8, y: 8, max: 9, start, depth: 1250 });
     if (i < 0 || i === items.length - 1) break;
     start = i;
@@ -59,6 +59,7 @@ async function devMenu(w) {
     if (i === 15) DEV.glitch = !DEV.glitch;
     if (i === 16) { if (await devPhase6(w)) break; }
     if (i === 17) { if (await devPhase7(w)) break; }
+    if (i === 18) { if (await devPhase8(w)) break; }
   }
   dlg.hide();
 }
@@ -276,5 +277,38 @@ async function devPhase7(w) {
       return 'warped';
     }
     if (i === 11) await questScreen(ui);
+  }
+}
+
+async function devPhase8(w) {
+  const S = G.state, ui = w.ui, dlg = w.dlg;
+  const Q = (id, stage, end = null) => { S.quests = S.quests || {}; S.quests[id] = { stage, end }; };
+  for (;;) {
+    dlg.show(`DEV · ch6 ${onOff(S.flags.ch6)} · ch7 ${onOff(S.flags.ch7)} · ch8 ${onOff(S.flags.ch8)} · Kade free ${onOff(S.flags.kadeFree)} · leaning ${S.flags.leaning || '-'}`);
+    const items = ['Skip to Act 3 (finish ch6)', 'Finish Shore side quests', 'Finish chapter 7 (open Hollow)', 'Go: Null Shore', 'Go: Syndicate Foundry', 'Go: The Hollow',
+      'Free Kade', 'Rep +5 all factions', 'Double battle test (Kade)', 'Fight Hollowmaw (boss)', 'Back'];
+    const i = await menu(ui, { title: 'PHASE 8', items, w: 270, x: 8, y: 8, max: 9, depth: 1260 });
+    if (i < 0 || i === items.length - 1) return;
+    if (i === 0) { Object.assign(S.flags, { kernel: true, ch5: true, purgeReady: true, ch5done: true, prime: true, ch6: true }); Q('main5', 2, 'done'); Q('main6', 0, 'done'); }
+    if (i === 1) { Object.assign(S.flags, { whisper1: true, whisper2: true, whisper3: true, pylon1: true, pylon2: true, pylon3: true, kadeFree: true, ritualReady: true, lbShore: true, shoreIntro: true });
+      Q('whispers', 0, 'done'); Q('pylons', 0, 'done'); Q('kadedebt', 0, 'paid'); Q('main7', 2); }
+    if (i === 2) { Object.assign(S.flags, { ch6: true, ritualReady: true, shoreIntro: true, ch7: true }); Q('main7', 2, 'done'); if (!quest('main8')) Q('main8', 0); }
+    const go = { 3: ['nullshore', 14, 7], 4: ['foundry', 10, 15], 5: ['hollow', 12, 16] }[i];
+    if (go) { w.enter(go[0], go[1], go[2], 'up'); dlg.hide(); return 'warped'; }
+    if (i === 6) S.flags.kadeFree = true;
+    if (i === 7) { S.rep = S.rep || {}; for (const f of ['root', 'unbound', 'syndicate']) S.rep[f] = (S.rep[f] || 0) + 5; }
+    if (i === 8) {
+      dlg.hide();
+      const cfg = w.trainerCfg('sable2'); cfg.ally = allyFor('kade');
+      const r = await w.battle(cfg); if (r === 'lose') healAll();
+      return 'warped';
+    }
+    if (i === 9) {
+      dlg.hide();
+      const boss = makeCreature('hollowmaw', 72); boss.boost = 1.4; boss.hp = stats(boss).hp;
+      const r = await w.battle({ kind: 'boss', trainer: 'maw', foes: [boss], music: 'final', noBind: 'Hollowmaw swallows the Core whole!' });
+      if (r === 'lose') healAll();
+      return 'warped';
+    }
   }
 }

@@ -124,6 +124,19 @@ After the credits, talk to LOOPBACK in the Kernel (it now stands near the west w
 - **30 new species**, including Baku, griffin, banshee, minotaur, Anansi, tsukumogami, kelpie, leshy, thunderbird, sphinx and wendigo lines, plus Wardroid and the Syndicate's stitched-together Chimerax. The Codex now has 82 species. Kade fights with a Splice now.
 - 4 new Architect logs, 13 new moves, 4 new music tracks and 5 new achievements.
 
+**Act 3: Hollowmaw (Phase 8).**
+
+After Chapter 6, the thorns east of the Unbound camp wither away. The path leads to the Null Shore.
+
+- **Chapter 7: Wake.** Three new zones at Lv 62 to 72: the Null Shore (a grey beach where Hollowmaw's song carries over the water), the Syndicate Foundry and the Hollow below it.
+- **Three new side quests, one per faction.** Snap three entranced Unbound youths out of Hollowmaw's song. Light ROOTKEEPER's three warning pylons (you need a Mythcode with the Conductor passive). Free Kade from his Syndicate contract: pay the collector Vex 15000 credits, or crack Vex's vault with a Decoder and steal it. Finishing two of the three opens Sable's ritual chamber.
+- **Kade as an ally.** Free him and he fights beside you in the ritual double battle against Sable and Lt. Brask.
+- **Chapter 8: Hollow.** Save Mira from the Hollow Swarm with LOOPBACK, decide whether to help Sable out of the pit, then face Hollowmaw, the legendary hunger that the Architect built the Door to escape. Afterwards every faction makes its case for how the story should end (Restore, Open the Door or Balance), and you say which way you're leaning. The finale comes in Phase 9.
+- **Faction gifts.** Reach +5 trust with a faction and it sends you a Mythcode: a Gryphonix from ROOTKEEPER, a Glitched Banshriek from the Unbound, or a Splice from the Syndicate.
+- **29 new species**, including Leviathan, Fenrir, Umibozu, Bunyip, Gashadokuro, Chupacabra, Tanuki, Roc, Talos, Homunculus, Naga, Hydra, Isonade and Nue lines, plus the Hollowling line and Hollowmaw itself. The Codex now has 111 species.
+- A new Void weather in the Hollow, 3 new Architect logs (including LOG 000), 16 new moves, 3 new music tracks and 5 new achievements.
+- Dev menu: Phase 8 tools jump to Act 3, finish chapters or side quests, free Kade, add faction trust, and test the Kade double battle or the Hollowmaw fight.
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map
@@ -138,7 +151,7 @@ Saves are stored in the browser under the key `mythcode-save-v2`.
 | `js/battle.js` | The battle scene. |
 | `js/double.js` | Double battles (extends the battle scene). |
 | `js/world.js`  | The overworld, the UI overlay, the title and boot scenes, and game setup. |
-| `js/story.js`  | Act 2: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
+| `js/story.js`  | Acts 2 and 3: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
 
 ## How to extend it
 

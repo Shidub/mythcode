@@ -260,9 +260,14 @@ class WorldScene extends Phaser.Scene {
     else if (def.mon === 'shard') {
       spr = this.add.image(x * 16 + 8, y * 16 + 14, 'core').setOrigin(0.5, 1).setTint(0x9fe8ff);
       this.tweens.add({ targets: spr, y: '-=3', alpha: 0.6, yoyo: true, repeat: -1, duration: 600, ease: 'Sine.inOut' });
+    } else if (def.mon === 'pylon' || def.mon === 'vault') {
+      spr = this.add.image(x * 16 + 8, y * 16 + 16, def.mon).setOrigin(0.5, 1);
+      if (def.mon === 'pylon' && S.flags[def.id]) spr.setTint(0x5ef2d6);
     } else if (def.mon) {
-      spr = this.add.image(x * 16 + 8, y * 16 + 16, Art.tex({ id: def.mon }, def.mon === 'sphinxcode' ? undefined : 'm')).setOrigin(0.5, 1);
+      const big = def.mon === 'sphinxcode' || def.mon === 'hollowmaw';
+      spr = this.add.image(x * 16 + 8, y * 16 + 16, Art.tex({ id: def.mon }, big ? undefined : 'm')).setOrigin(0.5, 1);
       if (def.mon === 'sphinxcode') spr.setScale(0.5);
+      if (def.mon === 'hollowmaw') { spr.setScale(0.9); const gl = this.add.ellipse(x * 16 + 8, y * 16, 60, 60, 0xff2a5a, 0.18); this.objs.push(gl); this.tweens.add({ targets: gl, scale: 1.3, alpha: 0.05, yoyo: true, repeat: -1, duration: 1100 }); }
       this.tweens.add({ targets: spr, y: '-=2', yoyo: true, repeat: -1, duration: 900, ease: 'Sine.inOut' });
     } else if (def.kind === 'guardian') {
       const gd = GUARDIANS[def.id], corrupt = gd.echo && !S.flags[gd.flag];
