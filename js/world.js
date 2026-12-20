@@ -94,6 +94,7 @@ class WorldScene extends Phaser.Scene {
     for (const d of SPOTS[id] || []) this.spawnSpot(d);
     for (const d of M.deco || []) this.objs.push(this.add.image(d.x * 16, d.y * 16, d.key).setOrigin(0.5, 1).setDepth(d.y * 16));
     if (id === 'home') spawnDecor(this);
+    syncScripts(); spawnSnips(this);
     S.visited = S.visited || {}; S.visited[id] = true;
     this.spawnRoamers();
     this.player = this.add.image(0, 0, 'p_player_down_0').setOrigin(0.5, 1);
@@ -653,7 +654,7 @@ class WorldScene extends Phaser.Scene {
       const ok = saveGame();
       await this.dlg.say(ok ? 'Your team is fully restored. Progress saved.' : 'Your team is fully restored.');
       await this.restPrompt('Rest here for a while?');
-    } else if (k === 'cloud') await this.cloud();
+    } else if (k === 'cloud') await cloudTerminal(this);
     else if (k === 'shop') await this.shop(n);
     else if (k === 'elder') await this.elder(n);
     else if (k === 'sign') await this.talk(n.def.lines);
@@ -673,6 +674,8 @@ class WorldScene extends Phaser.Scene {
     else if (k === 'tailor') await tailor(this, n);
     else if (k === 'carto') await cartographer(this, n);
     else if (k === 'decor') await useDecor(this, n);
+    else if (k === 'snip') await pickSnip(this, n);
+    else if (k === 'coder') await coder(this, n);
     else if (k === 'story') await this.story(n);
   }
 
@@ -1186,6 +1189,7 @@ class WorldScene extends Phaser.Scene {
       if (k === 'expshare') { S.expShare = !S.expShare; Sound.sfx(S.expShare ? 'up' : 'down'); await this.dlg.say(`EXP Share turned ${S.expShare ? 'ON. Your whole team will share EXP.' : 'OFF.'}`); continue; }
       if (k === 'tmap') { await readMaps(this); continue; }
       if (it.cat === 'disc') { await teachDisc(this, k); continue; }
+      if (it.cat === 'script') { await this.dlg.say(it.desc); await this.dlg.say('Run scripts from the Bag during a battle. Compile or delete them at a Cloud terminal.'); continue; }
       if (it.cat === 'key') {
         const ab = Object.keys(FIELD).find(a => FIELD[a].sigil === k), u = ab && fieldUser(ab);
         await this.dlg.say(it.desc);

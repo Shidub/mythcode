@@ -176,9 +176,15 @@ class DoubleScene extends BattleScene {
       }
       if (i === 1) {
         this.mine = c;
-        const k = await bagPicker(this, { pockets: ['med', 'battle'] });
+        const k = await bagPicker(this, { pockets: ['med', 'battle', 'script'] });
         if (!k) continue;
         const it = ITEMS[k];
+        if (it.cat === 'script') {
+          const why = scriptProblem(k, c); if (why) { await this.say(why); continue; }
+          const m = MOVES[k];
+          if (!(m.pow || m.st || m.foe)) return { type: 'move', slot: s, move: k, target: null };
+          const t = await this.pickTarget(m); if (t) return { type: 'move', slot: s, move: k, target: t }; continue;
+        }
         if (it.catch || it.escape) { await this.say("That won't work in a Netwalker battle!"); continue; }
         if (it.boost) return { type: 'item', slot: s, item: k };
         const t = await teamScreen(this, { title: `Use ${it.name} on which Mythcode?` });
@@ -221,7 +227,8 @@ class DoubleScene extends BattleScene {
     if (this.marker) { this.marker.destroy(); this.marker = null; }
     const S = G.state;
     const pri = a => a.type === 'switch' ? 0 : a.type === 'item' ? 1 : 2;
-    acts.sort((a, b) => pri(a) - pri(b) || (pri(a) === 2 ? this.speed(b.slot.c) - this.speed(a.slot.c) || Math.random() - 0.5 : 0));
+    const fast = a => (MOVES[a.move] && MOVES[a.move].prio) || 0;
+    acts.sort((a, b) => pri(a) - pri(b) || (pri(a) === 2 ? fast(b) - fast(a) || this.speed(b.slot.c) - this.speed(a.slot.c) || Math.random() - 0.5 : 0));
     for (const a of acts) {
       const s = a.slot, u = s.c;
       if (!u || u.hp <= 0 || a.user !== u) continue;

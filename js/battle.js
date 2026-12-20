@@ -51,7 +51,7 @@ function calcDamage(u, t, m, su, stt) {
   const gate = pt === 'twofaced' && eff > 1 ? 0.7 : 1;
   const stab = m.type && sp(u.id).types.includes(m.type) ? 1.5 : 1;
   const mine = G.state && G.state.team && G.state.team.includes(u);
-  const crit = Math.random() < 0.0625 * (mine && friend(u) >= 200 ? 2 : 1);
+  const crit = Math.random() < 0.0625 * (mine && friend(u) >= 200 ? 2 : 1) * (m.crit || 1);
   const d = ((2 * u.lvl / 5 + 2) * m.pow * atk / def / 50 + 2) * stab * eff * gate * amp * envMul(u, t, m) * (crit ? 1.5 : 1) * (0.85 + Math.random() * 0.15);
   return { dmg: Math.max(1, Math.floor(d)), eff, crit };
 }
@@ -276,7 +276,7 @@ class BattleScene extends Phaser.Scene {
       if (act.type === 'item') { const r = await this.useItem(act); if (r === 'caught' || r === 'run') return r; }
       const fm = this.foeMove();
       const turn = act.type === 'move'
-        ? ((this.speed(this.mine) > this.speed(this.foe) || (this.speed(this.mine) === this.speed(this.foe) && Math.random() < 0.5))
+        ? ((MOVES[act.move].prio || this.speed(this.mine) > this.speed(this.foe) || (this.speed(this.mine) === this.speed(this.foe) && Math.random() < 0.5))
           ? [[this.mine, this.foe, act.move, true], [this.foe, this.mine, fm, false]]
           : [[this.foe, this.mine, fm, false], [this.mine, this.foe, act.move, true]])
         : [[this.foe, this.mine, fm, false]];
@@ -339,9 +339,10 @@ class BattleScene extends Phaser.Scene {
   }
   async bagMenu() {
     const S = G.state, C = this.cfg;
-    const k = await bagPicker(this, { pockets: ['core', 'med', 'battle'] });
+    const k = await bagPicker(this, { pockets: ['core', 'med', 'battle', 'script'] });
     if (!k) return null;
     const it = ITEMS[k];
+    if (it.cat === 'script') { const why = scriptProblem(k, this.mine); if (why) { await this.say(why); return null; } return { type: 'move', move: k }; }
     if (it.catch) {
       if (C.kind === 'boss') { await this.say(C.noBind || "The Guardian's loop repels the Core! You can't bind it while it rages."); return null; }
       if (C.kind !== 'wild') { await this.say("You can't bind another Netwalker's Mythcode!"); return null; }
@@ -439,7 +440,8 @@ class BattleScene extends Phaser.Scene {
       this.statusFx(us, 'virus'); await this.say(`${un} is corrupted! It ignored orders!`, { auto: 800 });
     }
     const m = MOVES[id];
-    await this.say(`${un} used ${m.name}!`, { auto: 450, quiet: true });
+    if (m.script && mine) { spendScript(id); this.cameras.main.flash(160, 125, 255, 138); await this.say(`${un} ran ${m.name}!`, { auto: 450, quiet: true }); }
+    else await this.say(`${un} used ${m.name}!`, { auto: 450, quiet: true });
     const acc = Math.min(100, m.acc * (passiveOf(u) === 'keen' ? 1.2 : 1) * (ENV.weather === 'fog' && !sp(u.id).types.includes('Moon') ? 0.9 : 1));
     if (m.acc && u.held !== 'starchart' && Math.random() * 100 >= acc) { Sound.sfx('miss'); await this.say('But it missed!', { auto: 700 }); return; }
     if (m.pow) {
@@ -467,6 +469,7 @@ class BattleScene extends Phaser.Scene {
       if (m.drain && u.hp > 0) { const h = Math.max(1, Math.floor(r.dmg * m.drain)); u.hp = Math.min(stats(u).hp, u.hp + h); await this.animHp(u); await this.say(`${un} drained some energy!`, { auto: 700 }); }
       if (m.foe && t.hp > 0 && Math.random() < (m.chance || 1)) await this.applyStages(t, m.foe, !mine);
       if (m.st && t.hp > 0 && Math.random() < m.stc * (passiveOf(u) === 'scrambler' ? 2 : 1)) await this.tryInflict(t, m.st, !mine, false);
+      if (m.self && u.hp > 0) await this.applyStages(u, m.self, mine);
     } else {
       if (m.st) await this.tryInflict(t, m.st, !mine, true);
       this.burst(us, m.type, 8);

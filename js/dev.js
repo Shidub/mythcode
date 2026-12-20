@@ -34,7 +34,7 @@ async function devMenu(w) {
   for (;;) {
     dlg.show(`DEV · ${S.credits} credits · team ${S.team.length} · cloud ${S.cloud.length} · Codex ${caughtCount()}/${SPECIES.length}`);
     const items = ['Edit creature', 'Add creature', 'Heal whole team', 'Credits +1000', 'Items +10 each', 'Key items: give all', 'Teleport', 'Start battle',
-      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', `Glitched wilds: ${onOff(DEV.glitch)}`, 'Phase 6 tools', 'Phase 7 tools', 'Phase 8 tools', 'Phase 9 tools', 'Close'];
+      'Codex: bind all', 'Codex: reset', 'Story flags', `Encounters: ${DEV.enc.toUpperCase()}`, `Sure catch: ${onOff(DEV.sureCatch)}`, `One-hit KO: ${onOff(DEV.ohko)}`, 'Time & weather', `Glitched wilds: ${onOff(DEV.glitch)}`, 'Phase 6 tools', 'Phase 7 tools', 'Phase 8 tools', 'Phase 9 tools', 'Scripts: case + all snippets', 'Close'];
     const i = await menu(ui, { title: 'DEV MENU', items, w: 210, x: 8, y: 8, max: 9, start, depth: 1250 });
     if (i < 0 || i === items.length - 1) break;
     start = i;
@@ -48,7 +48,7 @@ async function devMenu(w) {
     }
     if (i === 2) { healAll(); Sound.sfx('heal'); }
     if (i === 3) { S.credits += 1000; Sound.sfx('buy'); }
-    if (i === 4) { for (const k in ITEMS) if (ITEMS[k].cat !== 'key') addItem(k, 10); Sound.sfx('buy'); }
+    if (i === 4) { for (const k in ITEMS) if (ITEMS[k].cat !== 'key' && ITEMS[k].cat !== 'script') addItem(k, 10); Sound.sfx('buy'); }
     if (i === 5) { for (const k in ITEMS) if (ITEMS[k].cat === 'key' && !ITEMS[k].story) addItem(k); S.expShare = true; Sound.sfx('save'); dlg.show('Gave the EXP Share (ON) and all three Sigils.'); await wait(ui, 900); }
     if (i === 6) { if (await devTeleport(w)) break; }
     if (i === 7) { if (await devBattle(w)) break; }
@@ -64,6 +64,7 @@ async function devMenu(w) {
     if (i === 17) { if (await devPhase7(w)) break; }
     if (i === 18) { if (await devPhase8(w)) break; }
     if (i === 19) { if (await devPhase9(w)) break; }
+    if (i === 20) { addItem('scriptcase'); S.snips = S.snips || {}; for (const k in SNIPS) S.snips[k] = true; S.caseUp = 5; S.credits += 20000; syncScripts(); Sound.sfx('save'); dlg.show('Gave the Script Case (10 slots), every snippet and 20000 credits.'); await wait(ui, 900); }
   }
   dlg.hide();
 }

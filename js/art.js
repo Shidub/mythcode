@@ -1442,6 +1442,7 @@ const Art = (() => {
     syndicate:{ hood: '#5a5660', coat: '#2a2630', skin: '#c99272', visor: '#ffb03a', trim: '#ffb03a' },
     hollowed: { hood: '#1a0e1e', coat: '#2a0a1a', skin: '#d8c8d8', visor: '#ff2a5a', trim: '#5ef2d6' },
     unbound:  { hood: '#8a6aa8', coat: '#3a2f4a', skin: '#c8a0e0', visor: null, trim: '#ff4f8b' },
+    coder:    { hood: '#1f2a3a', coat: '#141a26', skin: '#d8a682', visor: '#7dff8a', trim: '#7dff8a', hat: 'cap', hatc: '#3ee0c8' },
   };
   function person(o, dir, f) {
     const p = new PX(16, 16), side = dir === 'left' || dir === 'right', lc = '#231d33';

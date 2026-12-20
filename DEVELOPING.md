@@ -12,6 +12,18 @@ The game is a plain static site served by GitHub Pages from the root of the `mai
 
 Press the backtick key (or pick DEV in the start menu) to open the developer menu. It's only available when the game runs on localhost or when the URL ends in `?dev` (for example `https://shidub.github.io/mythcode/?dev`); players on the public site don't see it. It can edit creatures, give credits and items, teleport to any zone, start any battle, toggle story flags, set the encounter rate, time and weather, unlock achievements, and jump to each act and ending for testing.
 
+The last tool, `Scripts: case + all snippets`, gives the Script Case at 10 slots, every snippet and 20000 credits.
+
+## Code Scripts
+
+Snippets are permanent once found; scripts are one-shot. A script is 2-4 snippets: exactly one header (its type, and only a Mythcode of that type can run it), at most one damage snippet, at most one modifier, and effects (at most one status). `compileScript(parts)` turns the parts into a move, or `{ err }`:
+
+- **Damage** sets power and base accuracy. `async` (moves first) cuts power to 3/4.
+- **Effects** on a damaging script have a chance to land (status 30%, foe stat drops 50%); on a script with no damage they always land if it hits (status-only scripts are 90% accurate).
+- **Compile cost** is the sum of the snippets' `cost`. The case holds 5 scripts; Nyx sells 5 upgrades (`CASE_PRICES`) up to 10.
+
+To add a snippet, add it to `SNIPS` and give it a spot in `SNIP_SPOTS` (map, x, y, id). Pick a dead end that isn't next to an object or warp, so the snippet never blocks a path.
+
 ## Saves
 
 Saves are stored in the browser's localStorage under the key `mythcode-save-v2`.
@@ -32,6 +44,7 @@ Saves are stored in the browser's localStorage under the key `mythcode-save-v2`.
 | `js/story.js`  | Acts 2 and 3 and the finale: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
 | `js/sidequests.js` | The five hidden side quests (adds to `QUESTS` and `STORY`). |
 | `js/eggs.js` | The easter eggs: title code, name reactions, PIP's plush, pedometer, Debug Duck and the 404 score. |
+| `js/scripts.js` | Code Scripts: the 28 snippets (`SNIPS`) and where they lie (`SNIP_SPOTS`), the compiler at Cloud terminals, the Script Case and Nyx the coder in Glitch City. Compiled scripts become `scr_N` entries in `ITEMS` and `MOVES` (rebuilt by `syncScripts()`), so battles run them like moves. |
 | `js/shops.js` | Move Discs, the tailors' outfits, home decor and treasure maps (adds to `ITEMS`, `OUTFITS` and `ACHIEVEMENTS`). |
 | `tools/playsim.js` | Balance checker, run with Node, not part of the game. It simulates every story battle in order and prints first-try win rates. `node tools/playsim.js 60` |
 

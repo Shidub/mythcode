@@ -163,6 +163,7 @@ async function menu(scene, o) {
     if (r0 < top) top = r0; if (r0 >= top + visRows) top = r0 - visRows + 1;
     labels.forEach((t, j) => { const e = it[top * cols + j]; t.setText(e ? e.label : ''); t.setColor(e ? (e.disabled ? '#6b6482' : (e.color || COL.text)) : COL.text); });
     cur.setPosition(x + 12 + (sel % cols) * colW, ty + (r0 - top) * rowH + 5);
+    G.menuSel = { title: o.title || '', sel, label: it[sel] ? it[sel].label : '' }; // read by browser tests
     if (o.onMove) o.onMove(sel, it[sel]);
   };
   refresh();
@@ -369,8 +370,8 @@ async function bagPicker(scene, o = {}) {
     BAG_MEMO[memo + 'p'] = pi;
     const p = pk[pi], keys = keysOf(p);
     if (!keys.length) { Sound.sfx('bump'); if (dlg) dlg.show(`Your ${p.name} pocket is empty.`); continue; }
-    const label = k => k === 'expshare' ? `${ITEMS[k].name.padEnd(15)}${S.expShare ? 'ON' : 'OFF'}` : ITEMS[k].cat === 'key' ? (ITEMS[k].stack ? `${ITEMS[k].name.padEnd(15)}x${S.bag[k]}` : ITEMS[k].name) : `${ITEMS[k].name.padEnd(15)}x${S.bag[k]}`;
-    const ii = await menu(scene, { title: p.name, items: keys.map(k => ({ label: label(k), color: ITEMS[k].cat === 'key' ? '#ffd34d' : COL.text })), w: 236, x: W - 242, y: 8, max: 8,
+    const label = k => ITEMS[k].cat === 'script' ? ITEMS[k].name : k === 'expshare' ? `${ITEMS[k].name.padEnd(15)}${S.expShare ? 'ON' : 'OFF'}` : ITEMS[k].cat === 'key' ? (ITEMS[k].stack ? `${ITEMS[k].name.padEnd(15)}x${S.bag[k]}` : ITEMS[k].name) : `${ITEMS[k].name.padEnd(15)}x${S.bag[k]}`;
+    const ii = await menu(scene, { title: p.name, items: keys.map(k => ({ label: label(k), color: ITEMS[k].cat === 'key' ? '#ffd34d' : ITEMS[k].cat === 'script' ? TYPE_COLOR[MOVES[k].type] : COL.text })), w: 236, x: W - 242, y: 8, max: 8,
       start: Math.min(BAG_MEMO.idx[p.id] || 0, keys.length - 1), onMove: i => { if (dlg) dlg.show(ITEMS[keys[i]].desc); } });
     if (ii < 0) continue;
     BAG_MEMO.idx[p.id] = ii;

@@ -367,6 +367,7 @@ function buildShopArt(scene) {
   for (const [x, y] of [[2, 6], [2, 7], [2, 8], [3, 7], [4, 6], [4, 7], [4, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [8, 7], [8, 8], [10, 6], [10, 7], [10, 8], [11, 6], [12, 6], [12, 7], [12, 8], [13, 6], [13, 8]]) p.set(x, y, '#ff5fa2');
   p.outline(); add('dec_neon', p);
   if (typeof buildEggArt === 'function') buildEggArt(scene);
+  if (typeof buildScriptArt === 'function') buildScriptArt(scene);
 }
 
 // ===== Achievements for spenders =====
