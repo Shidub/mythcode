@@ -563,6 +563,11 @@ class WorldScene extends Phaser.Scene {
       if (i === 0) {
         const code = (await nameEntry(this.ui, { title: 'Enter a gift code', max: 12, upper: true, code: true, allowEmpty: true, hint: 'X on an empty code goes back' }) || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
         if (!code) continue;
+        if (isDevCode(code)) {
+          setDevMode(!DEV.on); Sound.sfx(DEV.on ? 'evolve' : 'back'); this.cameras.main.flash(250, 255, 95, 162);
+          await this.dlg.say(DEV.on ? 'ACCESS GRANTED. Developer mode is ON. Press ` or pick DEV in the menu.' : 'Developer mode is OFF.');
+          continue;
+        }
         const r = redeemGift(code);
         if (r.error) { Sound.sfx('bump'); await this.dlg.say(r.error); continue; }
         const g = r.gift; Sound.sfx('caught');

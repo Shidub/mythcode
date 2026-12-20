@@ -1,9 +1,20 @@
 'use strict';
 // Developer menu: tools for testing. Opened with ` (backtick) or DEV in the start menu.
-const DEV = { enc: 'normal', sureCatch: false, ohko: false, glitch: false,
-  // The dev menu is for testing: it's on when running locally or with ?dev in the URL, and hidden on the public site.
-  on: /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname) || /[?&]dev\b/.test(location.search) };
-if (!DEV.on) { const k = document.getElementById('devkey'); if (k) k.remove(); }
+// It's off by default. A secret code at any Gift Terminal switches it on or off for this
+// browser (see DEVELOPING.md). Only a hash of the code is kept here.
+const DEV_KEY = 'mythcode-dev', DEV_CODE_HASH = 2089431464;
+const DEV = { enc: 'normal', sureCatch: false, ohko: false, glitch: false, on: false };
+try { DEV.on = localStorage.getItem(DEV_KEY) === '1'; } catch (e) { /* storage blocked: stays off */ }
+function devHash(s) { let x = 5381; for (const c of s) x = ((x * 33) ^ c.charCodeAt(0)) >>> 0; return x; }
+function isDevCode(code) { return devHash(String(code || '').toUpperCase()) === DEV_CODE_HASH; }
+function devShowKey() { const k = document.getElementById('devkey'); if (k) k.style.display = DEV.on ? '' : 'none'; }
+function setDevMode(on) {
+  DEV.on = !!on;
+  try { if (on) localStorage.setItem(DEV_KEY, '1'); else localStorage.removeItem(DEV_KEY); } catch (e) { /* not saved */ }
+  if (!on) Object.assign(DEV, { enc: 'normal', sureCatch: false, ohko: false, glitch: false });
+  devShowKey();
+}
+devShowKey();
 const ENC_RATE = { off: 0, normal: 0.1, always: 1 };
 
 function devSetLevel(c, l) {

@@ -10,7 +10,15 @@ The game is a plain static site served by GitHub Pages from the root of the `mai
 
 ## Dev menu
 
-Press the backtick key (or pick DEV in the start menu) to open the developer menu. It's only available when the game runs on localhost or when the URL ends in `?dev` (for example `https://shidub.github.io/mythcode/?dev`); players on the public site don't see it. It can edit creatures, give credits and items, teleport to any zone, start any battle, toggle story flags, set the encounter rate, time and weather, unlock achievements, and jump to each act and ending for testing.
+The developer menu is **off by default**, for everyone. To switch it on, enter the secret developer code at any Gift Terminal (GIFT CODE). Enter it again to switch it off. The setting is kept in that browser (localStorage key `mythcode-dev`) and applies to every save there, so it survives reloads. While it's on, press the backtick key (or pick DEV in the start menu) to open the menu.
+
+The code isn't written anywhere in the source: `js/dev.js` only keeps a hash of it (`DEV_CODE_HASH`). To change the code, pick a new one (1-12 letters or digits) and put its hash in `DEV_CODE_HASH`:
+
+```bash
+node -e "let x=5381;for(const c of process.argv[1].toUpperCase())x=((x*33)^c.charCodeAt(0))>>>0;console.log(x)" NEWCODE
+```
+
+A hash like this only stops casual snooping: someone determined could still find the code by trial and error, so don't treat it as real security.
 
 The last tool, `Scripts: case + all snippets`, gives the Script Case at 10 slots, every snippet and 20000 credits.
 
