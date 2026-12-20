@@ -245,6 +245,20 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
 Each one also has a secret achievement, and finishing all five earns one more.
 </details>
 
+### Easter eggs
+
+Six small secrets are hidden around the game, each with its own hidden achievement. There are no clues in-game beyond a few hints from PIP and a sticky note on a bookshelf.
+
+<details><summary>Where they are (spoilers)</summary>
+
+- **Old School:** on the title screen, enter ↑ ↑ ↓ ↓ ← → ← → B A (B is X), then press A. Unlocks the Retro outfit.
+- **Name Game:** name yourself after someone in the game (try VESNA, KADE, MIRA, PIP, LOOPBACK or ARCHITECT) or after the game itself.
+- **Best Friends:** chat with PIP at home 30 times. PIP makes you a PIP Plush.
+- **Ten Thousand Steps:** take your 10,000th step. A pedometer gift appears.
+- **Rubber Duck Debugging:** walk into the two round bushes by the river, east of Professor Vesna's lab in Circuit Grove, ten times. Something squeaks; a Debug Duck falls out.
+- **Score Not Found:** score exactly 404 on the home arcade cabinet's SNAKE.EXE (a rare roll).
+</details>
+
 Saves are stored in the browser under the key `mythcode-save-v2`.
 
 ## Code map
@@ -262,6 +276,7 @@ Saves are stored in the browser under the key `mythcode-save-v2`.
 | `js/world.js`  | The overworld, the UI overlay, the title and boot scenes, and game setup. |
 | `js/story.js`  | Acts 2 and 3 and the finale: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
 | `js/sidequests.js` | The five hidden side quests (adds to `QUESTS` and `STORY`). |
+| `js/eggs.js` | The easter eggs: title code, name reactions, PIP's plush, pedometer, Debug Duck and the 404 score. |
 | `js/shops.js` | Move Discs, the tailors' outfits, home decor and treasure maps (adds to `ITEMS`, `OUTFITS` and `ACHIEVEMENTS`). |
 | `tools/playsim.js` | Balance checker, run with Node, not part of the game. It simulates every story battle in order and prints first-try win rates. `node tools/playsim.js 60` |
 

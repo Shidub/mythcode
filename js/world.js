@@ -347,7 +347,7 @@ class WorldScene extends Phaser.Scene {
     S.dir = d;
     const [dx, dy] = DIRS[d], nx = S.x + dx, ny = S.y + dy;
     this.player.setTexture(`p_player_${d}_0`);
-    if (this.solid(nx, ny)) { if (time > this.bumpAt) { Sound.sfx('bump'); this.bumpAt = time + 350; } return; }
+    if (this.solid(nx, ny)) { if (time > this.bumpAt) { Sound.sfx('bump'); this.bumpAt = time + 350; bumpEgg(this, nx, ny); } return; }
     const ab = this.fieldAt(nx, ny);
     if (ab && ab !== 'decrypt' && this.fieldAt(S.x, S.y) !== ab) { const u = fieldUser(ab); Sound.sfx('warp'); this.ui.banner(`${sp(u.id).name} used ${FIELD[ab].name}!`, 900); }
     this.moving = true;
@@ -362,6 +362,7 @@ class WorldScene extends Phaser.Scene {
   afterStep() {
     const S = G.state, ch = this.tileAt(S.x, S.y), lead = S.team[0];
     S.steps = (S.steps || 0) + 1;
+    if (S.steps === 10000 && !S.flags.egg_steps) { this.lock(() => stepEgg(this)); return; }
     if (lead && S.steps % 64 === 0) { addFriend(lead, 1); if (S.steps % 128 === 0) S.team.forEach(c => addFriend(c, 1)); }
     if (lead && passiveOf(lead) === 'scavenger' && Math.random() < 1 / 45) {
       const k = Phaser.Utils.Array.GetRandom(LOOT[S.map] || LOOT.grove); addItem(k);
@@ -1220,8 +1221,10 @@ class WorldScene extends Phaser.Scene {
       "But I'm rambling. Tell me, who are you?",
     ]);
     await this.profile(true);
+    const egg = nameEgg();
+    if (egg) { Sound.sfx('select'); await this.talk(egg); }
     await this.talk([
-      "VESNA: {name}. A good name. The Network will remember it.",
+      egg ? 'VESNA: Well then, {name}. Let\'s begin.' : "VESNA: {name}. A good name. The Network will remember it.",
       'Deep in the Server Shrine, the Guardian Ouroboot is trapped in an endless boot loop. Its glitches are corrupting everything.',
       'No Netwalker travels alone. Choose your partner.',
     ]);
@@ -1322,7 +1325,7 @@ class TitleScene extends Phaser.Scene {
     this.go();
   }
   async go() {
-    await until(this, () => (Input.take('a') || Input.take('menu') || this.tapped) ? true : undefined);
+    await until(this, () => (Eggs.titleKeys(this) || Input.take('menu') || this.tapped) ? true : undefined);
     Sound.unlock(); Sound.music('title'); Sound.sfx('select');
     this.prompt.destroy();
     const save = loadGame(), items = save ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME'];
@@ -1337,6 +1340,7 @@ class TitleScene extends Phaser.Scene {
       }
       G.state = newState(); break;
     }
+    Eggs.applyTitle();
     this.cameras.main.fadeOut(300); await wait(this, 330);
     this.scene.launch('UI');
     this.scene.start('World');

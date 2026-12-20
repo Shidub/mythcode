@@ -134,7 +134,9 @@ async function useDecor(w, n) {
     S.homeMusic = songs[i]; Sound.music(songs[i]); await w.dlg.say(`The jukebox clicks over to the ${names[i]} song.`); return;
   }
   if (id === 'arcade') {
-    const sc = 40 + Math.floor(Math.random() * 400); S.arcadeHi = Math.max(S.arcadeHi || 0, sc);
+    const sc = Math.random() < 0.025 ? 404 : 40 + Math.floor(Math.random() * 400);
+    if (await arcadeEgg(w, sc)) { S.arcadeHi = Math.max(S.arcadeHi || 0, sc); return; }
+    S.arcadeHi = Math.max(S.arcadeHi || 0, sc);
     Sound.sfx('select'); await w.dlg.say(`You play a round of SNAKE.EXE... Score: ${sc}! High score: ${S.arcadeHi}.`);
     if (sc >= 400) { addItem('databerry'); Sound.sfx('buy'); await w.dlg.say('A Data Berry drops out of the prize slot!'); }
     return;
@@ -172,7 +174,11 @@ async function decorArrange(w) {
 // PIP's menu. Returns true when the player picked something other than chatting
 async function pipMenu(w) {
   const i = await menu(w.ui, { title: 'PIP', items: ['DECOR CATALOGUE', 'ARRANGE DECOR', 'CHAT', 'BYE'], w: 180, x: W - 186, y: 8 });
-  if (i === 2) return false;
+  if (i === 2) {
+    if (await pipChatEgg(w)) return true;
+    if (Math.random() < 0.25) { await w.talk([Phaser.Utils.Array.GetRandom(PIP_HINTS)]); return true; }
+    return false;
+  }
   if (i === 0 || i === 1) {
     w.dlg.show(i === 0 ? 'PIP: Here is this season\'s catalogue! Everything is delivered instantly.' : 'PIP: What should I show or hide?');
     const changed = i === 0 ? await decorShop(w) : await decorArrange(w);
@@ -360,6 +366,7 @@ function buildShopArt(scene) {
   p = new PX(16, 16); p.rect(0, 3, 16, 10, '#1a0a14'); p.rect(1, 4, 14, 8, '#2a0a1e');
   for (const [x, y] of [[2, 6], [2, 7], [2, 8], [3, 7], [4, 6], [4, 7], [4, 8], [6, 6], [6, 7], [6, 8], [7, 6], [7, 8], [8, 6], [8, 7], [8, 8], [10, 6], [10, 7], [10, 8], [11, 6], [12, 6], [12, 7], [12, 8], [13, 6], [13, 8]]) p.set(x, y, '#ff5fa2');
   p.outline(); add('dec_neon', p);
+  if (typeof buildEggArt === 'function') buildEggArt(scene);
 }
 
 // ===== Achievements for spenders =====
