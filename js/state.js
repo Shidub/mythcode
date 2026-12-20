@@ -153,7 +153,7 @@ function weatherOf(map) {
 const outfitOpen = k => !OUTFITS[k].need || !!G.state.flags[OUTFITS[k].need];
 function playerLook() {
   const S = G.state, L = S.look || {}, O = OUTFITS[S.outfit] || OUTFITS.netwalker;
-  return { hood: O.hood || HOODS[L.hood || 0], coat: O.coat, skin: SKINS[L.skin || 0], visor: VISORS[L.visor ?? 1], trim: O.trim };
+  return { hood: O.hood || HOODS[L.hood || 0], coat: O.coat, skin: SKINS[L.skin || 0], visor: VISORS[L.visor ?? 1], trim: O.trim, hat: O.hat, hatc: O.hatc, cape: O.cape, scarf: O.scarf, stripe: O.stripe };
 }
 const logCount = () => Object.keys(G.state.logs || {}).length;
 

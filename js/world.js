@@ -93,6 +93,7 @@ class WorldScene extends Phaser.Scene {
     this.hidden = [];
     for (const d of SPOTS[id] || []) this.spawnSpot(d);
     for (const d of M.deco || []) this.objs.push(this.add.image(d.x * 16, d.y * 16, d.key).setOrigin(0.5, 1).setDepth(d.y * 16));
+    if (id === 'home') spawnDecor(this);
     S.visited = S.visited || {}; S.visited[id] = true;
     this.spawnRoamers();
     this.player = this.add.image(0, 0, 'p_player_down_0').setOrigin(0.5, 1);
@@ -104,7 +105,7 @@ class WorldScene extends Phaser.Scene {
     const cam = this.cameras.main;
     const bw = Math.max(this.mw * 16, W), bh = Math.max(this.mh * 16, H);
     cam.setBounds(-(bw - this.mw * 16) / 2, -(bh - this.mh * 16) / 2, bw, bh); cam.startFollow(this.player, true, 1, 1); cam.setRoundPixels(true);
-    Sound.music(M.music);
+    Sound.music(id === 'home' && S.homeMusic ? S.homeMusic : M.music);
     if (this.ui.dlg) this.ui.banner(this.wx && this.wx !== 'clear' ? `${M.name} · ${WEATHER[this.wx].name}` : M.name);
     this.envTick(true);
   }
@@ -332,6 +333,8 @@ class WorldScene extends Phaser.Scene {
       if (n) { this.lock(() => this.interact(n)); return; }
       const hid = this.hidden.find(d => d.x === S.x + dx && d.y === S.y + dy);
       if (hid) { this.lock(() => this.pickHidden(hid)); return; }
+      const tm = treasureAt(S.map, S.x + dx, S.y + dy, S.x, S.y);
+      if (tm) { this.lock(() => digTreasure(this, tm)); return; }
       if (this.partnerAt(S.x + dx, S.y + dy)) { this.lock(() => this.care()); return; }
       const ro = this.roamerAt(S.x + dx, S.y + dy);
       if (ro) { this.lock(() => this.petRoamer(ro)); return; }
@@ -492,6 +495,7 @@ class WorldScene extends Phaser.Scene {
         'PIP: Oh! The Sigil also powered up this. A Sky Saddle! A flying Mythcode can now carry you to any zone you\'ve visited. Choose FLY from the menu.']);
       addItem('skysaddle'); Sound.sfx('caught'); await this.talk(['You got the Sky Saddle!']); saveGame(); return;
     }
+    if (await pipMenu(this)) return;
     await this.talk([Phaser.Utils.Array.GetRandom([
       'PIP: The Gift Terminal takes gift codes. I hear HELLOWORLD works for new Netwalkers.',
       'PIP: Trade codes let you send a Mythcode to another save. The code works once, and the Mythcode leaves this save.',
@@ -665,6 +669,9 @@ class WorldScene extends Phaser.Scene {
     else if (k === 'gift') await this.giftTerminal();
     else if (k === 'trophies') await trophyScreen(this.ui);
     else if (k === 'homebot') await this.homebot(n);
+    else if (k === 'tailor') await tailor(this, n);
+    else if (k === 'carto') await cartographer(this, n);
+    else if (k === 'decor') await useDecor(this, n);
     else if (k === 'story') await this.story(n);
   }
 
@@ -977,11 +984,11 @@ class WorldScene extends Phaser.Scene {
   }
   async shop(n) {
     this.faceNpc(n);
-    const S = G.state, keys = STOCK[n.def.stock || 'basic'];
+    const S = G.state, keys = stockOf(n.def.stock || 'basic');
     await this.dlg.say(n.def.greet || 'MERCHANT: Cores, Patches, the finest firmware. What do you need?', { noWait: true });
     let start = 0;
     for (;;) {
-      const i = await menu(this.ui, { title: `Credits: ${S.credits}`, items: keys.map(k => `${ITEMS[k].name.padEnd(15)}${String(Math.round(ITEMS[k].price * priceMul())).padStart(5)}`), w: 236, x: W - 242, y: 8, start, max: 9,
+      const i = await menu(this.ui, { title: `Credits: ${S.credits}`, items: keys.map(k => ({ label: `${ITEMS[k].name.replace(/ Disc$/, '').padEnd(16)}${String(Math.round(ITEMS[k].price * priceMul())).padStart(5)}`, color: ITEMS[k].cat === 'disc' ? TYPE_COLOR[MOVES[ITEMS[k].move].type || 'None'] : COL.text })), w: 268, x: W - 274, y: 8, start, max: 9,
         onMove: k => this.dlg.show(`${ITEMS[keys[k]].desc} You have ${S.bag[keys[k]] || 0}.`) });
       if (i < 0) break;
       start = i;
@@ -1176,6 +1183,8 @@ class WorldScene extends Phaser.Scene {
       if (it.cat === 'core') { await this.dlg.say('Cores are thrown in battle, at weakened wild Mythcodes.'); continue; }
       if (it.cat === 'battle') { await this.dlg.say('Battle items can only be used during a battle.'); continue; }
       if (k === 'expshare') { S.expShare = !S.expShare; Sound.sfx(S.expShare ? 'up' : 'down'); await this.dlg.say(`EXP Share turned ${S.expShare ? 'ON. Your whole team will share EXP.' : 'OFF.'}`); continue; }
+      if (k === 'tmap') { await readMaps(this); continue; }
+      if (it.cat === 'disc') { await teachDisc(this, k); continue; }
       if (it.cat === 'key') {
         const ab = Object.keys(FIELD).find(a => FIELD[a].sigil === k), u = ab && fieldUser(ab);
         await this.dlg.say(it.desc);
@@ -1337,7 +1346,7 @@ class TitleScene extends Phaser.Scene {
 class BootScene extends Phaser.Scene {
   constructor() { super('Boot'); }
   create() {
-    const go = () => { Art.build(this); document.body.classList.add('ready'); this.scene.start('Title'); };
+    const go = () => { Art.build(this); buildShopArt(this); document.body.classList.add('ready'); this.scene.start('Title'); };
     const f = document.fonts && document.fonts.load ? Promise.race([document.fonts.load('16px VT323'), new Promise(r => setTimeout(r, 2500))]) : Promise.resolve();
     f.then(go, go);
   }

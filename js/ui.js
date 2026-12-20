@@ -369,7 +369,7 @@ async function bagPicker(scene, o = {}) {
     BAG_MEMO[memo + 'p'] = pi;
     const p = pk[pi], keys = keysOf(p);
     if (!keys.length) { Sound.sfx('bump'); if (dlg) dlg.show(`Your ${p.name} pocket is empty.`); continue; }
-    const label = k => k === 'expshare' ? `${ITEMS[k].name.padEnd(15)}${S.expShare ? 'ON' : 'OFF'}` : ITEMS[k].cat === 'key' ? ITEMS[k].name : `${ITEMS[k].name.padEnd(15)}x${S.bag[k]}`;
+    const label = k => k === 'expshare' ? `${ITEMS[k].name.padEnd(15)}${S.expShare ? 'ON' : 'OFF'}` : ITEMS[k].cat === 'key' ? (ITEMS[k].stack ? `${ITEMS[k].name.padEnd(15)}x${S.bag[k]}` : ITEMS[k].name) : `${ITEMS[k].name.padEnd(15)}x${S.bag[k]}`;
     const ii = await menu(scene, { title: p.name, items: keys.map(k => ({ label: label(k), color: ITEMS[k].cat === 'key' ? '#ffd34d' : COL.text })), w: 236, x: W - 242, y: 8, max: 8,
       start: Math.min(BAG_MEMO.idx[p.id] || 0, keys.length - 1), onMove: i => { if (dlg) dlg.show(ITEMS[keys[i]].desc); } });
     if (ii < 0) continue;

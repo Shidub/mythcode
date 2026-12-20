@@ -1456,7 +1456,24 @@ const Art = (() => {
     if (o.beard && dir === 'down') { p.rect(5, 7, 6, 3, o.beard); p.rect(6, 10, 4, 1, o.beard); }
     if (o.beard && side) { p.rect(3, 7, 3, 3, o.beard); }
     if (dir === 'up') p.set(7, 2, lt(o.hood, 0.3));
+    // outfit extras: stripes, scarf, cape and hats
+    if (o.stripe) { const xs = side ? [5, 6] : [4, 8]; for (const y of [9, 12]) p.rect(xs[0], y, xs[1] === 6 ? 6 : 8, 1, o.stripe); if (dir === 'down') p.rect(7, 9, 2, 4, o.trim); }
+    if (o.cape) {
+      if (dir === 'up') { p.rect(4, 8, 8, 6, o.cape); p.rect(4, 13, 8, 1, dk(o.cape, 0.25)); }
+      else if (side) p.rect(10, 8, 2, 6, o.cape);
+      else { p.rect(3, 8, 1, 6, o.cape); p.rect(12, 8, 1, 6, o.cape); }
+    }
+    if (o.scarf) { if (side) { p.rect(5, 8, 6, 1, o.scarf); p.rect(10, 9, 2, 1, o.scarf); } else { p.rect(5, 8, 6, 1, o.scarf); if (dir === 'down') p.rect(9, 9, 1, 2, o.scarf); } }
+    const hc = o.hatc || '#ffd34d';
+    if (o.hat === 'cap') { p.rect(4, 1, 8, 2, hc); if (dir === 'down') p.rect(4, 3, 8, 1, dk(hc, 0.3)); else if (side) p.rect(1, 3, 4, 1, dk(hc, 0.3)); }
+    if (o.hat === 'top') { p.rect(5, 0, 6, 2, hc); p.rect(3, 2, 10, 1, dk(hc, 0.25)); p.rect(5, 1, 6, 1, o.trim); }
+    if (o.hat === 'tricorn') { p.rect(3, 1, 10, 2, hc); p.set(2, 2, hc); p.set(13, 2, hc); p.rect(7, 0, 2, 1, hc); p.rect(4, 2, 8, 1, o.trim); }
+    if (o.hat === 'crown') { p.rect(4, 1, 8, 1, hc); p.set(4, 0, hc); p.set(7, 0, hc); p.set(8, 0, hc); p.set(11, 0, hc); if (!side) p.set(7, 1, '#ff5fa2'); }
+    if (o.hat === 'horns') { p.set(3, 0, hc); p.set(4, 1, hc); p.set(12, 0, hc); p.set(11, 1, hc); }
+    if (o.hat === 'ears') { p.rect(3, 0, 2, 2, hc); p.rect(11, 0, 2, 2, hc); p.set(3, 2, hc); p.set(12, 2, hc); if (!side) { p.set(4, 1, lt(hc, 0.4)); p.set(11, 1, lt(hc, 0.4)); } }
+    if (o.hat === 'halo') { p.rect(5, 0, 6, 1, hc); }
     p.outline();
+    if (o.hat === 'halo') { for (let x = 5; x < 11; x++) p.set(x, 0, hc); }
     return dir === 'right' ? p.flip() : p;
   }
 

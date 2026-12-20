@@ -222,6 +222,16 @@ After Chapter 8, the black water where Hollowmaw sank drains away into a passage
   - **Rahubit → Rahusk** (Moon/Sun eclipse demons, signature move Swallow the Sun), in the Foundry, The Hollow and the Static Sea.
 - **More encounters:** Ifritron now appears in Glitch City and Infernode in the Sunken Archive, so Sun types turn up in more zones.
 
+**Things to spend credits on.** Credits used to pile up with little to buy. Now there are four optional ways to spend them, and none of them is needed to finish the game.
+
+- **Move Discs.** The disc dealer in Glitch City sells 22 discs from the start, and 6 stronger ones after you earn the Tempest Sigil. The disc broker in the Patch Bazaar sells 14 more, including the strongest. A disc teaches one move to any Mythcode that shares the move's type (or to any Mythcode, for Neutral moves), and it is used up when taught. If your Mythcode already knows 4 moves, you choose one to forget, or cancel and keep the disc. Discs have their own DISCS pocket in the Bag. Eight rare discs only come from treasure maps.
+- **Outfits.** Threads in Glitch City sells 8 outfits (2,000-18,000 credits) and the stitcher in the Bazaar sells 4 more. Outfits can now have hats (cap, top hat, tricorn, crown, horns, fox ears, halo), capes, scarves and stripes. Your character tries each outfit on live as you scroll the list. Four more outfits only come from treasure maps. Change outfits any time from APPEARANCE on your Trainer Card.
+- **Home decorations.** Talk to PIP in your Home Node and pick DECOR CATALOGUE. There are 13 pieces (1,200-20,000 credits): plants, posters, a lava lamp, a rug, a shelf, a Data Tank, a jukebox, an arcade cabinet, a garden fountain and holo tree, and a Guardian statue. Each has its own spot in the room. ARRANGE DECOR shows or hides what you own. The jukebox plays the song of any zone you've visited and makes it your home music. The arcade cabinet keeps a high score and sometimes drops a Data Berry. Three more pieces only come from treasure maps.
+- **Treasure maps.** The cartographer in Glitch City (and another in the Bazaar) sells maps. Each map marks a random spot in an outdoor zone you've already visited. Read it from the Bag to see a sketch of the ground around the X. Go there, stand beside the X (or on it) and press A to dig. You can carry 3 maps at a time.
+  - **Price:** 1,500 credits for the first 5 maps, then 2,500, 4,000, 6,000, 8,500 and finally 12,000, going up every 5 maps you buy.
+  - **Loot:** rolled when you dig, so you don't know what you'll get until you get there. It's always worth a bit more than the map cost: a bundle of supplies scaled to the price, a held item, a Move Disc, a home decoration or an outfit. Rare discs, rare decor and rare outfits join the pool as you dig up more. After 15 finds, and only after you've beaten Hollowmaw at the Maw, there is a 4% chance of an Omni Core, which never fails to bind.
+- **Achievements:** X Marks the Spot (dig up 10 caches) and Home Sweet Node (own 8 decorations).
+
 **Hidden side quests.** Five optional quest chains are tucked into quiet corners of the Network. None of them is needed to finish the game, and every one can be missed. Once you find one, it shows in the Quest Log as a SIDE QUEST. Some steps only work at night, in certain weather, or with a certain Mythcode leading your team. Sleeping skips time if you're waiting for dark.
 
 <details><summary>Hints (spoilers)</summary>
@@ -252,6 +262,7 @@ Saves are stored in the browser under the key `mythcode-save-v2`.
 | `js/world.js`  | The overworld, the UI overlay, the title and boot scenes, and game setup. |
 | `js/story.js`  | Acts 2 and 3 and the finale: factions, quests, the quest log and scripted scenes (`STORY`, `STORY_ENTER`). |
 | `js/sidequests.js` | The five hidden side quests (adds to `QUESTS` and `STORY`). |
+| `js/shops.js` | Move Discs, the tailors' outfits, home decor and treasure maps (adds to `ITEMS`, `OUTFITS` and `ACHIEVEMENTS`). |
 | `tools/playsim.js` | Balance checker, run with Node, not part of the game. It simulates every story battle in order and prints first-try win rates. `node tools/playsim.js 60` |
 
 ## Adding gift codes
