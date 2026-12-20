@@ -327,7 +327,7 @@ class WorldScene extends Phaser.Scene {
     if ((this.envAt = (this.envAt || 0) + delta) > 500) { this.envAt = 0; this.envTick(); }
     if (this.busy || this.moving) return;
     if (Input.take('menu')) { Sound.sfx('select'); this.lock(() => this.startMenu()); return; }
-    if (Input.take('dev') && S.team.length) { Sound.sfx('select'); this.lock(() => devMenu(this)); return; }
+    if (Input.take('dev') && DEV.on && S.team.length) { Sound.sfx('select'); this.lock(() => devMenu(this)); return; }
     if (Input.take('a')) {
       const [dx, dy] = DIRS[S.dir], n = this.npcAt(S.x + dx, S.y + dy);
       if (n) { this.lock(() => this.interact(n)); return; }
@@ -1037,7 +1037,7 @@ class WorldScene extends Phaser.Scene {
       else if (this.canRide()) E.push(['ride', { label: 'RIDE', color: '#ffd34d' }]);
       if (this.skyUser()) E.push(['fly', { label: 'FLY', color: '#ffd34d' }]);
       if (S.quests && Object.keys(S.quests).length) E.push(['quests', 'QUESTS']);
-      E.push(['save', 'SAVE'], ['sound', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON'], ['dev', { label: 'DEV', color: COL.pink }], ['close', 'CLOSE']);
+      E.push(['save', 'SAVE'], ['sound', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON'], ...(DEV.on ? [['dev', { label: 'DEV', color: COL.pink }]] : []), ['close', 'CLOSE']);
       const i = await menu(this.ui, { title: `${S.credits} credits`, items: E.map(e => e[1]), w: 140, x: W - 146, y: 8, start: Math.min(start, E.length - 1) });
       const k = i < 0 ? 'close' : E[i][0];
       if (k === 'close') { this.refreshPartner(); return; }

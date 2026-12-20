@@ -2,11 +2,15 @@
 
 Notes for working on the game. **This file contains spoilers.** Players should read the [README](README.md) instead.
 
-Mythcode is built with Phaser 3 (loaded from cdnjs), and all art and sound are generated in code. There is no build step: edit the files in `js/` and reload.
+Mythcode is built with Phaser 3.80.1, bundled in `vendor/` (MIT licence, see `vendor/PHASER-LICENSE.md`), and all art and sound are generated in code. There is no build step: edit the files in `js/` and reload.
+
+## Hosting
+
+The game is a plain static site served by GitHub Pages from the root of the `main` branch. Every push to `main` updates https://shidub.github.io/mythcode/ within a minute or two. To run it locally, serve the folder with any static server (`python3 -m http.server 8000`).
 
 ## Dev menu
 
-Press the backtick key (or pick DEV in the start menu) to open the developer menu. It can edit creatures, give credits and items, teleport to any zone, start any battle, toggle story flags, set the encounter rate, time and weather, unlock achievements, and jump to each act and ending for testing.
+Press the backtick key (or pick DEV in the start menu) to open the developer menu. It's only available when the game runs on localhost or when the URL ends in `?dev` (for example `https://shidub.github.io/mythcode/?dev`); players on the public site don't see it. It can edit creatures, give credits and items, teleport to any zone, start any battle, toggle story flags, set the encounter rate, time and weather, unlock achievements, and jump to each act and ending for testing.
 
 ## Saves
 
@@ -36,15 +40,15 @@ Saves are stored in the browser's localStorage under the key `mythcode-save-v2`.
 All gift codes are in `js/gifts.js`, one line each. To add a code, add a line; to remove one, delete it.
 
 ```js
-TEST:  { items: { core: 10 }, reuse: true, text: 'A test bundle of Cores.' },
-TEST2: { creature: { id: 'mimicache', lvl: 5 }, text: 'A test Mythcode.' },
+MYCODE:  { items: { core: 10 }, text: 'A bundle of Cores.' },
+MYCODE2: { creature: { id: 'mimicache', lvl: 5 }, reuse: true, text: 'A Mythcode. This one works again and again.' },
 ```
 
 - The key is the code. Players can type it in any case. Use only A-Z and 0-9, up to 12 characters.
 - A code can give `items` (item ids and counts), a `creature` (`id`, `lvl`, optional `gl: true` for Glitched) and a `flag` (unlocks, such as outfits).
 - Codes work once per save unless they have `reuse: true`.
 - A typo (unknown item or species) shows as a warning in the browser console when the game loads.
-- `TEST` (10 Cores, reusable) and `TEST2` (Mimicache Lv 5, once) are test codes; delete them before release.
+- The game is public on GitHub Pages, so anyone can read `js/gifts.js`. Don't add codes there that you want kept secret, and avoid reusable codes that give a lot.
 
 ## How to extend it
 

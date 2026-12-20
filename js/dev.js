@@ -1,6 +1,9 @@
 'use strict';
 // Developer menu: tools for testing. Opened with ` (backtick) or DEV in the start menu.
-const DEV = { enc: 'normal', sureCatch: false, ohko: false, glitch: false };
+const DEV = { enc: 'normal', sureCatch: false, ohko: false, glitch: false,
+  // The dev menu is for testing: it's on when running locally or with ?dev in the URL, and hidden on the public site.
+  on: /^(localhost|127\.0\.0\.1|\[::1\]|)$/.test(location.hostname) || /[?&]dev\b/.test(location.search) };
+if (!DEV.on) { const k = document.getElementById('devkey'); if (k) k.remove(); }
 const ENC_RATE = { off: 0, normal: 0.1, always: 1 };
 
 function devSetLevel(c, l) {

@@ -8,7 +8,7 @@
 //
 //  The key is the code itself. Codes are not case-sensitive and may
 //  only use letters and numbers (A-Z, 0-9), up to 12 characters.
-//  Players can type "test", "Test" or "TEST" and all three work.
+//  Players can type "helloworld", "HelloWorld" or "HELLOWORLD" and all work.
 //
 //  Each entry can give any mix of these:
 //    items:    { itemId: count, ... }      ids are the keys of ITEMS in data.js
@@ -20,10 +20,6 @@
 //                                          (leave it out for one use per save)
 // ============================================================
 const GIFTS = {
-  // ---- test codes ----
-  TEST:  { items: { core: 10 }, reuse: true, text: 'A test bundle of Cores. This code works again and again.' },
-  TEST2: { creature: { id: 'mimicache', lvl: 5 }, text: 'A test Mythcode. This code works only once.' },
-
   // ---- player codes ----
   HELLOWORLD: { items: { core: 10, supercore: 5 }, text: 'A starter bundle for every Netwalker.' },
   MYTHCODE:   { items: { bytecake: 3, goldbyte: 1 }, text: 'Treats from the Mythcode team.' },

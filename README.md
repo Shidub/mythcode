@@ -6,6 +6,12 @@ Now they roam the Network as **Mythcodes**: half spirit, half program. Foxes wov
 
 Mythcode is a creature-collecting RPG that runs in your browser. Explore the Network, bind wild Mythcodes, raise a team, and find out what's breaking the world.
 
+### ▶ [Play Mythcode in your browser](https://shidub.github.io/mythcode/)
+
+No download or install. It works on a computer or a phone.
+
+![The Mythcode title screen, showing the three starter Mythcodes](img/share.png)
+
 ## Your story begins
 
 You're a new Netwalker, just starting out in the quiet woods of Circuit Grove. Professor Vesna has bad news: deep in the Server Shrine, the Guardian **Ouroboot** is trapped in an endless boot loop, and its glitches are corrupting everything around it.
@@ -32,13 +38,15 @@ Head east toward the Shrine. What you find there is only the beginning.
 
 ## How to play
 
-Mythcode runs in any modern browser, on a computer or a phone. To play from this folder, serve it with any static web server, for example:
+Open **https://shidub.github.io/mythcode/** in any modern browser, on a computer or a phone. On a phone, you can add it to your home screen to launch it like an app.
+
+To play from a copy of this repository instead, serve the folder with any static web server, for example:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. The game engine loads from the internet, so you need a connection.
+Then open http://localhost:8000.
 
 ### Controls
 
@@ -57,7 +65,7 @@ On a phone, the on-screen controls adjust to fit whether you hold it upright or 
 - Open the menu to check your team, your Bag and the Codex, which records every Mythcode you've seen.
 - Heal at terminals or at home. Resting can also skip ahead to morning or night.
 - Talk to everyone. People drop hints, and some of them have favours to ask.
-- Your progress saves in your browser.
+- Your progress saves in the browser you play in, when you save at a Restore Terminal or from the menu. Clearing your browser data erases it, and saves don't carry over between devices.
 
 ---
 
