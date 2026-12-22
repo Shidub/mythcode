@@ -1,0 +1,7 @@
+{
+  "name": "mythcode",
+  "private": true,
+  "description": "Only needed to run the browser tests. The game itself has no build step or dependencies to install.",
+  "scripts": { "test": "node tests/run.js" },
+  "devDependencies": { "playwright": "1.63.0" }
+}

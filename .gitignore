@@ -1,1 +1,3 @@
 *.bundle
+tests/out/
+node_modules/

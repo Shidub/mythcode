@@ -120,13 +120,13 @@ class Dialog {
     let i = 0, n = 0;
     await until(this.s, () => {
       if (Input.take('a') || Input.take('b')) i = str.length;
-      i = Math.min(str.length, i + 1.6); this.t.setText(str.slice(0, Math.floor(i)));
+      i = Math.min(str.length, i + textRate() * this.s.time.timeScale * Math.min(4, this.s.game.loop.delta / 16.67)); this.t.setText(str.slice(0, Math.floor(i)));
       if (++n % 4 === 0 && i < str.length && !o.quiet) Sound.sfx('talk');
       return i >= str.length ? true : undefined;
     });
     if (o.noWait) { this.waiting = false; this.zone.disableInteractive(); return; }
     if (o.auto) {
-      let t = 0; await until(this.s, () => { t += this.s.game.loop.delta; return (t >= o.auto || Input.take('a') || Input.take('b')) ? true : undefined; });
+      let t = 0; await until(this.s, () => { t += this.s.game.loop.delta * this.s.time.timeScale; return (t >= o.auto || Input.take('a') || Input.take('b')) ? true : undefined; });
     } else {
       this.arrow.setVisible(true);
       await until(this.s, () => (Input.take('a') || Input.take('b')) ? true : undefined);

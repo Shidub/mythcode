@@ -36,6 +36,26 @@ To add a snippet, add it to `SNIPS` and give it a spot in `SNIP_SPOTS` (map, x, 
 
 Saves are stored in the browser's localStorage under the key `mythcode-save-v2`.
 
+`js/backup.js` turns a save into a backup file (JSON: `{ app, kind, v, date, save }`) and reads it back. `readBackup(text)` refuses anything that would crash the game (unknown map, creature or move) and repairs smaller problems, such as unknown items. If you ever change the save format in a way old versions can't read, raise `v`.
+
+Settings (text speed, battle speed, volume) are kept separately under `mythcode-settings`, so they apply to every save in that browser. Battle speed sets the battle scene's `time.timeScale` and `tweens.timeScale`; the overworld always runs at normal speed.
+
+## Tests
+
+The tests in `tests/` play the real game in Chromium: menus, items, shops, scripts, every story chapter and all three endings.
+
+```bash
+npm install && npx playwright install chromium
+```
+
+```bash
+node tests/run.js
+```
+
+Run some of them by name (`node tests/run.js backup settings`), several at once with `-j 3`, or part of the list with `--shard 1/4`. Output and screenshots go to `tests/out/`. GitHub runs all of them after every push to `main`; the site updates either way, so check the Actions tab.
+
+Each test prints what it saw, and `tests/run.js` lists the patterns that output must match. To add a test, write `tests/name.js` and add its patterns there.
+
 ## Code map
 
 | File           | What it holds |
@@ -43,6 +63,8 @@ Saves are stored in the browser's localStorage under the key `mythcode-save-v2`.
 | `js/data.js`   | Types, the type chart, moves, species, items, trainers, ASCII maps and music. |
 | `js/gifts.js`  | Gift codes and the code that redeems them. |
 | `js/art.js`    | The procedural pixel-art engine: creatures, characters and tiles. |
+| `js/settings.js` | Text speed, battle speed and volume, and the settings screen. |
+| `js/backup.js` | Save backup: the backup window, and reading and checking backup files. |
 | `js/audio.js`  | WebAudio chiptune music and sound effects. |
 | `js/state.js`  | Save data, stat formulas and creature creation. |
 | `js/ui.js`     | Input (keyboard and touch), dialog, menus, and the Team, Summary and Codex screens. |
@@ -54,6 +76,7 @@ Saves are stored in the browser's localStorage under the key `mythcode-save-v2`.
 | `js/eggs.js` | The easter eggs: title code, name reactions, PIP's plush, pedometer, Debug Duck and the 404 score. |
 | `js/scripts.js` | Code Scripts: the 28 snippets (`SNIPS`) and where they lie (`SNIP_SPOTS`), the compiler at Cloud terminals, the Script Case and Nyx the coder in Glitch City. Compiled scripts become `scr_N` entries in `ITEMS` and `MOVES` (rebuilt by `syncScripts()`), so battles run them like moves. |
 | `js/shops.js` | Move Discs, the tailors' outfits, home decor and treasure maps (adds to `ITEMS`, `OUTFITS` and `ACHIEVEMENTS`). |
+| `tests/` | Browser tests, not part of the game. See Tests above. |
 | `tools/playsim.js` | Balance checker, run with Node, not part of the game. It simulates every story battle in order and prints first-try win rates. `node tools/playsim.js 60` |
 
 ## Adding gift codes

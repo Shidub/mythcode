@@ -66,7 +66,9 @@ On a phone, the on-screen controls adjust to fit whether you hold it upright or 
 - Open the menu to check your team, your Bag and the Codex, which records every Mythcode you've seen.
 - Heal at terminals or at home. Resting can also skip ahead to morning or night.
 - Talk to everyone. People drop hints, and some of them have favours to ask.
-- Your progress saves in the browser you play in, when you save at a Restore Terminal or from the menu. Clearing your browser data erases it, and saves don't carry over between devices.
+- Your progress saves in the browser you play in, when you save at a Restore Terminal or from the menu. Clearing your browser data erases it, so make a copy now and then: pick BACKUP on the title screen, or BACK UP SAVE in the menu's SETTINGS.
+- To carry on playing on another device, back up your save, then load the backup from the title screen there.
+- Text speed, battle speed and volume are in SETTINGS.
 
 ---
 

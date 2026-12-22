@@ -80,6 +80,16 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
   #mid button{min-width:72px}
   #ab button{width:68px;height:68px;font-size:30px}
 }
+/* save backup window */
+#backup{width:min(480px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--shell);color:var(--ink);border:3px solid var(--cyan);border-radius:10px;padding:16px 18px;font-size:19px;line-height:1.25}
+#backup::backdrop{background:rgba(11,8,20,.75)}
+#backup h2,#backup h3{margin:0 0 8px;font-weight:400;color:var(--cyan);font-size:28px}#backup h3{font-size:22px}
+#backup p{margin:0 0 10px}#backup .who{color:var(--gold)}#backup .err{color:#ff8fa0}#backup .msg:empty{display:none}
+#backup .row{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+#backup button{background:var(--shell2);border:2px solid #4a3a6e;border-radius:8px;padding:6px 14px;min-height:44px;font-size:20px;touch-action:manipulation}
+#backup button.main{background:var(--cyan);border-color:var(--cyan);color:#0b2a26}
+#backup .load{border-top:1px solid #4a3a6e;padding-top:12px}#backup [hidden]{display:none}
+#backup textarea{width:100%;font:inherit;color:var(--ink);background:#140f22;border:2px solid #4a3a6e;border-radius:6px;padding:8px;margin-bottom:10px;-webkit-user-select:text;user-select:text;resize:vertical}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -103,9 +113,11 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 <script src="js/data.js"></script>
 <script src="js/gifts.js"></script>
 <script src="js/art.js"></script>
+<script src="js/settings.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/state.js"></script>
 <script src="js/ui.js"></script>
+<script src="js/backup.js"></script>
 <script src="js/battle.js"></script>
 <script src="js/double.js"></script>
 <script src="js/dev.js"></script>

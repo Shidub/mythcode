@@ -9,6 +9,7 @@ const DSLOT = {
 class DoubleScene extends BattleScene {
   constructor() { super('Double'); }
   create() {
+    applyBattleSpeed(this);
     const C = this.cfg, S = G.state;
     this.th = BTHEME[C.theme] || BTHEME.grove;
     this.stage = new Map(); this.disp = {}; this.runTries = 0;

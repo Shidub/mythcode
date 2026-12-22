@@ -13,13 +13,15 @@ const Sound = (() => {
       return { wave: v.wave, vol: v.vol, ev, len: tok.length };
     }) };
   }
+  // the settings screen's 10 is the original mix; the curve makes each step sound even
+  S.volumes = function () { if (S.mg) { S.mg.gain.value = 0.55 * Math.pow(Settings.music / 10, 1.6); S.sg.gain.value = 0.7 * Math.pow(Settings.sfx / 10, 1.6); } };
   S.unlock = function () {
     if (!S.ctx) {
       try {
         const AC = window.AudioContext || window.webkitAudioContext; S.ctx = new AC();
         S.master = S.ctx.createGain(); S.master.gain.value = S.muted ? 0 : 0.55; S.master.connect(S.ctx.destination);
-        S.mg = S.ctx.createGain(); S.mg.gain.value = 0.55; S.mg.connect(S.master);
-        S.sg = S.ctx.createGain(); S.sg.gain.value = 0.7; S.sg.connect(S.master);
+        S.mg = S.ctx.createGain(); S.mg.connect(S.master);
+        S.sg = S.ctx.createGain(); S.sg.connect(S.master); S.volumes();
         const len = S.ctx.sampleRate * 0.5; S.noiseBuf = S.ctx.createBuffer(1, len, S.ctx.sampleRate);
         const d = S.noiseBuf.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
         setInterval(tick, 50);

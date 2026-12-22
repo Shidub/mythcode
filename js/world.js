@@ -1045,7 +1045,7 @@ class WorldScene extends Phaser.Scene {
       else if (this.canRide()) E.push(['ride', { label: 'RIDE', color: '#ffd34d' }]);
       if (this.skyUser()) E.push(['fly', { label: 'FLY', color: '#ffd34d' }]);
       if (S.quests && Object.keys(S.quests).length) E.push(['quests', 'QUESTS']);
-      E.push(['save', 'SAVE'], ['sound', Sound.muted ? 'SOUND: OFF' : 'SOUND: ON'], ...(DEV.on ? [['dev', { label: 'DEV', color: COL.pink }]] : []), ['close', 'CLOSE']);
+      E.push(['save', 'SAVE'], ['settings', 'SETTINGS'], ...(DEV.on ? [['dev', { label: 'DEV', color: COL.pink }]] : []), ['close', 'CLOSE']);
       const i = await menu(this.ui, { title: `${S.credits} credits`, items: E.map(e => e[1]), w: 140, x: W - 146, y: 8, start: Math.min(start, E.length - 1) });
       const k = i < 0 ? 'close' : E[i][0];
       if (k === 'close') { this.refreshPartner(); return; }
@@ -1058,8 +1058,8 @@ class WorldScene extends Phaser.Scene {
       if (k === 'ride') { await this.toggleRide(); return; }
       if (k === 'fly') { await this.fly(); return; }
       if (k === 'quests') await questScreen(this.ui);
-      if (k === 'save') { const ok = saveGame(); Sound.sfx('save'); await this.dlg.say(ok ? 'Progress saved in this browser.' : 'Saving is not available in this browser.'); this.dlg.hide(); }
-      if (k === 'sound') Sound.toggle();
+      if (k === 'save') { const ok = saveGame(); Sound.sfx('save'); await this.dlg.say(ok ? 'Progress saved in this browser.' : 'Saving is not available in this browser.'); const tip = backupNudge(); if (tip) { await this.dlg.say(tip); saveGame(); } this.dlg.hide(); }
+      if (k === 'settings') await settingsScreen(this.ui, { backup: async () => { saveGame(); await backupDialog({ save: G.state, load: false }); saveGame(); } });
     }
   }
   refreshPartner() { const c = G.state.team[0]; if (!c) { this.partner.setVisible(false); return; } if (!this.pt || G.state.riding) { this.placePartner(); this.placePlayer(); return; } this.partnerId = Art.tex(c, 'm'); this.partner.setTexture(this.partnerId).setVisible(true); }
@@ -1337,9 +1337,12 @@ class TitleScene extends Phaser.Scene {
     await until(this, () => (Eggs.titleKeys(this) || Input.take('menu') || this.tapped) ? true : undefined);
     Sound.unlock(); Sound.music('title'); Sound.sfx('select');
     this.prompt.destroy();
-    const save = loadGame(), items = save ? ['CONTINUE', 'NEW GAME'] : ['NEW GAME'];
+    let save = loadGame(), start = 0;
     for (;;) {
-      const i = await menu(this, { items, x: W / 2 - 75, y: 246, w: 150, cancel: false, size: 20 });
+      const items = save ? ['CONTINUE', 'NEW GAME', 'BACKUP', 'SETTINGS'] : ['NEW GAME', 'LOAD BACKUP', 'SETTINGS'];
+      const i = start = await menu(this, { items, start, cols: 2, colW: 124, rowH: 22, x: W / 2 - 134, y: 238, w: 268, cancel: false, size: 20 });
+      if (items[i] === 'SETTINGS') { await settingsScreen(this); continue; }
+      if (items[i].endsWith('BACKUP')) { const r = await titleBackup(save); if (r) { save = r; start = 0; } continue; }
       if (items[i] === 'CONTINUE') { G.state = save; break; }
       if (save) {
         const d = new Dialog(this, { y: 150, h: 70 });

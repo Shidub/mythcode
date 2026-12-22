@@ -60,6 +60,7 @@ class BattleScene extends Phaser.Scene {
   constructor(key = 'Battle') { super(key); }
   init(cfg) { this.cfg = cfg; }
   create() {
+    applyBattleSpeed(this);
     const C = this.cfg;
     this.th = BTHEME[C.theme] || BTHEME.grove;
     this.stage = new Map(); this.disp = {}; this.runTries = 0;

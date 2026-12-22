@@ -94,7 +94,8 @@ function makeCreature(id, lvl) {
 function healAll() { for (const c of G.state.team) { c.hp = stats(c).hp; cure(c); } }
 function caughtCount() { return SPECIES.filter(s => G.state.caught[s.id]).length; }
 function seenCount() { return SPECIES.filter(s => G.state.seen[s.id]).length; }
-function saveGame() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(G.state)); return true; } catch (e) { return false; } }
+function writeSave(s) { try { localStorage.setItem(SAVE_KEY, JSON.stringify(s)); return true; } catch (e) { return false; } }
+function saveGame() { return writeSave(G.state); }
 function loadGame() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
